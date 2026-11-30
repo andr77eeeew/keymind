@@ -19,9 +19,12 @@ use crate::generator::starting::{self, StartingTest};
 use crate::generator::{self, ContentError, ContentStore, Passage, adaptive};
 use crate::imports::{ImportError, ImportedText, Library, Normalized, normalize_text};
 use crate::journal::{Event, EventBody, JournalService, ServiceError};
+use crate::projector::progress::{self, Policies, Progress};
 use crate::projector::queries::{self, KeyRow, LastSetup, SessionRow, SessionXp, StatsOverview};
 use crate::projector::{ProjectorError, ProjectorService, ProjectorStatus};
+use crate::rules::calendar;
 use crate::rules::levels::Level;
+use crate::rules::store::RuleStore;
 use crate::settings::{self, FirstRun, LetterPolicy, Settings, SettingsError};
 use crate::stats::SessionSummary;
 use crate::storage::AppPaths;
@@ -32,6 +35,7 @@ pub struct AppState {
     pub journal: JournalService,
     pub projector: ProjectorService,
     pub content: std::sync::Arc<ContentStore>,
+    pub rules: std::sync::Arc<RuleStore>,
     pub settings: std::sync::Arc<Mutex<Settings>>,
 }
 
@@ -170,6 +174,30 @@ pub async fn stats_session(
 pub async fn progress_level(state: State<'_, AppState>) -> Result<Level, CommandError> {
     let projector = state.projector.clone();
     blocking(move || Ok(projector.read(queries::level)?)).await
+}
+
+/// Level, streak, goals and quests, for Home, the summary and the Progress screen.
+#[tauri::command]
+pub async fn progress_overview(state: State<'_, AppState>) -> Result<Progress, CommandError> {
+    let settings = *state
+        .settings
+        .lock()
+        .map_err(|_| CommandError::SettingsLocked)?;
+    let policies = Policies {
+        streak_freeze: settings.streak_freeze,
+        goal_minutes: settings.goal_minutes,
+        goal_sessions: settings.goal_sessions,
+    };
+    let projector = state.projector.clone();
+    let rules = state.rules.clone();
+    blocking(move || {
+        let quests = rules.quests();
+        let today = calendar::today();
+        Ok(projector.read(|connection| {
+            progress::progress(connection, quests.as_deref(), today, policies)
+        })?)
+    })
+    .await
 }
 
 /// The XP of one session, for its summary. `None` until the projector reaches it.
