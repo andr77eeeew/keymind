@@ -14,8 +14,11 @@ use time::format_description::well_known::Rfc3339;
 use super::ProjectorError;
 use super::layout::key_for_char;
 use crate::brain::{letter_of, letter_of_code};
-use crate::journal::event::{Ignored, KeyKind, Keystroke, SessionStarted, TextSource};
+use crate::journal::event::{
+    Ignored, KeyKind, Keystroke, RewardGranted, RewardKind, SessionStarted, TextSource,
+};
 use crate::journal::{Event, EventBody};
+use crate::rules::xp::{XpInput, focus_gain, session_xp};
 use crate::stats::{GAP_LIMIT_MS, SessionStats};
 
 /// The last counted press of a session, needed to time the next one.
@@ -42,6 +45,33 @@ struct Checkpoint {
     /// The keys of a starting test by code, for its own map. `None` in every other mode.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     keys: Option<BTreeMap<String, Counters>>,
+    /// The mode and the focus key, for the XP of the session. Older checkpoints have neither.
+    #[serde(default)]
+    mode: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    focus: Option<Focus>,
+}
+
+/// The focus key of an adaptive session and the brain's estimate for it at the start.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct Focus {
+    gram: String,
+    before_ms: Option<f64>,
+}
+
+impl Checkpoint {
+    fn xp_input(&self, practice_ms: f64, accuracy: Option<f64>) -> XpInput {
+        let focus_gain_ms = self.focus.as_ref().and_then(|focus| {
+            let counters = self.targets.get(&focus.gram)?;
+            focus_gain(focus.before_ms, counters.samples, counters.sum_us)
+        });
+        XpInput {
+            zen: self.mode == "zen",
+            practice_ms,
+            accuracy,
+            focus_gain_ms,
+        }
+    }
 }
 
 struct Slot {
@@ -114,6 +144,9 @@ impl<'a> Applier<'a> {
 
     pub fn apply(&mut self, event: &Event) -> Result<(), ProjectorError> {
         self.tally.events += 1;
+        if let EventBody::RewardGranted(reward) = &event.body {
+            return self.reward(reward);
+        }
         let Some((sid, seq)) = event.session_key() else {
             // Settings changes have their own reader and add nothing to the statistics.
             return Ok(());
@@ -180,6 +213,35 @@ impl<'a> Applier<'a> {
         Ok(())
     }
 
+    /// The earliest line of each reward wins, with the device as a fixed tie-break, so the order in
+    /// which the journals are read changes nothing. A kind from a later version is left out.
+    fn reward(&mut self, reward: &RewardGranted) -> Result<(), ProjectorError> {
+        let kind = match reward.kind {
+            RewardKind::Level => "level",
+            RewardKind::Achievement => "achievement",
+            RewardKind::Quest => "quest",
+            RewardKind::Unknown => return Ok(()),
+        };
+        self.connection
+            .prepare_cached(
+                "INSERT INTO rewards (id, kind, ts, device, xp) VALUES (?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT (id) DO UPDATE SET
+                     kind = excluded.kind,
+                     ts = excluded.ts,
+                     device = excluded.device,
+                     xp = excluded.xp
+                 WHERE (excluded.ts, excluded.device) < (rewards.ts, rewards.device)",
+            )?
+            .execute(params![
+                reward.id,
+                kind,
+                reward.ts,
+                self.device,
+                reward.xp.unwrap_or(0)
+            ])?;
+        Ok(())
+    }
+
     /// A start line with an unreadable time counts as lost, so its session is dropped as a whole.
     fn begin(&mut self, start: &SessionStarted, event: &Event) -> Result<(), ProjectorError> {
         let Some((date, started_ms)) = parse_start(&start.ts) else {
@@ -204,7 +266,12 @@ impl<'a> Applier<'a> {
                 source,
             ])?;
         let mut targets = BTreeMap::new();
+        let mut focus = None;
         if let TextSource::Adaptive { recipe, .. } = &start.source {
+            focus = recipe.target_grams().first().map(|gram| Focus {
+                gram: gram.clone(),
+                before_ms: recipe.before.get(gram).copied(),
+            });
             let mut insert = self.connection.prepare_cached(
                 "INSERT INTO session_targets (sid, gram, before_ms, presses, samples, sum_us, errors)
                  VALUES (?1, ?2, ?3, 0, 0, 0, 0)",
@@ -228,6 +295,8 @@ impl<'a> Applier<'a> {
                     previous: None,
                     targets,
                     keys,
+                    mode: start.mode.clone(),
+                    focus,
                 }),
                 closed: false,
             },
@@ -241,7 +310,8 @@ impl<'a> Applier<'a> {
         let mut update = self.connection.prepare_cached(
             "UPDATE sessions SET reason = ?2, duration_ms = ?3, chars = ?4, correct = ?5,
                  judged = ?6, judged_correct = ?7, backspaces = ?8, cpm = ?9, wpm = ?10,
-                 accuracy = ?11, rhythm = ?12
+                 accuracy = ?11, rhythm = ?12, practice_ms = ?13, xp_base = ?14, xp_bonus = ?15,
+                 xp = ?16
              WHERE sid = ?1",
         )?;
         let mut target = self.connection.prepare_cached(
@@ -270,6 +340,7 @@ impl<'a> Applier<'a> {
             };
             let summary = checkpoint.stats.summary();
             let (judged, judged_correct) = checkpoint.stats.judged();
+            let xp = session_xp(&checkpoint.xp_input(summary.practice_ms, summary.accuracy));
             update.execute(params![
                 sid,
                 summary.reason,
@@ -283,6 +354,10 @@ impl<'a> Applier<'a> {
                 summary.wpm,
                 summary.accuracy,
                 summary.rhythm,
+                summary.practice_ms,
+                xp.base,
+                xp.bonus,
+                xp.total,
             ])?;
             // A finished session keeps only its last sequence number, which still catches a
             // repeated batch.

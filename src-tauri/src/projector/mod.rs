@@ -167,8 +167,8 @@ impl Projector {
         self
     }
 
-    #[cfg(test)]
-    fn connection(&self) -> &Connection {
+    /// The writing connection, for reads on the projector thread between passes.
+    pub fn connection(&self) -> &Connection {
         &self.connection
     }
 

@@ -1,12 +1,9 @@
-//! XP, levels, goals, quests, events, achievements and tips (roadmap stages 4 and 6).
+//! The rules engine: XP, levels and the rewards they grant (ADR-0013). Goals, quests and
+//! achievements join it later in stage 4, tips in stage 6.
+//!
+//! Everything here is pure: numbers in, numbers out. The projector calls `xp` while it writes a
+//! session, and `rewards` runs on the projector thread after a pass, so none of it touches typing.
 
-/// Module name; a placeholder until the module is implemented in its roadmap stage.
-pub const NAME: &str = "rules";
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn module_is_linked() {
-        assert_eq!(super::NAME, "rules");
-    }
-}
+pub mod levels;
+pub mod rewards;
+pub mod xp;

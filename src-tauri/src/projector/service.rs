@@ -41,6 +41,9 @@ enum Request {
 }
 
 type Notify = dyn Fn(&ProjectorStatus) + Send + Sync;
+/// Runs after each pass with the tables up to date. Returns true when it wrote to the journal, so
+/// the pass runs once more and reads that back before the status says idle.
+type AfterPass = dyn Fn(&Connection) -> bool + Send + Sync;
 
 struct Shared {
     database: PathBuf,
@@ -50,6 +53,9 @@ struct Shared {
     gate: RwLock<()>,
     status: Mutex<ProjectorStatus>,
     notify: Box<Notify>,
+    after: Box<AfterPass>,
+    /// When a catch-up during a session was last asked for.
+    last_live: Mutex<Option<Instant>>,
 }
 
 impl Shared {
@@ -80,6 +86,17 @@ impl ProjectorService {
         journal_root: &Path,
         notify: impl Fn(&ProjectorStatus) + Send + Sync + 'static,
     ) -> std::io::Result<Self> {
+        Self::start_with(database, journal_root, notify, |_| false)
+    }
+
+    /// Like `start`, with `after` run on the projector thread after every pass. The rules engine
+    /// uses it to grant rewards (ADR-0013).
+    pub fn start_with(
+        database: &Path,
+        journal_root: &Path,
+        notify: impl Fn(&ProjectorStatus) + Send + Sync + 'static,
+        after: impl Fn(&Connection) -> bool + Send + Sync + 'static,
+    ) -> std::io::Result<Self> {
         let (sender, receiver) = mpsc::channel();
         let shared = Arc::new(Shared {
             database: database.to_path_buf(),
@@ -90,6 +107,8 @@ impl ProjectorService {
                 total_bytes: 0,
             }),
             notify: Box::new(notify),
+            after: Box::new(after),
+            last_live: Mutex::new(None),
         });
         let thread_shared = shared.clone();
         thread::Builder::new()
@@ -105,6 +124,21 @@ impl ProjectorService {
     pub fn request_catch_up(&self) {
         // A stopped thread is reported by the status and by reads.
         let _ = self.sender.send(Request::CatchUp);
+    }
+
+    /// Asks for a catch-up while a session runs, at most once per `every`, so a reward can reach the
+    /// typing screen. A pass costs a few milliseconds on another thread, and the load bench of
+    /// ADR-0008 shows typing unaffected even by a whole rebuild.
+    pub fn request_live_catch_up(&self, every: Duration) {
+        let Ok(mut last) = self.shared.last_live.lock() else {
+            return;
+        };
+        if last.is_some_and(|when| when.elapsed() < every) {
+            return;
+        }
+        *last = Some(Instant::now());
+        drop(last);
+        self.request_catch_up();
     }
 
     /// Asks for the tables to be rebuilt from nothing. Returns at once.
@@ -148,7 +182,8 @@ fn run(shared: &Shared, receiver: &mpsc::Receiver<Request>) {
         while let Ok(next) = receiver.try_recv() {
             rebuild |= matches!(next, Request::Rebuild);
         }
-        match project(shared, &mut projector, rebuild) {
+        match project(shared, &mut projector, rebuild).and_then(|()| after(shared, &mut projector))
+        {
             Ok(()) => shared.set_status(ProjectorStatus::Idle),
             Err(cause) => {
                 // The next request starts clean, so a full disk can recover on its own.
@@ -159,6 +194,21 @@ fn run(shared: &Shared, receiver: &mpsc::Receiver<Request>) {
             }
         }
     }
+}
+
+/// Runs the hook, and projects what it wrote. A second round only finds what the first one missed,
+/// so two are enough.
+fn after(shared: &Shared, slot: &mut Option<Projector>) -> Result<(), ProjectorError> {
+    for _ in 0..2 {
+        let Some(projector) = slot.as_ref() else {
+            return Err(ProjectorError::Stopped);
+        };
+        if !(shared.after)(projector.connection()) {
+            break;
+        }
+        project(shared, slot, false)?;
+    }
+    Ok(())
 }
 
 fn project(

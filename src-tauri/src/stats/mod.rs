@@ -31,6 +31,9 @@ pub struct SessionSummary {
     pub accuracy: Option<f64>,
     /// Percent, 100 is perfectly even. `None` when there are too few intervals.
     pub rhythm: Option<f64>,
+    /// Time spent typing, for XP: each gap between presses counts up to the gap limit, so a clock
+    /// left running without typing earns nothing (ADR-0013).
+    pub practice_ms: f64,
 }
 
 /// Serializable, so the projector can stop in the middle of a session and go on later.
@@ -55,6 +58,12 @@ pub struct SessionStats {
     interval_mean: f64,
     /// Sum of squared differences from the mean (Welford's running variance).
     interval_m2: f64,
+    /// Older checkpoints have neither field and start from nothing.
+    #[serde(default)]
+    practice_ms: f64,
+    /// The last counted press, a character or a Backspace, for practice time.
+    #[serde(default)]
+    previous_press_t: Option<f64>,
 }
 
 impl SessionStats {
@@ -80,12 +89,14 @@ impl SessionStats {
             EventBody::SessionPaused(mark) => {
                 self.pause_started = Some(mark.t);
                 self.previous_char_t = None;
+                self.previous_press_t = None;
             }
             EventBody::SessionResumed(mark) => {
                 if let Some(start) = self.pause_started.take() {
                     self.paused_total += (mark.t - start).max(0.0);
                 }
                 self.previous_char_t = None;
+                self.previous_press_t = None;
             }
             EventBody::SessionEnded(end) => self.reason = Some(end.reason.clone()),
             _ => {}
@@ -126,6 +137,10 @@ impl SessionStats {
         self.first_t.get_or_insert(t);
         self.last_t = t;
         self.paused_before_last = self.paused_total;
+        if let Some(previous) = self.previous_press_t {
+            self.practice_ms += (t - previous).clamp(0.0, GAP_LIMIT_MS);
+        }
+        self.previous_press_t = Some(t);
     }
 
     fn push_interval(&mut self, interval: f64) {
@@ -166,6 +181,7 @@ impl SessionStats {
             accuracy: (self.judged > 0)
                 .then(|| 100.0 * self.judged_correct as f64 / self.judged as f64),
             rhythm: self.rhythm(),
+            practice_ms: self.practice_ms,
         }
     }
 
@@ -290,6 +306,33 @@ mod tests {
         ]);
         assert_eq!(summary.rhythm, Some(100.0));
         assert_eq!(summary.duration_ms, 5200.0);
+    }
+
+    #[test]
+    fn practice_counts_each_gap_up_to_the_limit() {
+        // Gaps 100, 5000 (counted as 2000), Backspace after 50, then 150.
+        let summary = run(&[
+            char_key(1, 0.0, true),
+            char_key(2, 100.0, true),
+            char_key(3, 5100.0, false),
+            key(4, 5150.0, KeyKind::Backspace, None),
+            char_key(5, 5300.0, true),
+        ]);
+        assert_eq!(summary.duration_ms, 5300.0);
+        assert_eq!(summary.practice_ms, 2300.0);
+    }
+
+    #[test]
+    fn a_pause_is_not_practice() {
+        let summary = run(&[
+            char_key(1, 0.0, true),
+            char_key(2, 100.0, true),
+            Event::new(EventBody::SessionPaused(mark(3, 150.0))),
+            Event::new(EventBody::SessionResumed(mark(4, 60_000.0))),
+            char_key(5, 60_100.0, true),
+            char_key(6, 60_200.0, true),
+        ]);
+        assert_eq!(summary.practice_ms, 200.0);
     }
 
     #[test]

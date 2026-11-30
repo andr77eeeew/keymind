@@ -194,3 +194,29 @@ fn adaptive_and_test_sources_read_back_and_tolerate_new_fields() {
     let future: event::TextSource = serde_json::from_str(r#"{"kind":"music","id":"x"}"#).unwrap();
     assert_eq!(future, event::TextSource::Unknown);
 }
+
+#[test]
+fn a_reward_line_has_the_documented_shape_and_a_later_kind_still_reads() {
+    use super::event::{RewardGranted, RewardKind};
+    let event = Event::new(EventBody::RewardGranted(RewardGranted {
+        ts: "2026-11-30T10:00:00Z".to_owned(),
+        id: "level-2".to_owned(),
+        kind: RewardKind::Level,
+        xp: None,
+    }));
+    let line = serde_json::to_string(&event).unwrap();
+    assert_eq!(
+        line,
+        r#"{"v":1,"type":"reward_granted","ts":"2026-11-30T10:00:00Z","id":"level-2","kind":"level"}"#
+    );
+    assert_eq!(serde_json::from_str::<Event>(&line).unwrap(), event);
+    assert_eq!(event.session_key(), None);
+
+    let later = r#"{"v":1,"type":"reward_granted","ts":"2026-11-30T10:00:00Z","id":"x","kind":"badge","xp":5,"extra":1}"#;
+    let EventBody::RewardGranted(reward) = serde_json::from_str::<Event>(later).unwrap().body
+    else {
+        panic!("not a reward");
+    };
+    assert_eq!(reward.kind, RewardKind::Unknown);
+    assert_eq!(reward.xp, Some(5));
+}

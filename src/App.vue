@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { defineAsyncComponent, onBeforeUnmount, onMounted } from "vue";
+import { defineAsyncComponent, onBeforeUnmount, onMounted, watch } from "vue";
 import { useAppStore } from "./stores/app";
 import { useBrainStore } from "./stores/brain";
+import { useProgressStore } from "./stores/progress";
 import { useSessionStore } from "./stores/session";
 import { useStatsStore } from "./stores/stats";
 import { useTestStore } from "./stores/test";
 import { finishActiveSession } from "./typing/active";
-import { onStatsStatus } from "./typing/api";
+import { onReward, onStatsStatus, type StatsStatus } from "./typing/api";
 import BrainView from "./views/BrainView.vue";
 import HomeView from "./views/HomeView.vue";
 import OnboardingView from "./views/OnboardingView.vue";
@@ -28,9 +29,35 @@ const session = useSessionStore();
 const stats = useStatsStore();
 const brain = useBrainStore();
 const test = useTestStore();
+const progress = useProgressStore();
 
 let stopListening: (() => void) | null = null;
 let stopStatus: (() => void) | null = null;
+let stopRewards: (() => void) | null = null;
+/**
+ * The projector may pass during a session, so that a reward reaches the band. Its status waits
+ * here until the typing screen closes, because nothing may make the stores read during typing.
+ */
+let held: StatsStatus | null = null;
+
+function deliver(status: StatsStatus): void {
+  session.statusChanged(status);
+  stats.statusChanged(status);
+  brain.statusChanged(status);
+  test.statusChanged(status);
+  progress.statusChanged(status);
+}
+
+watch(
+  () => app.screen,
+  (screen) => {
+    if (screen !== "typing" && held !== null) {
+      const status = held;
+      held = null;
+      deliver(status);
+    }
+  },
+);
 
 onMounted(async () => {
   void app.loadInfo();
@@ -38,11 +65,13 @@ onMounted(async () => {
   // Listening comes first, so a rebuild that ends during the first read is not missed.
   try {
     stopStatus = await onStatsStatus((status) => {
-      session.statusChanged(status);
-      stats.statusChanged(status);
-      brain.statusChanged(status);
-      test.statusChanged(status);
+      if (app.screen === "typing") {
+        held = status;
+      } else {
+        deliver(status);
+      }
     });
+    stopRewards = await onReward((reward) => progress.rewardArrived(reward));
   } catch {
     // Outside Tauri there are no events.
   }
@@ -91,6 +120,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   stopListening?.();
   stopStatus?.();
+  stopRewards?.();
 });
 </script>
 

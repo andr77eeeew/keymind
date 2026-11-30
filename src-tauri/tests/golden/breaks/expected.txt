@@ -5,8 +5,8 @@ dev-a | 2026-11-05.jsonl | 1889 | 15 | 0 | 0 | 0 | 0
 sid | last_seq | state
 b1 | 15 | NULL
 # sessions
-sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm
-b1 | dev-a | 2026-11-05T13:00:00+02:00 | 1793876400000 | 2026-11-05 | words | en-qwerty | {"kind":"words","seed":7,"pool":1000,"count":2} | completed | 3000.0 | 8 | 7 | 8 | 7 | 1 | 140.0 | 28.0 | 87.5 | 100.0
+sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp
+b1 | dev-a | 2026-11-05T13:00:00+02:00 | 1793876400000 | 2026-11-05 | words | en-qwerty | {"kind":"words","seed":7,"pool":1000,"count":2} | completed | 3000.0 | 8 | 7 | 8 | 7 | 1 | 140.0 | 28.0 | 87.5 | 100.0 | 2600.0 | 0 | 0 | 0
 # key_stats
 date | layout | code | presses | samples | sum_us | sum_sq_us | errors
 2026-11-05 | en-qwerty | KeyA | 1 | 0 | 0 | 0 | 0
@@ -41,6 +41,8 @@ en-qwerty | g | 2.0 | 2026-11-05 | 0.0 | 0.0 | 0.0 | 1.0 | 0.0 | 0 | 0
 sid | gram | before_ms | presses | samples | sum_us | errors
 # session_keys
 sid | layout | code | presses | samples | sum_us | errors
+# rewards
+id | kind | ts | device | xp
 # daily_stats
 date | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
 2026-11-05 | 1 | 3000.0 | 3000.0 | 7 | 8 | 7 | 800.0 | 8

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useAppStore } from "../stores/app";
+import { useProgressStore } from "../stores/progress";
 import { useSessionStore } from "../stores/session";
 import { useSettingsStore } from "../stores/settings";
 import { setActiveSession } from "../typing/active";
@@ -28,6 +29,9 @@ const PAUSE_TEXT: Record<PauseReason, string> = {
 const app = useAppStore();
 const store = useSessionStore();
 const settings = useSettingsStore();
+const progress = useProgressStore();
+// Rewards from before this session are old news.
+progress.clearBand();
 
 // `store.plan` is cleared when the session ends, while this view is still on its way out.
 const plan = store.plan as SessionPlan;
@@ -261,6 +265,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("blur", onBlur);
   session?.dispose();
   setActiveSession(null);
+  progress.clearBand();
 });
 </script>
 
@@ -322,6 +327,24 @@ onBeforeUnmount(() => {
         <p v-else-if="plan.caption" class="source">{{ plan.caption }}</p>
       </div>
     </section>
+    <!-- Rewards are rare, so Vue may draw them. They take no focus and move no layout. -->
+    <div class="deck gam">
+      <div class="rewards" aria-live="polite">
+        <div
+          v-for="item in progress.band"
+          :key="item.key"
+          class="reward"
+          :class="{
+            'reward--level': item.lines.level,
+            'reward--right': item.lines.side === 'right' && !item.lines.level,
+          }"
+          @animationend="progress.dismiss(item.key)"
+        >
+          <b>{{ item.lines.title }}</b>
+          <span v-if="item.lines.text">{{ item.lines.text }}</span>
+        </div>
+      </div>
+    </div>
     <dialog
       ref="dialogEl"
       class="pause"

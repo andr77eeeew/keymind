@@ -1,7 +1,19 @@
 <script setup lang="ts">
+import { computed, onMounted } from "vue";
 import { useAppStore, type Screen } from "../stores/app";
+import { useProgressStore } from "../stores/progress";
 
 const app = useAppStore();
+const progress = useProgressStore();
+
+/** A dash until the level is read, and when it cannot be. */
+const levelText = computed(() =>
+  progress.levelState === "ready" && progress.level
+    ? String(progress.level.level)
+    : "—",
+);
+
+onMounted(() => progress.showLevel());
 
 // A later stage adds Progress here, as the mockups show.
 const items: { screen: Screen; label: string }[] = [
@@ -42,6 +54,18 @@ function isCurrent(screen: Screen): boolean {
           >{{ item.label }}</a
         >
       </nav>
+      <!-- Part 2 links this to Progress, which does not exist yet. -->
+      <div class="top__right gam">
+        <span
+          class="top__stat"
+          :title="
+            progress.levelState === 'error'
+              ? 'The level could not be read'
+              : undefined
+          "
+          ><span>Level</span> <b>{{ levelText }}</b></span
+        >
+      </div>
     </header>
     <main class="content">
       <slot />

@@ -6,6 +6,8 @@ use serde_json::Value;
 
 use super::ProjectorError;
 use crate::journal::event::Recipe;
+use crate::rules::levels::{Level, level_of};
+use crate::rules::rewards::{Standing, level_of_id};
 
 /// A session below this many correct characters is too short to be a record.
 const RECORD_MIN_CORRECT: i64 = 100;
@@ -396,6 +398,83 @@ pub fn last_setups(
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
+/// All XP earned and the highest level granted, for the rules engine.
+pub fn standing(connection: &Connection) -> Result<Standing, ProjectorError> {
+    let total: i64 = connection
+        .prepare_cached("SELECT COALESCE(SUM(xp), 0) FROM sessions")?
+        .query_row([], |row| row.get(0))?;
+    let mut statement = connection.prepare_cached("SELECT id FROM rewards WHERE kind = 'level'")?;
+    let granted_level = statement
+        .query_map([], |row| row.get::<_, String>(0))?
+        .filter_map(Result::ok)
+        .filter_map(|id| level_of_id(&id))
+        .max()
+        .unwrap_or(0);
+    Ok(Standing {
+        total_xp: total.max(0).cast_unsigned(),
+        granted_level,
+    })
+}
+
+/// The level for Home and the top bar.
+pub fn level(connection: &Connection) -> Result<Level, ProjectorError> {
+    let standing = standing(connection)?;
+    Ok(level_of(standing.total_xp, standing.granted_level))
+}
+
+/// The XP of one session, in the parts its summary shows.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SessionXp {
+    pub mode: String,
+    /// `None` until the session has ended, while its XP can still grow.
+    pub reason: Option<String>,
+    pub practice_ms: f64,
+    pub accuracy: Option<f64>,
+    pub base: i64,
+    pub bonus: i64,
+    pub xp: i64,
+    /// The level this session reached, when it crossed into a new one. Counted from the XP of this
+    /// session and every one before it, so later sessions do not change an old summary.
+    pub new_level: Option<u32>,
+}
+
+pub fn session_xp(connection: &Connection, sid: &str) -> Result<Option<SessionXp>, ProjectorError> {
+    let found = connection
+        .prepare_cached(
+            "SELECT mode, practice_ms, accuracy, xp_base, xp_bonus, xp, started_ms, reason
+             FROM sessions WHERE sid = ?1",
+        )?
+        .query_row([sid], |row| {
+            Ok((
+                SessionXp {
+                    mode: row.get(0)?,
+                    reason: row.get(7)?,
+                    practice_ms: row.get(1)?,
+                    accuracy: row.get(2)?,
+                    base: row.get(3)?,
+                    bonus: row.get(4)?,
+                    xp: row.get(5)?,
+                    new_level: None,
+                },
+                row.get::<_, i64>(6)?,
+            ))
+        })
+        .optional()?;
+    let Some((mut found, started_ms)) = found else {
+        return Ok(None);
+    };
+    let until: i64 = connection
+        .prepare_cached(
+            "SELECT COALESCE(SUM(xp), 0) FROM sessions
+             WHERE started_ms < ?1 OR (started_ms = ?1 AND sid <= ?2)",
+        )?
+        .query_row(params![started_ms, sid], |row| row.get(0))?;
+    let after = level_of(until.max(0).cast_unsigned(), 0).level;
+    let before = level_of((until - found.xp).max(0).cast_unsigned(), 0).level;
+    found.new_level = (after > before).then_some(after);
+    Ok(Some(found))
+}
+
 /// Every table and view as text, with a fixed order, so two databases can be compared exactly.
 #[cfg(test)]
 pub fn dump(connection: &Connection) -> String {
@@ -413,6 +492,7 @@ pub fn dump(connection: &Connection) -> String {
         ("model_state", "1, 2"),
         ("session_targets", "1, 2"),
         ("session_keys", "1, 2, 3"),
+        ("rewards", "1"),
         ("daily_stats", "1"),
         ("last_setups", "1"),
     ] {

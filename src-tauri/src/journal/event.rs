@@ -33,7 +33,9 @@ impl Event {
             EventBody::Keystroke(e) => Some((&e.sid, e.seq)),
             EventBody::SessionPaused(e) | EventBody::SessionResumed(e) => Some((&e.sid, e.seq)),
             EventBody::SessionEnded(e) => Some((&e.sid, e.seq)),
-            EventBody::SettingsChanged(_) | EventBody::Unknown => None,
+            EventBody::SettingsChanged(_) | EventBody::RewardGranted(_) | EventBody::Unknown => {
+                None
+            }
         }
     }
 }
@@ -47,6 +49,7 @@ pub enum EventBody {
     SessionResumed(SessionMark),
     SessionEnded(SessionEnded),
     SettingsChanged(SettingsChanged),
+    RewardGranted(RewardGranted),
     /// A type this version does not know. Read and skipped, never written.
     #[serde(other)]
     Unknown,
@@ -238,4 +241,30 @@ pub struct SettingsChanged {
     pub key: String,
     pub old: Value,
     pub new: Value,
+}
+
+/// What a reward is. A kind from a later version reads as `Unknown` and is kept as a record only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RewardKind {
+    Level,
+    Achievement,
+    Quest,
+    #[serde(other)]
+    Unknown,
+}
+
+/// A reward the rules engine gave, written once so that a later change of the rules can neither
+/// take it back nor give it again. Two devices may write the same id, and the earliest line wins.
+/// See ADR-0013.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RewardGranted {
+    /// UTC time in RFC 3339, the moment it was earned.
+    pub ts: String,
+    /// `level-5`, or the id of an achievement or a quest in `content/rules/`.
+    pub id: String,
+    pub kind: RewardKind,
+    /// The XP that came with it. Levels and achievements bring none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub xp: Option<u32>,
 }

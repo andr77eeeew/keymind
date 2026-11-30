@@ -114,6 +114,8 @@ Records and thresholds for too little data belong to the statistics screen and a
 ## Consequences
 
 - Statistics update after a session and not during it. Nothing on the typing path touches the database.
+  Amended by ADR-0013: the projector also passes during a session, at most every 30 s, so that a
+  reward reaches the typing screen. Screens still update only after the session.
 - Everything is verified by one invariant: a catch-up cut after any line, or in the middle of any line,
   gives byte-for-byte the tables of a single pass. The golden journals in `src-tauri/tests/golden/` run
   through it, at several chunk sizes and with a journal arriving late from another device.

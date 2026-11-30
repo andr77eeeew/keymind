@@ -3,6 +3,7 @@
 //! hold up the UI.
 
 use std::sync::Mutex;
+use std::time::Duration;
 
 use serde::{Serialize, Serializer};
 use serde_json::Value;
@@ -18,8 +19,9 @@ use crate::generator::starting::{self, StartingTest};
 use crate::generator::{self, ContentError, ContentStore, Passage, adaptive};
 use crate::imports::{ImportError, ImportedText, Library, Normalized, normalize_text};
 use crate::journal::{Event, EventBody, JournalService, ServiceError};
-use crate::projector::queries::{self, KeyRow, LastSetup, SessionRow, StatsOverview};
+use crate::projector::queries::{self, KeyRow, LastSetup, SessionRow, SessionXp, StatsOverview};
 use crate::projector::{ProjectorError, ProjectorService, ProjectorStatus};
+use crate::rules::levels::Level;
 use crate::settings::{self, FirstRun, LetterPolicy, Settings, SettingsError};
 use crate::stats::SessionSummary;
 use crate::storage::AppPaths;
@@ -91,6 +93,10 @@ pub fn app_info() -> AppInfo {
     current_app_info()
 }
 
+/// How often a running session lets the projector catch up, so a reward earned while typing shows
+/// on the typing screen (ADR-0013).
+const LIVE_CATCH_UP_EVERY: Duration = Duration::from_secs(30);
+
 #[tauri::command]
 pub async fn append_events(
     state: State<'_, AppState>,
@@ -98,12 +104,18 @@ pub async fn append_events(
 ) -> Result<(), CommandError> {
     let journal = state.journal.clone();
     let projector = state.projector.clone();
+    let rewards = state
+        .settings
+        .lock()
+        .is_ok_and(|settings| settings.gamification);
     blocking(move || {
         let ended = ends_a_session(&events);
         journal.append(events)?;
-        // Only after the end of a session, so that nothing runs while the user types.
         if ended {
             projector.request_catch_up();
+        } else if rewards {
+            // Rarely, and on the projector thread: the typing screen never waits for it.
+            projector.request_live_catch_up(LIVE_CATCH_UP_EVERY);
         }
         Ok(())
     })
@@ -151,6 +163,23 @@ pub async fn stats_session(
 ) -> Result<Option<SessionRow>, CommandError> {
     let projector = state.projector.clone();
     blocking(move || Ok(projector.read(|connection| queries::session(connection, &sid))?)).await
+}
+
+/// The level and the XP towards the next one.
+#[tauri::command]
+pub async fn progress_level(state: State<'_, AppState>) -> Result<Level, CommandError> {
+    let projector = state.projector.clone();
+    blocking(move || Ok(projector.read(queries::level)?)).await
+}
+
+/// The XP of one session, for its summary. `None` until the projector reaches it.
+#[tauri::command]
+pub async fn session_xp(
+    state: State<'_, AppState>,
+    sid: String,
+) -> Result<Option<SessionXp>, CommandError> {
+    let projector = state.projector.clone();
+    blocking(move || Ok(projector.read(|connection| queries::session_xp(connection, &sid))?)).await
 }
 
 /// The keys of a starting test on their own, for the map on its result.
@@ -467,6 +496,7 @@ pub async fn set_setting(
     let journal = state.journal.clone();
     let shared = state.settings.clone();
     let cache = state.paths.settings_cache.clone();
+    let projector = state.projector.clone();
     blocking(move || {
         let mut current = shared.lock().map_err(|_| CommandError::SettingsLocked)?;
         let now = OffsetDateTime::now_utc();
@@ -475,8 +505,13 @@ pub async fn set_setting(
         };
         journal.append(vec![event])?;
         *current = next;
+        drop(current);
         // The cache only saves time at the next start, so a failure here changes nothing.
         let _ = settings::save_cache(&cache, &next);
+        // Rewards earned in the clean mode are granted now, dated today.
+        if key == "gamification" && next.gamification {
+            projector.request_catch_up();
+        }
         Ok(next)
     })
     .await

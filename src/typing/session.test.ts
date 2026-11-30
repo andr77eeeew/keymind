@@ -21,6 +21,8 @@ const SETTINGS: Settings = {
   live_figures: true,
   theme_chosen: false,
   test_done: false,
+  gamification: true,
+  reward_animations: true,
   letters: "gradual",
 };
 

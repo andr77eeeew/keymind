@@ -17,11 +17,52 @@ pub mod sync;
 
 use std::sync::{Arc, Mutex};
 
+use rusqlite::Connection;
 use tauri::path::BaseDirectory;
 use tauri::webview::PageLoadEvent;
-use tauri::{Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager};
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 
 pub use error::AppError;
+
+/// Grants the rewards that are due and tells the window. Runs on the projector thread after a pass.
+/// Returns true when it wrote to the journal. A failed write is tried again after the next pass.
+fn grant_rewards(
+    connection: &Connection,
+    journal: &journal::JournalService,
+    settings: &Mutex<settings::Settings>,
+    ledger: &Mutex<rules::rewards::Ledger>,
+    handle: &AppHandle,
+) -> bool {
+    if !settings.lock().is_ok_and(|settings| settings.gamification) {
+        return false;
+    }
+    let (Ok(standing), Ok(mut ledger), Ok(now)) = (
+        projector::queries::standing(connection),
+        ledger.lock(),
+        OffsetDateTime::now_utc().format(&Rfc3339),
+    ) else {
+        return false;
+    };
+    let due = ledger.due(standing, &now);
+    if due.is_empty() {
+        return false;
+    }
+    let events = due
+        .iter()
+        .map(|reward| journal::Event::new(journal::EventBody::RewardGranted(reward.clone())))
+        .collect();
+    if journal.append(events).is_err() {
+        return false;
+    }
+    ledger.record(&due);
+    for reward in &due {
+        // No window listening is fine: the summary and Home read the level themselves.
+        let _ = handle.emit("reward", reward);
+    }
+    true
+}
 
 /// Opens the data folder and starts the background threads before the first window needs them.
 fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
@@ -32,14 +73,33 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
     };
     let paths = storage::AppPaths::prepare(&root).map_err(AppError::Storage)?;
     let journal = journal::JournalService::start(&paths.journal).map_err(AppError::Storage)?;
-    let settings = settings::load(&paths.settings_cache, &paths.journal)?;
+    let settings = Arc::new(Mutex::new(settings::load(
+        &paths.settings_cache,
+        &paths.journal,
+    )?));
     let handle = app.handle().clone();
-    let projector =
-        projector::ProjectorService::start(&paths.database, &paths.journal_root, move |status| {
+    let reward_handle = app.handle().clone();
+    let reward_journal = journal.clone();
+    let reward_settings = settings.clone();
+    let ledger = Mutex::new(rules::rewards::Ledger::default());
+    let projector = projector::ProjectorService::start_with(
+        &paths.database,
+        &paths.journal_root,
+        move |status| {
             // No window listening yet is fine: the UI also asks for the status when it opens.
             let _ = handle.emit("stats-status", status);
-        })
-        .map_err(AppError::Storage)?;
+        },
+        move |connection| {
+            grant_rewards(
+                connection,
+                &reward_journal,
+                &reward_settings,
+                &ledger,
+                &reward_handle,
+            )
+        },
+    )
+    .map_err(AppError::Storage)?;
     let content_dir = app
         .path()
         .resolve("content", BaseDirectory::Resource)
@@ -49,7 +109,7 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
         journal,
         projector,
         content: Arc::new(generator::ContentStore::new(content_dir)),
-        settings: Arc::new(Mutex::new(settings)),
+        settings,
     })
 }
 
@@ -92,6 +152,8 @@ pub fn run() -> Result<(), AppError> {
             commands::first_run,
             commands::starting_test,
             commands::session_keys,
+            commands::progress_level,
+            commands::session_xp,
         ])
         .run(tauri::generate_context!())?;
     Ok(())

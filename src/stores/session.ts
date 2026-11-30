@@ -24,6 +24,7 @@ import {
 import type { Mode, SessionPlan, SessionSummary } from "../typing/types";
 import { useAppStore } from "./app";
 import { useBrainStore } from "./brain";
+import { useProgressStore } from "./progress";
 import { useSettingsStore } from "./settings";
 import { useTestStore } from "./test";
 
@@ -369,6 +370,9 @@ export const useSessionStore = defineStore("session", () => {
     app.go("summary");
     if (source.kind === "adaptive" && saved) {
       useBrainStore().followEnded(sid);
+    }
+    if (saved) {
+      useProgressStore().followEnded(sid);
     }
     if (!saved) {
       // The summary reads the journal, which does not have the end of this session yet.

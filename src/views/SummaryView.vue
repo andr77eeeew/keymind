@@ -4,8 +4,10 @@ import AppShell from "../components/AppShell.vue";
 import SummaryFigures from "../components/SummaryFigures.vue";
 import TargetsTable from "../components/TargetsTable.vue";
 import { targetHeading } from "../brain/view";
+import { xpRows } from "../progress/words";
 import { useAppStore } from "../stores/app";
 import { useBrainStore } from "../stores/brain";
+import { useProgressStore } from "../stores/progress";
 import { useSessionStore } from "../stores/session";
 import { readingProgress, summaryContent } from "../typing/summary";
 
@@ -20,6 +22,7 @@ const TIMED_GUARD_MS = 1000;
 const app = useAppStore();
 const session = useSessionStore();
 const brain = useBrainStore();
+const progress = useProgressStore();
 const primary = useTemplateRef<HTMLButtonElement>("primary");
 
 const content = computed(() => {
@@ -52,6 +55,12 @@ const gramHeading = computed(() =>
     : null,
 );
 
+/** An unsaved session has no XP yet, and the store still holds the one before it. */
+const xp = computed(() =>
+  unsaved.value || progress.endedXp === null ? null : progress.endedXp,
+);
+const rows = computed(() => (xp.value ? xpRows(xp.value) : []));
+
 const timed = session.endedSession?.plan.seconds !== undefined;
 const guardMs = timed ? TIMED_GUARD_MS : FOCUS_DELAY_MS;
 const guardUntil = performance.now() + guardMs;
@@ -80,6 +89,9 @@ onBeforeUnmount(() => {
 
 <template>
   <AppShell>
+    <div v-if="xp?.new_level" class="levelup gam" role="status">
+      <b>Level {{ xp.new_level }}</b>
+    </div>
     <div class="page-head page-head--stack">
       <h1 v-if="gramHeading && content && !session.summaryFailed">
         {{ gramHeading.lead }}<span class="gram">{{ gramHeading.gram }}</span
@@ -120,6 +132,35 @@ onBeforeUnmount(() => {
     </div>
     <template v-else>
       <SummaryFigures :content="content" />
+      <section v-if="!unsaved" class="sec gam">
+        <header class="sec__h"><h2>XP</h2></header>
+        <div v-if="progress.endedState === 'error'" class="state state--error">
+          <p class="state__h">The XP could not be read</p>
+          <p>
+            Your typing is saved, so nothing is lost. The XP counts once the
+            statistics can be read.
+          </p>
+        </div>
+        <div v-else-if="xp === null" class="sk" aria-busy="true">
+          <span class="visually-hidden">Loading</span>
+          <i style="--w: 84%" />
+          <i style="--w: 62%" />
+        </div>
+        <table v-else class="tbl">
+          <tbody>
+            <tr v-for="row in rows" :key="row.label">
+              <td>
+                <b v-if="row.total">{{ row.label }}</b
+                ><template v-else>{{ row.label }}</template>
+              </td>
+              <td class="n">
+                <b v-if="row.total">{{ row.value }}</b
+                ><template v-else>{{ row.value }}</template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
       <section v-if="adaptive" class="sec">
         <header class="sec__h"><h2>Targets</h2></header>
         <div v-if="brain.endedState === 'error'" class="state state--error">

@@ -6,7 +6,9 @@ use std::time::Duration;
 
 use super::queries::{self, dump, overview};
 use super::*;
-use crate::journal::event::{KeyKind, Keystroke, SessionEnded, SessionStarted, TextSource};
+use crate::journal::event::{
+    KeyKind, Keystroke, Recipe, RewardGranted, RewardKind, SessionEnded, SessionStarted, TextSource,
+};
 use crate::journal::{Event, EventBody, JournalService};
 
 fn golden_root() -> PathBuf {
@@ -509,6 +511,138 @@ fn a_session_row_equals_the_summary_on_the_same_journal() {
 
 // ---- Queries ----------------------------------------------------------------------------------
 
+fn adaptive_source(before: f64) -> TextSource {
+    let recipe = Recipe {
+        brain: "heuristic".to_owned(),
+        letters: "etaoin".to_owned(),
+        focus: "a".to_owned(),
+        targets: vec!["a".to_owned()],
+        before: [("a".to_owned(), before)].into_iter().collect(),
+        ..Recipe::default()
+    };
+    TextSource::Adaptive { seed: 1, recipe }
+}
+
+/// `count` correct presses of `a`, `step` ms apart.
+fn typed(sid: &str, ts: &str, mode: &str, source: TextSource, count: u64, step: f64) -> Vec<Event> {
+    let mut events = vec![start_event(sid, ts, mode, source)];
+    for i in 0..count {
+        events.push(press_event(sid, i + 2, i as f64 * step, i, true));
+    }
+    events.push(end_event(sid, count + 2, count as f64 * step, "completed"));
+    events
+}
+
+#[test]
+fn a_session_earns_xp_for_its_practice_and_its_focus_gain() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    // 120 presses 400 ms apart: 47.6 s of practice, 7 XP, and `a` at 400 ms against 600 before.
+    let mut events = typed(
+        "fast",
+        "2026-11-05T10:00:00+02:00",
+        "adaptive",
+        adaptive_source(600.0),
+        120,
+        400.0,
+    );
+    // The same in Zen earns half and no bonus.
+    events.extend(typed(
+        "zen",
+        "2026-11-05T11:00:00+02:00",
+        "zen",
+        TextSource::Zen,
+        120,
+        400.0,
+    ));
+    // A gap of a minute counts as two seconds.
+    events.extend(typed(
+        "slow",
+        "2026-11-05T12:00:00+02:00",
+        "words",
+        TextSource::Words {
+            seed: 1,
+            pool: 1000,
+            count: Some(10),
+            seconds: None,
+        },
+        6,
+        60_000.0,
+    ));
+    project(&root, "dev-a", "2026-11-05", &events);
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let connection = projector.connection();
+
+    let fast = queries::session_xp(connection, "fast").unwrap().unwrap();
+    assert_eq!(fast.practice_ms, 47_600.0);
+    assert_eq!((fast.base, fast.bonus, fast.xp), (7, 20, 27));
+    assert_eq!(fast.new_level, None);
+
+    let zen = queries::session_xp(connection, "zen").unwrap().unwrap();
+    assert_eq!((zen.base, zen.bonus, zen.xp), (7, 0, 4));
+
+    let slow = queries::session_xp(connection, "slow").unwrap().unwrap();
+    assert_eq!(slow.practice_ms, 10_000.0);
+    assert_eq!(slow.xp, 1);
+
+    assert!(
+        queries::session_xp(connection, "missing")
+            .unwrap()
+            .is_none()
+    );
+    let standing = queries::standing(connection).unwrap();
+    assert_eq!(standing.total_xp, 32);
+    assert_eq!(standing.granted_level, 0);
+    assert_eq!(queries::level(connection).unwrap().level, 1);
+}
+
+#[test]
+fn the_session_that_crosses_a_level_says_so_and_a_granted_level_stays() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    // Each session: 1199 gaps of 499 ms, 598.3 s of practice, 99 XP at full accuracy.
+    let mut events = Vec::new();
+    for hour in 10..16 {
+        events.extend(typed(
+            &format!("s{hour}"),
+            &format!("2026-11-05T{hour}:00:00+02:00"),
+            "words",
+            TextSource::Words {
+                seed: 1,
+                pool: 1000,
+                count: Some(10),
+                seconds: None,
+            },
+            1200,
+            499.0,
+        ));
+    }
+    events.push(Event::new(EventBody::RewardGranted(RewardGranted {
+        ts: "2026-11-05T16:00:00Z".to_owned(),
+        id: "level-4".to_owned(),
+        kind: RewardKind::Level,
+        xp: None,
+    })));
+    project(&root, "dev-a", "2026-11-05", &events);
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let connection = projector.connection();
+
+    let levels: Vec<_> = (10..16)
+        .map(|hour| {
+            queries::session_xp(connection, &format!("s{hour}"))
+                .unwrap()
+                .unwrap()
+                .new_level
+        })
+        .collect();
+    // 99 a session: 495 after five, 594 after six.
+    assert_eq!(levels, [None, None, None, None, None, Some(2)]);
+    let level = queries::level(connection).unwrap();
+    assert_eq!((level.level, level.total, level.into), (4, 594, 0));
+}
+
 fn project(root: &Path, device: &str, day: &str, events: &[Event]) {
     let folder = root.join(device);
     fs::create_dir_all(&folder).unwrap();
@@ -954,4 +1088,90 @@ fn the_brain_reads_its_traces_and_every_opened_letter() {
             .keys
             .is_empty()
     );
+}
+
+#[test]
+fn what_the_hook_writes_is_read_back_before_idle() {
+    let dir = tempfile::tempdir().unwrap();
+    let journal = dir.path().join("journal");
+    let database = dir.path().join("derived.sqlite");
+    project(
+        &journal,
+        "dev-a",
+        "2026-11-05",
+        &session("one", "2026-11-05T10:00:00+02:00", 5, 100.0, "completed"),
+    );
+    let writer = JournalService::start(journal.join("dev-a")).unwrap();
+    let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counted = calls.clone();
+    let (sender, statuses) = mpsc::channel();
+    let sender = Mutex::new(sender);
+    let service = ProjectorService::start_with(
+        &database,
+        &journal,
+        move |status| {
+            let _ = sender.lock().unwrap().send(status.clone());
+        },
+        move |connection| {
+            counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let granted = queries::standing(connection).unwrap().granted_level;
+            if granted > 0 {
+                return false;
+            }
+            writer
+                .append(vec![Event::new(EventBody::RewardGranted(RewardGranted {
+                    ts: "2026-11-05T10:00:00Z".to_owned(),
+                    id: "level-2".to_owned(),
+                    kind: RewardKind::Level,
+                    xp: None,
+                }))])
+                .unwrap();
+            true
+        },
+    )
+    .unwrap();
+    loop {
+        let status = statuses.recv_timeout(Duration::from_secs(30)).unwrap();
+        if matches!(status, ProjectorStatus::Idle) {
+            break;
+        }
+    }
+    let granted = service.read(queries::standing).unwrap().granted_level;
+    assert_eq!(granted, 2, "the reward is in the tables by idle");
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 2);
+}
+
+#[test]
+fn a_live_catch_up_is_asked_for_at_most_once_per_interval() {
+    let started = start_service(|_, _| {});
+    started.wait_idle();
+    project(
+        &started.journal,
+        "dev-a",
+        "2026-11-05",
+        &session("one", "2026-11-05T10:00:00+02:00", 5, 100.0, "completed"),
+    );
+    started
+        .service
+        .request_live_catch_up(Duration::from_secs(3600));
+    started.wait_idle();
+    assert_eq!(started.sessions(), 1);
+
+    project(
+        &started.journal,
+        "dev-a",
+        "2026-11-06",
+        &session("two", "2026-11-06T10:00:00+02:00", 5, 100.0, "completed"),
+    );
+    started
+        .service
+        .request_live_catch_up(Duration::from_secs(3600));
+    assert!(
+        started
+            .statuses
+            .recv_timeout(Duration::from_millis(500))
+            .is_err(),
+        "the second request waits for the interval"
+    );
+    assert_eq!(started.sessions(), 1);
 }
