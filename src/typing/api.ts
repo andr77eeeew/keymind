@@ -279,6 +279,57 @@ export function onStatsStatus(
   return listen<StatsStatus>("stats-status", (event) => handler(event.payload));
 }
 
+/** Mirrors `rules::levels::Level`. */
+export interface Level {
+  level: number;
+  /** All XP earned. */
+  total: number;
+  /** XP past the start of this level. */
+  into: number;
+  /** XP from the start of this level to the next. */
+  need: number;
+}
+
+/** Mirrors `queries::SessionXp`. */
+export interface SessionXp {
+  mode: string;
+  /** `null` until the session has ended, while its XP can still grow. */
+  reason: string | null;
+  practice_ms: number;
+  accuracy: number | null;
+  /** XP for the minutes of practice, before accuracy. */
+  base: number;
+  /** XP for the gain on the focus key. */
+  bonus: number;
+  xp: number;
+  /** The level this session reached, when it crossed into one. */
+  new_level: number | null;
+}
+
+/** Mirrors `journal::event::RewardGranted`. */
+export interface Reward {
+  ts: string;
+  id: string;
+  kind: "level" | "achievement" | "quest" | "unknown";
+  xp?: number;
+}
+
+export function progressLevel(): Promise<Level> {
+  return invoke("progress_level");
+}
+
+/** `null` until the projector reaches the session. */
+export function sessionXp(sid: string): Promise<SessionXp | null> {
+  return invoke("session_xp", { sid });
+}
+
+/** A reward the rules engine has just granted. Returns a function that stops listening. */
+export function onReward(
+  handler: (reward: Reward) => void,
+): Promise<() => void> {
+  return listen<Reward>("reward", (event) => handler(event.payload));
+}
+
 export function getSettings(): Promise<Settings> {
   return invoke("get_settings");
 }
