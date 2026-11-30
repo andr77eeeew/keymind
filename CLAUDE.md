@@ -29,7 +29,8 @@ Read the relevant SPEC sections before starting any task.
 src/                     Vue UI; src/typing/ is the non-reactive input path (ADR-0004),
                          src/relief/ draws the contour ground, src/stats/ is the pure logic
                          of the statistics screen (heat scales, relief hills, trends, tables),
-                         src/brain/ words what the brain chose and what a session did to its targets
+                         src/brain/ words what the brain chose and what a session did to its targets,
+                         src/progress/ words XP and rewards
 src-tauri/src/
   journal/               append-only event journal
   projector/             journal -> SQLite derived tables
@@ -40,7 +41,8 @@ src-tauri/src/
                          ADR-0011; the starting test, ADR-0012), and loading of content/
   settings/              policies: settings_changed events and their cache
   imports/               TXT and EPUB import, kept only in the local data folder
-  rules/                 XP, levels, goals, quests, events, achievements, tips
+  rules/                 XP, levels and the reward ledger, run after each projector pass (ADR-0013);
+                         goals, quests, achievements and challenges join it during stage 4, tips at 6
   sync/                  folder and Git sync of journals
   integrations/          LRCLIB, Windows media controls, yt-dlp
 content/                 word lists, passages, rule files (*.toml), LICENSES.md
