@@ -51,6 +51,8 @@ export const useProgressStore = defineStore("progress", () => {
   const overviewState = ref<ReadState>("loading");
   let overviewStale = true;
   let overviewToken = 0;
+  /** A screen has asked for the overview, so a pass reads it again, even before the first read. */
+  let overviewWanted = false;
 
   /** Rewards for the typing screen, oldest first. Each leaves on its own after its animation. */
   const band = ref<BandItem[]>([]);
@@ -126,6 +128,7 @@ export const useProgressStore = defineStore("progress", () => {
 
   /** A screen with the streak, goals or quests opened. */
   function showOverview(): void {
+    overviewWanted = true;
     if (overviewStale || overviewState.value === "error") {
       void readOverview();
     }
@@ -140,7 +143,7 @@ export const useProgressStore = defineStore("progress", () => {
     ],
     () => {
       overviewStale = true;
-      if (overview.value !== null && app.screen !== "typing") {
+      if (overviewWanted && app.screen !== "typing") {
         void readOverview();
       }
     },
@@ -201,7 +204,7 @@ export const useProgressStore = defineStore("progress", () => {
       levelStale = true;
       void readLevel();
       overviewStale = true;
-      if (overview.value !== null || overviewState.value === "error") {
+      if (overviewWanted) {
         void readOverview();
       }
       if (endedSid.value !== null && endedState.value !== "ready") {
@@ -242,7 +245,7 @@ export const useProgressStore = defineStore("progress", () => {
       );
     } else {
       void readLevel();
-      if (overview.value !== null) {
+      if (overviewWanted) {
         void readOverview();
       }
     }

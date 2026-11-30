@@ -196,6 +196,22 @@ describe("progress store", () => {
     expect(calls("progress_overview")).toBe(2);
   });
 
+  it("reads the overview once a rebuild that held the first read ends", async () => {
+    const state = { status: "rebuilding", reason: null };
+    core(state);
+    const progress = useProgressStore();
+
+    progress.showOverview();
+    await settle();
+    expect(progress.overviewState).toBe("loading");
+    expect(calls("progress_overview")).toBe(0);
+
+    state.status = "idle";
+    progress.statusChanged({ state: "idle" });
+    await settle();
+    expect(progress.overviewState).toBe("ready");
+  });
+
   it("shows an error when the statistics failed, and reads again when asked", async () => {
     const state = { status: "failed", reason: null };
     core(state);
