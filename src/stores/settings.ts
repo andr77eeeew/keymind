@@ -12,6 +12,8 @@ const DEFAULTS: Settings = {
   theme_chosen: false,
   letters: "gradual",
   test_done: false,
+  gamification: true,
+  reward_animations: true,
 };
 
 export const useSettingsStore = defineStore("settings", () => {
@@ -42,6 +44,9 @@ export const useSettingsStore = defineStore("settings", () => {
     const root = document.documentElement;
     root.dataset.theme = dark ? "dark" : "light";
     root.dataset.figures = settings.value.live_figures ? "on" : "off";
+    // The clean mode hides everything marked `gam`, as in the mockups.
+    root.dataset.gam = settings.value.gamification ? "on" : "off";
+    root.dataset.rewardMotion = settings.value.reward_animations ? "on" : "off";
   }
 
   function accept(next: Settings): void {

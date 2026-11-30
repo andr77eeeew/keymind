@@ -21,6 +21,8 @@ const onError = bound("on_error");
 const theme = bound("theme");
 const liveFigures = bound("live_figures");
 const letters = bound("letters");
+const gamification = bound("gamification");
+const rewardAnimations = bound("reward_animations");
 
 /** Damage is reported instead of hidden. The other skipped lines are normal. */
 const damaged = computed(() => stats.homeData?.skipped.bad_lines ?? 0);
@@ -116,6 +118,47 @@ const themeOptions = [
                 liveFigures ? "On" : "Off"
               }}</span>
               <span class="visually-hidden">Live figures</span>
+            </label>
+          </div>
+        </div>
+      </section>
+      <section class="sec">
+        <header class="sec__h"><h2>Progress</h2></header>
+        <div class="setting">
+          <div>
+            <p class="setting__t">Gamification</p>
+            <p class="setting__d">
+              Off is clean mode: no XP, levels or rewards anywhere. Turned back
+              on, it grants what you earned meanwhile.
+            </p>
+          </div>
+          <div class="setting__c">
+            <label class="switch">
+              <input v-model="gamification" type="checkbox" role="switch" />
+              <span class="switch__t" />
+              <span class="switch__state">{{
+                gamification ? "On" : "Off"
+              }}</span>
+              <span class="visually-hidden">Gamification</span>
+            </label>
+          </div>
+        </div>
+        <div class="setting">
+          <div>
+            <p class="setting__t">Reward animations</p>
+            <p class="setting__d">
+              Rewards show at the bottom edge, never over the text. Off shows
+              them without movement.
+            </p>
+          </div>
+          <div class="setting__c">
+            <label class="switch">
+              <input v-model="rewardAnimations" type="checkbox" role="switch" />
+              <span class="switch__t" />
+              <span class="switch__state">{{
+                rewardAnimations ? "On" : "Off"
+              }}</span>
+              <span class="visually-hidden">Reward animations</span>
             </label>
           </div>
         </div>

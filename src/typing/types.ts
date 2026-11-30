@@ -16,6 +16,9 @@ export interface Settings {
   theme_chosen: boolean;
   letters: LetterPolicy;
   test_done: boolean;
+  /** Off is the clean mode: no XP, levels or rewards anywhere. */
+  gamification: boolean;
+  reward_animations: boolean;
 }
 
 /** Mirrors `journal::event::Recipe`. */
