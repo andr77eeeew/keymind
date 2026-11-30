@@ -426,6 +426,8 @@ pub fn level(connection: &Connection) -> Result<Level, ProjectorError> {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SessionXp {
     pub mode: String,
+    /// `None` until the session has ended, while its XP can still grow.
+    pub reason: Option<String>,
     pub practice_ms: f64,
     pub accuracy: Option<f64>,
     pub base: i64,
@@ -439,13 +441,14 @@ pub struct SessionXp {
 pub fn session_xp(connection: &Connection, sid: &str) -> Result<Option<SessionXp>, ProjectorError> {
     let found = connection
         .prepare_cached(
-            "SELECT mode, practice_ms, accuracy, xp_base, xp_bonus, xp, started_ms FROM sessions
-             WHERE sid = ?1",
+            "SELECT mode, practice_ms, accuracy, xp_base, xp_bonus, xp, started_ms, reason
+             FROM sessions WHERE sid = ?1",
         )?
         .query_row([sid], |row| {
             Ok((
                 SessionXp {
                     mode: row.get(0)?,
+                    reason: row.get(7)?,
                     practice_ms: row.get(1)?,
                     accuracy: row.get(2)?,
                     base: row.get(3)?,
