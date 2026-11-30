@@ -13,7 +13,7 @@ use rusqlite::{Connection, OpenFlags};
 
 use super::ProjectorError;
 
-pub const SCHEMA_VERSION: i64 = 4;
+pub const SCHEMA_VERSION: i64 = 5;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -55,7 +55,13 @@ CREATE TABLE sessions (
     cpm            REAL NOT NULL,
     wpm            REAL NOT NULL,
     accuracy       REAL,
-    rhythm         REAL
+    rhythm         REAL,
+    -- XP (ADR-0013): practice time with each gap capped at the gap limit, XP for that time before
+    -- accuracy, the bonus for the focus key and the total.
+    practice_ms    REAL NOT NULL DEFAULT 0,
+    xp_base        INTEGER NOT NULL DEFAULT 0,
+    xp_bonus       INTEGER NOT NULL DEFAULT 0,
+    xp             INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 CREATE INDEX sessions_by_date ON sessions (date);
 CREATE INDEX sessions_by_start ON sessions (started_ms);
@@ -127,6 +133,16 @@ CREATE TABLE session_keys (
     sum_us    INTEGER NOT NULL,
     errors    INTEGER NOT NULL,
     PRIMARY KEY (sid, layout, code)
+) WITHOUT ROWID;
+
+-- Rewards from reward_granted events (ADR-0013). A reward written by two devices keeps the earliest
+-- line, so every device shows the same date.
+CREATE TABLE rewards (
+    id     TEXT PRIMARY KEY,
+    kind   TEXT NOT NULL,
+    ts     TEXT NOT NULL,
+    device TEXT NOT NULL,
+    xp     INTEGER NOT NULL
 ) WITHOUT ROWID;
 
 -- Views, because a second stored copy of the same numbers could drift from the first.
