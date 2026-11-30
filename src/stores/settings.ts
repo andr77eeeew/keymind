@@ -69,12 +69,23 @@ export const useSettingsStore = defineStore("settings", () => {
     }
   }
 
+  /**
+   * Each answer carries every setting. Two quick changes can be answered out of order, so only the
+   * answer to the latest change is taken: the core applied the earlier one before it.
+   */
+  let latestChange = 0;
+
   async function change<K extends keyof Settings>(
     key: K,
     value: Settings[K],
   ): Promise<void> {
+    latestChange += 1;
+    const token = latestChange;
     try {
-      accept(await setSetting(key, value));
+      const next = await setSetting(key, value);
+      if (token === latestChange) {
+        accept(next);
+      }
     } catch (cause) {
       error.value = String(cause);
     }
