@@ -125,3 +125,32 @@ Queue and handler did not change, so only a full run of the bench showed it. Tur
 alone brought the old figures back, so the hairline now moves in steps with the timer that writes it.
 The cost is a small visible step every half second. Anything that animates on the typing screen for
 the whole session has to pass this bench first.
+
+## After stage 3
+
+Results of 2026-11-30, same display and targets, with the brain and the starting test in the app. The
+Adaptive row types the texts the brain builds, about 700 characters each, so it takes several sessions
+to reach 5000 presses, and the projector and the brain run after each one. Times in milliseconds:
+
+| Text, characters | Queue p50 / p99 / max | Handler p50 / p99 / max | To next frame p50 / p95 / max | To paint: over 16 ms, p95, max | Long tasks |
+| ---------------- | --------------------- | ----------------------- | ----------------------------- | ------------------------------ | ---------- |
+| 1,000            | 0.2 / 0.8 / 2.2       | 0.1 / 0.2 / 4.6         | 0.5 / 6.4 / 8.9               | 20%, 16, 32                    | 0          |
+| 100,000          | 0.2 / 0.8 / 4.1       | 0.0 / 0.2 / 0.5         | 0.5 / 6.4 / 8.8               | 21%, 16, 24                    | 0          |
+| 1,000,000        | 0.2 / 0.7 / 1.3       | 0.0 / 0.2 / 0.3         | 0.5 / 6.4 / 8.7               | 20%, 16, 24                    | 0          |
+| Zen              | 0.2 / 0.4 / 1.2       | 0.3 / 0.7 / 0.8         | 0.7 / 6.4 / 9.7               | 16%, 16, 24                    | 0          |
+| Adaptive         | 0.2 / 0.8 / 2.7       | 0.1 / 0.2 / 2.6         | 0.5 / 6.3 / 9.0               | 18%, 16, 24                    | 0          |
+
+Every target holds, and all 25,006 presses reached the journal.
+
+**A long run of errors costs more.** A first version of the Adaptive run lost its place by one
+character, so nearly every press after that was wrong. That case gave 84% of paints over 16 ms, a p95
+of 32 ms to paint, and a queue p99 of 12–13 ms, against 0.8 ms when the presses are right. A
+separate run on a plain text, shifted by one character, gave the same figures, so this is the cost of
+errors and not of the mode. A trace shows a layout on every wrong press: the key the person typed
+appears as a small label above the character (`.c.err::after`), a new box that needs layout, and the
+browser then hit-tests a synthetic mouse move after that layout. Turning off hit testing on the text
+(`pointer-events: none`) did not change the figures, so the layout and the paint are the cost.
+
+It stays under one frame at 60 Hz, and a person who lost their place notices within a few keys, while
+the bench kept going for thousands. So nothing changes now, but the case is known: a layout per wrong
+press is the next thing to remove if the typing screen ever has to get faster.

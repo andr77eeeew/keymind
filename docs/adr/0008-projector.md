@@ -154,3 +154,33 @@ Every target from ADR-0004 holds: queue p99 under 4 ms, handler p99 under 2 ms, 
 with length. Against the idle figures there, the queue maximum rises from 3 ms to about 9 ms and the
 share of presses over 16 ms to paint from about 20% to about 30%. So heavy background work is
 measurable, but stays well inside the budget of a frame. All 15,004 presses reached the journal.
+
+### After stage 3
+
+Measured again on 2026-11-30, with the brain's `model_state` and `session_keys` in every rebuild, on the
+same journal of one million keystrokes:
+
+| Measure                      | Result |
+| ---------------------------- | ------ |
+| First start with no database | 8.0 s  |
+| Rebuild on request           | 2.7 s  |
+| Database size                | 4.1 MB |
+| Overview, all time, 334 days | 81 ms  |
+| Overview, 182 days           | 48 ms  |
+| Last setups                  | 10 ms  |
+
+The model adds no time a run can see: the rebuild is faster than at stage 2, within the spread
+between runs on this laptop. The latency bench with that journal kept a rebuild running at 1662 of
+2017 checks, with an Adaptive row whose texts the brain built from the model of that journal:
+
+| Text, characters | Queue p50 / p99 / max | Handler p50 / p99 / max | To next frame p50 / p95 / max | To paint: over 16 ms, p95, max | Long tasks |
+| ---------------- | --------------------- | ----------------------- | ----------------------------- | ------------------------------ | ---------- |
+| 1,000            | 0.3 / 0.8 / 1.5       | 0.1 / 0.2 / 4.8         | 0.5 / 6.3 / 9.0               | 19%, 16, 24                    | 0          |
+| 100,000          | 0.3 / 0.9 / 3.0       | 0.0 / 0.2 / 0.3         | 0.5 / 6.4 / 9.2               | 21%, 16, 24                    | 0          |
+| 1,000,000        | 0.3 / 0.8 / 2.3       | 0.0 / 0.2 / 0.4         | 0.5 / 6.4 / 9.1               | 21%, 16, 32                    | 0          |
+| Zen              | 0.2 / 0.7 / 1.2       | 0.3 / 0.7 / 1.0         | 0.8 / 6.4 / 8.9               | 16%, 16, 16                    | 0          |
+| Adaptive         | 0.3 / 0.8 / 1.2       | 0.1 / 0.2 / 2.1         | 0.5 / 6.3 / 9.0               | 18%, 16, 24                    | 0          |
+
+Every target from ADR-0004 holds, and all 25,006 presses reached the journal. The share over 16 ms to
+paint is lower than in the stage 2 run (about 20% against about 30%), which is the spread between runs
+rather than a gain.
