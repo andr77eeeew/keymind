@@ -67,6 +67,11 @@ pub struct Settings {
     /// The first-launch test is done, taken or skipped. A test that was typed also leaves a
     /// session, but a skipped one leaves only this.
     pub test_done: bool,
+    /// XP, levels and rewards. Off is the clean mode: nothing of them shows and nothing is granted,
+    /// while XP still counts in the background (ADR-0013).
+    pub gamification: bool,
+    /// Rewards move in and out. Off, they appear and leave without motion.
+    pub reward_animations: bool,
 }
 
 impl Default for Settings {
@@ -79,6 +84,8 @@ impl Default for Settings {
             theme_chosen: false,
             letters: LetterPolicy::default(),
             test_done: false,
+            gamification: true,
+            reward_animations: true,
         }
     }
 }
@@ -254,6 +261,8 @@ mod tests {
         assert!(settings.live_figures);
         assert!(!settings.theme_chosen);
         assert_eq!(settings.letters, LetterPolicy::Gradual);
+        assert!(settings.gamification);
+        assert!(settings.reward_animations);
     }
 
     #[test]

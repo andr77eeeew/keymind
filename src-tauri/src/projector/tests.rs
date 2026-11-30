@@ -1089,3 +1089,89 @@ fn the_brain_reads_its_traces_and_every_opened_letter() {
             .is_empty()
     );
 }
+
+#[test]
+fn what_the_hook_writes_is_read_back_before_idle() {
+    let dir = tempfile::tempdir().unwrap();
+    let journal = dir.path().join("journal");
+    let database = dir.path().join("derived.sqlite");
+    project(
+        &journal,
+        "dev-a",
+        "2026-11-05",
+        &session("one", "2026-11-05T10:00:00+02:00", 5, 100.0, "completed"),
+    );
+    let writer = JournalService::start(journal.join("dev-a")).unwrap();
+    let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counted = calls.clone();
+    let (sender, statuses) = mpsc::channel();
+    let sender = Mutex::new(sender);
+    let service = ProjectorService::start_with(
+        &database,
+        &journal,
+        move |status| {
+            let _ = sender.lock().unwrap().send(status.clone());
+        },
+        move |connection| {
+            counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let granted = queries::standing(connection).unwrap().granted_level;
+            if granted > 0 {
+                return false;
+            }
+            writer
+                .append(vec![Event::new(EventBody::RewardGranted(RewardGranted {
+                    ts: "2026-11-05T10:00:00Z".to_owned(),
+                    id: "level-2".to_owned(),
+                    kind: RewardKind::Level,
+                    xp: None,
+                }))])
+                .unwrap();
+            true
+        },
+    )
+    .unwrap();
+    loop {
+        let status = statuses.recv_timeout(Duration::from_secs(30)).unwrap();
+        if matches!(status, ProjectorStatus::Idle) {
+            break;
+        }
+    }
+    let granted = service.read(queries::standing).unwrap().granted_level;
+    assert_eq!(granted, 2, "the reward is in the tables by idle");
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 2);
+}
+
+#[test]
+fn a_live_catch_up_is_asked_for_at_most_once_per_interval() {
+    let started = start_service(|_, _| {});
+    started.wait_idle();
+    project(
+        &started.journal,
+        "dev-a",
+        "2026-11-05",
+        &session("one", "2026-11-05T10:00:00+02:00", 5, 100.0, "completed"),
+    );
+    started
+        .service
+        .request_live_catch_up(Duration::from_secs(3600));
+    started.wait_idle();
+    assert_eq!(started.sessions(), 1);
+
+    project(
+        &started.journal,
+        "dev-a",
+        "2026-11-06",
+        &session("two", "2026-11-06T10:00:00+02:00", 5, 100.0, "completed"),
+    );
+    started
+        .service
+        .request_live_catch_up(Duration::from_secs(3600));
+    assert!(
+        started
+            .statuses
+            .recv_timeout(Duration::from_millis(500))
+            .is_err(),
+        "the second request waits for the interval"
+    );
+    assert_eq!(started.sessions(), 1);
+}
