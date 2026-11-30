@@ -1175,3 +1175,179 @@ fn a_live_catch_up_is_asked_for_at_most_once_per_interval() {
     );
     assert_eq!(started.sessions(), 1);
 }
+
+// ---- Progress: streak, goals, quests ----------------------------------------------------------
+
+const TEST_QUESTS: &str = r#"
+daily_xp = 20
+weekly_xp = 60
+personal_xp = 30
+pick = 1
+
+[[daily]]
+id = "one"
+title = "Finish a session"
+when = { kind = "sessions", count = 1 }
+
+[[weekly]]
+id = "three-days"
+title = "Practice 5 minutes on three days"
+when = { kind = "days", count = 3, minutes = 5 }
+"#;
+
+fn words() -> TextSource {
+    TextSource::Words {
+        seed: 1,
+        pool: 1000,
+        count: Some(10),
+        seconds: None,
+    }
+}
+
+/// Monday to Wednesday about 5.8 minutes each, then a short session on Thursday 5 November.
+fn a_week_of_practice() -> Vec<Event> {
+    let mut events = Vec::new();
+    for day in 2..=4 {
+        let ts = format!("2026-11-0{day}T10:00:00+02:00");
+        events.extend(typed(&format!("d{day}"), &ts, "words", words(), 700, 499.0));
+    }
+    events.extend(typed(
+        "today",
+        "2026-11-05T10:00:00+02:00",
+        "words",
+        words(),
+        100,
+        499.0,
+    ));
+    events
+}
+
+const POLICIES: progress::Policies = progress::Policies {
+    streak_freeze: true,
+    goal_minutes: 15,
+    goal_sessions: 5,
+};
+
+#[test]
+fn the_streak_and_the_goals_come_from_the_sessions() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    project(&root, "dev-a", "2026-11-05", &a_week_of_practice());
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let file = crate::rules::quests::parse(TEST_QUESTS).unwrap();
+    let today = time::macros::date!(2026 - 11 - 05);
+
+    let shown = progress::progress(projector.connection(), Ok(&file), today, POLICIES).unwrap();
+
+    // Thursday has under five minutes so far, which does not break the streak yet.
+    assert_eq!(
+        (shown.streak.days, shown.streak.longest, shown.streak.today),
+        (3, 3, false)
+    );
+    assert_eq!(shown.goals.week_sessions, 4);
+    assert!((shown.goals.today_minutes - 99.0 * 0.499 / 60.0).abs() < 1e-9);
+    // Three days of about six minutes: rounded to five, then raised to the ten-minute floor.
+    assert_eq!(shown.goals.suggested_minutes, Some(10));
+
+    let quests = shown.quests.unwrap();
+    assert_eq!(quests.daily[0].id, "quest-2026-11-05-one");
+    assert!(quests.daily[0].done);
+    assert_eq!(quests.weekly[0].id, "quest-2026-W45-three-days");
+    assert_eq!((quests.weekly[0].value, quests.weekly[0].goal), (3.0, 3.0));
+    assert!(quests.weekly[0].done);
+    assert!(quests.personal.is_none(), "no adaptive session this week");
+
+    let broken = crate::rules::quests::RuleError("quests.toml: bad".to_owned());
+    let shown = progress::progress(projector.connection(), Err(&broken), today, POLICIES).unwrap();
+    assert!(shown.quests.is_none());
+    assert_eq!(shown.quests_error.as_deref(), Some("quests.toml: bad"));
+    assert_eq!(
+        shown.streak.days, 3,
+        "a broken rule file leaves the streak alone"
+    );
+}
+
+#[test]
+fn finished_quests_are_due_once_and_their_xp_counts_towards_the_level() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    let mut events = a_week_of_practice();
+    project(&root, "dev-a", "2026-11-05", &events);
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let file = crate::rules::quests::parse(TEST_QUESTS).unwrap();
+    let today = time::macros::date!(2026 - 11 - 05);
+    let before = queries::standing(projector.connection()).unwrap().total_xp;
+
+    let ts = "2026-11-05T12:00:00Z";
+    let due = progress::due_quests(projector.connection(), &file, today, ts).unwrap();
+    let mut ids: Vec<&str> = due.iter().map(|(reward, _)| reward.id.as_str()).collect();
+    ids.sort_unstable();
+    // Yesterday's quest still counts; last week had no practice.
+    assert_eq!(
+        ids,
+        [
+            "quest-2026-11-04-one",
+            "quest-2026-11-05-one",
+            "quest-2026-W45-three-days"
+        ]
+    );
+    assert!(
+        due.iter()
+            .all(|(reward, _)| reward.kind == RewardKind::Quest)
+    );
+    let titles: Vec<&str> = due.iter().map(|(_, title)| title.as_str()).collect();
+    assert!(titles.contains(&"Practice 5 minutes on three days"));
+
+    events.extend(
+        due.into_iter()
+            .map(|(reward, _)| Event::new(EventBody::RewardGranted(reward))),
+    );
+    project(&root, "dev-a", "2026-11-05", &events);
+    projector.catch_up(&mut |_| {}).unwrap();
+    let connection = projector.connection();
+    assert!(
+        progress::due_quests(connection, &file, today, ts)
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(
+        queries::standing(connection).unwrap().total_xp,
+        before + 20 + 20 + 60
+    );
+}
+
+#[test]
+fn the_personal_quest_follows_the_focus_of_the_first_adaptive_session() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    // `a` was estimated at 600 ms and typed at 400 ms.
+    let events = typed(
+        "adaptive",
+        "2026-11-03T10:00:00+02:00",
+        "adaptive",
+        adaptive_source(600.0),
+        120,
+        400.0,
+    );
+    project(&root, "dev-a", "2026-11-03", &events);
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let file = crate::rules::quests::parse(TEST_QUESTS).unwrap();
+
+    let today = time::macros::date!(2026 - 11 - 05);
+    let shown = progress::progress(projector.connection(), Ok(&file), today, POLICIES).unwrap();
+    let personal = shown.quests.unwrap().personal.unwrap();
+    assert_eq!(personal.id, "quest-2026-W45-personal");
+    assert_eq!(personal.gram.as_deref(), Some("a"));
+    assert_eq!(personal.target_ms, Some(540.0));
+    assert_eq!(personal.now_ms, Some(400.0));
+    assert!(personal.done);
+    assert_eq!(personal.xp, 30);
+
+    // The next week starts without one.
+    let monday = time::macros::date!(2026 - 11 - 09);
+    let shown = progress::progress(projector.connection(), Ok(&file), monday, POLICIES).unwrap();
+    assert!(shown.quests.unwrap().personal.is_none());
+}

@@ -400,8 +400,12 @@ pub fn last_setups(
 
 /// All XP earned and the highest level granted, for the rules engine.
 pub fn standing(connection: &Connection) -> Result<Standing, ProjectorError> {
+    // Sessions earn XP, and so do quests.
     let total: i64 = connection
-        .prepare_cached("SELECT COALESCE(SUM(xp), 0) FROM sessions")?
+        .prepare_cached(
+            "SELECT (SELECT COALESCE(SUM(xp), 0) FROM sessions)
+                  + (SELECT COALESCE(SUM(xp), 0) FROM rewards)",
+        )?
         .query_row([], |row| row.get(0))?;
     let mut statement = connection.prepare_cached("SELECT id FROM rewards WHERE kind = 'level'")?;
     let granted_level = statement
@@ -434,7 +438,8 @@ pub struct SessionXp {
     pub bonus: i64,
     pub xp: i64,
     /// The level this session reached, when it crossed into a new one. Counted from the XP of this
-    /// session and every one before it, so later sessions do not change an old summary.
+    /// session, every one before it and the quests granted before it started, so later sessions do
+    /// not change an old summary.
     pub new_level: Option<u32>,
 }
 
@@ -463,10 +468,12 @@ pub fn session_xp(connection: &Connection, sid: &str) -> Result<Option<SessionXp
     let Some((mut found, started_ms)) = found else {
         return Ok(None);
     };
+    // The quests granted before this session started count as well.
     let until: i64 = connection
         .prepare_cached(
-            "SELECT COALESCE(SUM(xp), 0) FROM sessions
-             WHERE started_ms < ?1 OR (started_ms = ?1 AND sid <= ?2)",
+            "SELECT (SELECT COALESCE(SUM(xp), 0) FROM sessions
+                     WHERE started_ms < ?1 OR (started_ms = ?1 AND sid <= ?2))
+                  + (SELECT COALESCE(SUM(xp), 0) FROM rewards WHERE ts_ms < ?1)",
         )?
         .query_row(params![started_ms, sid], |row| row.get(0))?;
     let after = level_of(until.max(0).cast_unsigned(), 0).level;

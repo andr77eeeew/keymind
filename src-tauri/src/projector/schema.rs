@@ -13,7 +13,7 @@ use rusqlite::{Connection, OpenFlags};
 
 use super::ProjectorError;
 
-pub const SCHEMA_VERSION: i64 = 5;
+pub const SCHEMA_VERSION: i64 = 6;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -136,11 +136,13 @@ CREATE TABLE session_keys (
 ) WITHOUT ROWID;
 
 -- Rewards from reward_granted events (ADR-0013). A reward written by two devices keeps the earliest
--- line, so every device shows the same date.
+-- line, so every device shows the same date. ts_ms is the same moment as a number, to put the XP of
+-- a quest in time order with sessions; NULL when the time cannot be read.
 CREATE TABLE rewards (
     id     TEXT PRIMARY KEY,
     kind   TEXT NOT NULL,
     ts     TEXT NOT NULL,
+    ts_ms  INTEGER,
     device TEXT NOT NULL,
     xp     INTEGER NOT NULL
 ) WITHOUT ROWID;
