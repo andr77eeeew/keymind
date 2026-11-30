@@ -306,12 +306,72 @@ export interface SessionXp {
   new_level: number | null;
 }
 
-/** Mirrors `journal::event::RewardGranted`. */
+/** Mirrors `journal::event::RewardGranted`, with the title the core adds to a quest. */
 export interface Reward {
   ts: string;
   id: string;
   kind: "level" | "achievement" | "quest" | "unknown";
   xp?: number;
+  title?: string | null;
+}
+
+/** Mirrors `rules::streak::Streak`. */
+export interface Streak {
+  days: number;
+  longest: number;
+  /** Freezes waiting to save a missed day. */
+  freezes: number;
+  /** Today already counts. */
+  today: boolean;
+}
+
+/** Mirrors `rules::goals::Goals`. */
+export interface Goals {
+  today_minutes: number;
+  goal_minutes: number;
+  week_sessions: number;
+  goal_sessions: number;
+  /** `null` with fewer than three days of practice. */
+  suggested_minutes: number | null;
+}
+
+/** Mirrors `rules::quests::QuestView`. */
+export interface Quest {
+  id: string;
+  period: "daily" | "weekly" | "personal";
+  title: string;
+  value: number;
+  goal: number;
+  /** "min", "days", "ms" or nothing for a count. */
+  unit: string;
+  done: boolean;
+  xp: number;
+  /** The personal quest's key, its target and its latest time. */
+  gram: string | null;
+  target_ms: number | null;
+  now_ms: number | null;
+}
+
+/** Mirrors `rules::quests::QuestBoard`. */
+export interface QuestBoard {
+  daily: Quest[];
+  weekly: Quest[];
+  personal: Quest | null;
+}
+
+/** Mirrors `projector::progress::Progress`. */
+export interface Progress {
+  level: Level;
+  streak: Streak;
+  goals: Goals;
+  /** `null` when a rule file has an error, which `quests_error` names. */
+  quests: QuestBoard | null;
+  quests_error: string | null;
+}
+
+/** Level, streak, goals and quests in one read. */
+export function progressOverview(): Promise<Progress> {
+  return invoke("progress_overview");
 }
 
 export function progressLevel(): Promise<Level> {

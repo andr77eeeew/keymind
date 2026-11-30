@@ -23,6 +23,10 @@ const SETTINGS: Settings = {
   test_done: false,
   gamification: true,
   reward_animations: true,
+  streaks: true,
+  streak_freeze: true,
+  goal_minutes: 15,
+  goal_sessions: 5,
   letters: "gradual",
 };
 

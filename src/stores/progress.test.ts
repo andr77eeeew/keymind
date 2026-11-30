@@ -1,7 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { useAppStore } from "./app";
+import { useSettingsStore } from "./settings";
 import { BAND_LINGER_MS, useProgressStore } from "./progress";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
@@ -18,6 +20,9 @@ function core(state: { status: string; reason: string | null }) {
     if (command === "progress_level") {
       return LEVEL;
     }
+    if (command === "progress_overview") {
+      return overviewWith(LEVEL);
+    }
     if (command === "session_xp") {
       return {
         mode: "words",
@@ -32,6 +37,27 @@ function core(state: { status: string; reason: string | null }) {
     }
     throw new Error(`unexpected ${command}`);
   });
+}
+
+function overviewWith(level: typeof LEVEL) {
+  return {
+    level,
+    streak: { days: 4, longest: 9, freezes: 0, today: true },
+    goals: {
+      today_minutes: 6,
+      goal_minutes: 15,
+      week_sessions: 2,
+      goal_sessions: 5,
+      suggested_minutes: null,
+    },
+    quests: { daily: [], weekly: [], personal: null },
+    quests_error: null,
+  };
+}
+
+function calls(command: string): number {
+  return vi.mocked(invoke).mock.calls.filter(([name]) => name === command)
+    .length;
 }
 
 async function settle(): Promise<void> {
@@ -150,5 +176,52 @@ describe("progress store", () => {
     await settle();
     expect(progress.band).toHaveLength(0);
     expect(progress.level).toEqual(LEVEL);
+  });
+
+  it("reads the overview once, with the level, and again after a pass", async () => {
+    core({ status: "idle", reason: null });
+    const progress = useProgressStore();
+
+    progress.showOverview();
+    await settle();
+    expect(progress.overviewState).toBe("ready");
+    expect(progress.overview?.streak.days).toBe(4);
+    expect(progress.level).toEqual(LEVEL);
+    progress.showOverview();
+    await settle();
+    expect(calls("progress_overview")).toBe(1);
+
+    progress.statusChanged({ state: "idle" });
+    await settle();
+    expect(calls("progress_overview")).toBe(2);
+  });
+
+  it("shows an error when the statistics failed, and reads again when asked", async () => {
+    const state = { status: "failed", reason: null };
+    core(state);
+    const progress = useProgressStore();
+
+    progress.showOverview();
+    await settle();
+    expect(progress.overviewState).toBe("error");
+    expect(calls("progress_overview")).toBe(0);
+
+    state.status = "idle";
+    progress.showOverview();
+    await settle();
+    expect(progress.overviewState).toBe("ready");
+  });
+
+  it("counts again when a goal changes", async () => {
+    core({ status: "idle", reason: null });
+    const progress = useProgressStore();
+    const settings = useSettingsStore();
+    progress.showOverview();
+    await settle();
+
+    settings.settings = { ...settings.settings, goal_minutes: 30 };
+    await nextTick();
+    await settle();
+    expect(calls("progress_overview")).toBe(2);
   });
 });

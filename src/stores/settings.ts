@@ -14,6 +14,10 @@ const DEFAULTS: Settings = {
   test_done: false,
   gamification: true,
   reward_animations: true,
+  streaks: true,
+  streak_freeze: true,
+  goal_minutes: 15,
+  goal_sessions: 5,
 };
 
 export const useSettingsStore = defineStore("settings", () => {

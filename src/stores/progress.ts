@@ -1,16 +1,19 @@
 import { defineStore } from "pinia";
-import { ref, shallowRef } from "vue";
+import { ref, shallowRef, watch } from "vue";
 import {
   progressLevel,
+  progressOverview,
   sessionXp,
   statsStatus,
   type Level,
+  type Progress,
   type Reward,
   type SessionXp,
   type StatsStatus,
 } from "../typing/api";
 import { bandLines, type BandLines } from "../progress/words";
 import { useAppStore } from "./app";
+import { useSettingsStore } from "./settings";
 import type { ReadState } from "./stats";
 
 /** A reward waiting in the band of the typing screen. */
@@ -26,9 +29,13 @@ export interface BandItem {
  */
 export const BAND_LINGER_MS = 3200;
 
-/** The level for the top bar, the XP of the session on the summary, and rewards as they arrive. */
+/**
+ * The level for the top bar, the XP of the session on the summary, rewards as they arrive, and the
+ * streak, goals and quests of Home, the summary and the Progress screen.
+ */
 export const useProgressStore = defineStore("progress", () => {
   const app = useAppStore();
+  const settings = useSettingsStore();
 
   const level = shallowRef<Level | null>(null);
   const levelState = ref<ReadState>("loading");
@@ -39,6 +46,11 @@ export const useProgressStore = defineStore("progress", () => {
   const endedXp = shallowRef<SessionXp | null>(null);
   const endedState = ref<ReadState>("loading");
   let endedToken = 0;
+
+  const overview = shallowRef<Progress | null>(null);
+  const overviewState = ref<ReadState>("loading");
+  let overviewStale = true;
+  let overviewToken = 0;
 
   /** Rewards for the typing screen, oldest first. Each leaves on its own after its animation. */
   const band = ref<BandItem[]>([]);
@@ -77,6 +89,62 @@ export const useProgressStore = defineStore("progress", () => {
       }
     }
   }
+
+  async function readOverview(): Promise<void> {
+    overviewToken += 1;
+    const token = overviewToken;
+    overviewStale = false;
+    try {
+      const status = await statsStatus();
+      if (token !== overviewToken) {
+        return;
+      }
+      if (status.state === "failed") {
+        overviewState.value = "error";
+        return;
+      }
+      if (status.state === "rebuilding") {
+        overviewStale = true;
+        if (overview.value === null) {
+          overviewState.value = "loading";
+        }
+        return;
+      }
+      const found = await progressOverview();
+      if (token === overviewToken) {
+        overview.value = found;
+        overviewState.value = "ready";
+        level.value = found.level;
+        levelState.value = "ready";
+      }
+    } catch {
+      if (token === overviewToken) {
+        overviewState.value = "error";
+      }
+    }
+  }
+
+  /** A screen with the streak, goals or quests opened. */
+  function showOverview(): void {
+    if (overviewStale || overviewState.value === "error") {
+      void readOverview();
+    }
+  }
+
+  // The goals and the freeze change what is counted. The next screen that shows them reads again.
+  watch(
+    () => [
+      settings.settings.streak_freeze,
+      settings.settings.goal_minutes,
+      settings.settings.goal_sessions,
+    ],
+    () => {
+      overviewStale = true;
+      if (overview.value !== null && app.screen !== "typing") {
+        void readOverview();
+      }
+    },
+  );
 
   /** A screen that shows the level opened. */
   function showLevel(): void {
@@ -123,6 +191,7 @@ export const useProgressStore = defineStore("progress", () => {
     endedXp.value = null;
     endedState.value = "loading";
     levelStale = true;
+    overviewStale = true;
     void readEnded();
   }
 
@@ -131,6 +200,10 @@ export const useProgressStore = defineStore("progress", () => {
     if (status.state === "idle") {
       levelStale = true;
       void readLevel();
+      overviewStale = true;
+      if (overview.value !== null || overviewState.value === "error") {
+        void readOverview();
+      }
       if (endedSid.value !== null && endedState.value !== "ready") {
         void readEnded();
       }
@@ -138,18 +211,23 @@ export const useProgressStore = defineStore("progress", () => {
       levelToken += 1;
       levelStale = true;
       levelState.value = "error";
+      overviewToken += 1;
+      overviewStale = true;
+      overviewState.value = "error";
       if (endedState.value === "loading") {
         endedToken += 1;
         endedState.value = "error";
       }
     } else if (status.state === "rebuilding") {
       levelStale = true;
+      overviewStale = true;
     }
   }
 
   /** A reward from the rules engine. During a session it goes to the band, elsewhere to the level. */
   function rewardArrived(reward: Reward): void {
     levelStale = true;
+    overviewStale = true;
     if (app.screen === "typing") {
       const lines = bandLines(reward);
       if (lines === null) {
@@ -164,6 +242,9 @@ export const useProgressStore = defineStore("progress", () => {
       );
     } else {
       void readLevel();
+      if (overview.value !== null) {
+        void readOverview();
+      }
     }
   }
 
@@ -187,8 +268,11 @@ export const useProgressStore = defineStore("progress", () => {
     endedSid,
     endedXp,
     endedState,
+    overview,
+    overviewState,
     band,
     showLevel,
+    showOverview,
     followEnded,
     statusChanged,
     rewardArrived,

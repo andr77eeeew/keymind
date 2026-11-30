@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { SessionXp } from "../typing/api";
-import { bandLines, levelOfId, xpRows } from "./words";
+import type { Goals, Quest, SessionXp, Streak } from "../typing/api";
+import {
+  bandLines,
+  goalMeters,
+  levelOfId,
+  questMeter,
+  questTag,
+  streakHead,
+  streakLine,
+  xpRows,
+} from "./words";
 
 function xp(fields: Partial<SessionXp>): SessionXp {
   return {
@@ -64,6 +73,26 @@ describe("bandLines", () => {
     );
   });
 
+  it("names a finished quest and its XP", () => {
+    expect(
+      bandLines({
+        ts: "t",
+        id: "quest-2026-11-05-one",
+        kind: "quest",
+        xp: 20,
+        title: "Finish three sessions",
+      }),
+    ).toMatchObject({
+      title: "Quest done",
+      text: "Finish three sessions, +20 XP",
+      side: "right",
+      level: false,
+    });
+    expect(bandLines({ ts: "t", id: "q", kind: "quest", xp: 20 })?.text).toBe(
+      "+20 XP",
+    );
+  });
+
   it("skips what this version does not know", () => {
     expect(bandLines({ ts: "t", id: "x", kind: "unknown" })).toBeNull();
     expect(bandLines({ ts: "t", id: "level-x", kind: "level" })).toBeNull();
@@ -72,5 +101,129 @@ describe("bandLines", () => {
   it("reads the level from its id", () => {
     expect(levelOfId("level-2")).toBe(2);
     expect(levelOfId("quest-level-2")).toBeNull();
+  });
+});
+
+function quest(fields: Partial<Quest>): Quest {
+  return {
+    id: "quest-2026-11-05-ten",
+    period: "daily",
+    title: "Type 10 minutes at 96% or better",
+    value: 7.9,
+    goal: 10,
+    unit: "min",
+    done: false,
+    xp: 20,
+    gram: null,
+    target_ms: null,
+    now_ms: null,
+    ...fields,
+  };
+}
+
+describe("quests", () => {
+  it("counts whole minutes, so ten of ten waits for the quest", () => {
+    expect(questMeter(quest({}))).toEqual({
+      label: "Progress",
+      value: 7.9,
+      max: 10,
+      text: "7 of 10 min",
+      done: false,
+    });
+    expect(questMeter(quest({ value: 9.99 })).text).toBe("9 of 10 min");
+    expect(questMeter(quest({ value: 1, goal: 1, unit: "" })).text).toBe(
+      "1 of 1",
+    );
+  });
+
+  it("shows the latest time of a personal quest", () => {
+    const personal = quest({
+      period: "personal",
+      value: 9,
+      goal: 15,
+      unit: "ms",
+      gram: "ss",
+      target_ms: 190,
+      now_ms: 196.4,
+    });
+    expect(questMeter(personal)).toMatchObject({
+      label: "Now 196 ms",
+      text: "9 of 15 ms",
+    });
+    expect(questMeter({ ...personal, now_ms: null }).label).toBe(
+      "Not measured yet",
+    );
+  });
+
+  it("tags by kind on Home and by deadline on the Quests tab", () => {
+    expect(questTag(quest({}), "home")).toBe("Daily");
+    expect(questTag(quest({}), "quests")).toBe("Today");
+    expect(questTag(quest({ period: "weekly" }), "quests")).toBe(
+      "Until Sunday",
+    );
+    expect(questTag(quest({ period: "personal" }), "home")).toBe(
+      "From the brain",
+    );
+    expect(questTag(quest({ period: "personal" }), "quests")).toBe("Personal");
+  });
+});
+
+function streak(fields: Partial<Streak>): Streak {
+  return { days: 23, longest: 30, freezes: 1, today: true, ...fields };
+}
+
+describe("streak", () => {
+  it("says what keeps it and what a freeze does", () => {
+    expect(streakLine(streak({}), true)).toBe(
+      "Today counts. One freeze left. It saves a missed day.",
+    );
+    expect(streakLine(streak({ today: false, freezes: 0 }), true)).toBe(
+      "Five minutes today keeps it. A freeze comes with every 7 days.",
+    );
+    expect(streakLine(streak({ freezes: 2 }), false)).toBe("Today counts.");
+  });
+
+  it("starts from nothing, and remembers the longest", () => {
+    expect(streakLine(streak({ days: 0, longest: 0, freezes: 0 }), true)).toBe(
+      "Your first session starts it.",
+    );
+    expect(streakLine(streak({ days: 0, freezes: 0 }), true)).toBe(
+      "Five minutes today starts a new one. Your longest was 30 days.",
+    );
+  });
+
+  it("heads the Progress page", () => {
+    expect(streakHead(streak({}), true)).toBe(
+      "Streak 23 days, one freeze left",
+    );
+    expect(streakHead(streak({ days: 1 }), false)).toBe("Streak 1 day");
+    expect(streakHead(streak({ days: 0 }), true)).toBe("Streak 0 days");
+  });
+});
+
+describe("goals", () => {
+  const goals: Goals = {
+    today_minutes: 12.6,
+    goal_minutes: 20,
+    week_sessions: 5,
+    goal_sessions: 5,
+    suggested_minutes: null,
+  };
+
+  it("draws today in minutes and the week in sessions", () => {
+    const meters = goalMeters(goals);
+    expect(meters.today).toMatchObject({
+      text: "12 of 20 min",
+      done: false,
+    });
+    expect(meters.week).toMatchObject({
+      text: "5 of 5 sessions",
+      done: true,
+    });
+  });
+
+  it("keeps the bar full past the goal", () => {
+    const meters = goalMeters({ ...goals, today_minutes: 31 });
+    expect(meters.today).toMatchObject({ value: 20, text: "31 of 20 min" });
   });
 });

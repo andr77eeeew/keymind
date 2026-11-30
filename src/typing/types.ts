@@ -19,6 +19,13 @@ export interface Settings {
   /** Off is the clean mode: no XP, levels or rewards anywhere. */
   gamification: boolean;
   reward_animations: boolean;
+  streaks: boolean;
+  /** A freeze saves a missed day of the streak. */
+  streak_freeze: boolean;
+  /** Minutes of practice a day, 1 to 600. */
+  goal_minutes: number;
+  /** Sessions a week, 1 to 100. */
+  goal_sessions: number;
 }
 
 /** Mirrors `journal::event::Recipe`. */
