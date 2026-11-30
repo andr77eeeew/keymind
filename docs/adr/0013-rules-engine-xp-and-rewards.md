@@ -135,3 +135,64 @@ shows the true level.
   exact XP once the projector reaches the end of the session.
 - The input latency bench is run again with rewards forced into the band before the stage is done
   (ADR-0004).
+
+## Part 2: goals, the streak and quests
+
+**Local dates.** Days and weeks are local: the `time` crate's `local-offset` feature reads the
+Windows offset, with UTC as a fallback. A week runs Monday to Sunday and is named by its ISO week,
+such as `2026-W49`. A session belongs to the local date it started on, as in `sessions.date`.
+
+**Goals** are two settings, minutes of practice a day (15 by default) and sessions a week (5).
+Changing them is a `settings_changed` event like any other setting. A week counts sessions that
+earned XP, so of at least 10 s of practice. Suggest takes the median minutes of the last 14 days
+that had practice, from yesterday back, rounds it to 5 minutes and never goes under 10. With fewer
+than 3 such days it suggests nothing.
+
+**The streak** is derived on demand from `sessions`, never journaled.
+
+- A day counts at 5 minutes of practice. Today does not break the streak until it is over.
+- One freeze is earned for each 7 days of streak, at most 2 wait at once. A missed day spends one
+  on its own. A frozen day keeps the streak but does not add to it.
+- With the freeze policy off, the streak is counted as if freezes never existed, over the whole
+  history. This is simpler and more honest than remembering when it was turned off.
+- The longest streak is kept for the statistics.
+
+**Quests** are data in `content/rules/quests.toml`: XP per kind, how many to pick, and a pool of
+daily and of weekly rules. Each rule has an id, a title and a typed condition, checked when the
+file loads (unknown fields are errors):
+
+| Kind               | Parameters                         | Progress                                                   |
+| ------------------ | ---------------------------------- | ---------------------------------------------------------- |
+| `practice_minutes` | `minutes`, `accuracy`?             | Minutes of practice, at that accuracy or better when given |
+| `sessions`         | `count`, `mode`?                   | Sessions that earned XP                                    |
+| `clean_session`    | `min_chars`                        | One completed session with no Backspace                    |
+| `session_accuracy` | `accuracy`, `minutes`, `count` (1) | Sessions that long at that accuracy                        |
+| `days`             | `count`, `minutes`                 | Days with that much practice                               |
+| `focus_gain`       | `ms` (up to 20)                    | The best focus gain of an adaptive session                 |
+
+- Each day and each week picks `pick` rules from its pool with FNV-1a of `daily:YYYY-MM-DD:i` or
+  `weekly:YYYY-Www:i`. Every device and every version shows the same quests, offline.
+- A quest is granted as `reward_granted` with id `quest-<period>-<rule>` and its XP (daily 20,
+  weekly 60, personal 30). Quest XP counts towards the level, so the hook writes quests first and
+  the next round grants a level they reach. The summary's level-up counts rewards written before
+  the session started, so it stays the same on a rebuild.
+- The hook checks today and yesterday, this week and last week, so a session that ends just after
+  midnight still earns the quest it finished. Older quests expire unfinished.
+- **The personal quest** comes from the brain. The first adaptive session of the week with an
+  estimate for its focus key sets it: the target is that estimate less a tenth, at least 15 ms,
+  in whole milliseconds. It is done when an adaptive session that week measures the key below the
+  target with at least 5 samples. It needs no event of its own, so a rebuild finds the same quest.
+- A rule file with an error turns off only the quests. Home and the Quests tab show the error
+  state, while XP, levels, goals and the streak keep working.
+
+**Screens.** One command, `progress_overview`, returns the level, the streak, the goals and the
+quests. Home has a column with all four, the top bar the level and the streak, the summary the
+goals, and a new Progress screen the Quests tab. Its other tabs come with their parts.
+
+**Consequences of part 2.**
+
+- Schema version 6: `rewards` gains `ts_ms`, so the summary can compare a reward with the start of
+  a session.
+- A new condition kind is Rust code and a test. A new quest of a known kind is a line in the file.
+- The quests of a period depend on the pool. Editing the pool changes which quests a past period
+  shows, but never what was granted.
