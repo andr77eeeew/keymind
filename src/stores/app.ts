@@ -19,6 +19,7 @@ export type Screen =
   | "past"
   | "brain"
   | "test-result"
+  | "progress"
   | "settings";
 
 export const useAppStore = defineStore("app", () => {

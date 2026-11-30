@@ -2,9 +2,11 @@
 import { computed, onMounted } from "vue";
 import { useAppStore, type Screen } from "../stores/app";
 import { useProgressStore } from "../stores/progress";
+import { useSettingsStore } from "../stores/settings";
 
 const app = useAppStore();
 const progress = useProgressStore();
+const settings = useSettingsStore();
 
 /** A dash until the level is read, and when it cannot be. */
 const levelText = computed(() =>
@@ -13,13 +15,22 @@ const levelText = computed(() =>
     : "—",
 );
 
-onMounted(() => progress.showLevel());
+/** A dash until the streak is read, and when it cannot be. */
+const streakText = computed(() =>
+  progress.overview ? String(progress.overview.streak.days) : "—",
+);
 
-// A later stage adds Progress here, as the mockups show.
-const items: { screen: Screen; label: string }[] = [
+onMounted(() => {
+  progress.showLevel();
+  progress.showOverview();
+});
+
+/** Progress is all gamification, so the clean mode hides it with the rest. */
+const items: { screen: Screen; label: string; gam?: boolean }[] = [
   { screen: "home", label: "Home" },
   { screen: "statistics", label: "Statistics" },
   { screen: "brain", label: "Brain" },
+  { screen: "progress", label: "Progress", gam: true },
   { screen: "settings", label: "Settings" },
 ];
 
@@ -48,22 +59,36 @@ function isCurrent(screen: Screen): boolean {
           v-for="item in items"
           :key="item.screen"
           class="nav__item"
+          :class="{ gam: item.gam }"
           href="#"
           :aria-current="isCurrent(item.screen) ? 'page' : undefined"
           @click.prevent="app.go(item.screen)"
           >{{ item.label }}</a
         >
       </nav>
-      <!-- Part 2 links this to Progress, which does not exist yet. -->
       <div class="top__right gam">
-        <span
+        <a
           class="top__stat"
+          href="#"
           :title="
             progress.levelState === 'error'
               ? 'The level could not be read'
               : undefined
           "
-          ><span>Level</span> <b>{{ levelText }}</b></span
+          @click.prevent="app.go('progress')"
+          ><span>Level</span> <b>{{ levelText }}</b></a
+        >
+        <a
+          v-if="settings.settings.streaks"
+          class="top__stat"
+          href="#"
+          :title="
+            progress.overviewState === 'error'
+              ? 'The streak could not be read'
+              : undefined
+          "
+          @click.prevent="app.go('progress')"
+          ><span>Streak</span> <b>{{ streakText }}</b></a
         >
       </div>
     </header>
