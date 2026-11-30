@@ -1425,6 +1425,9 @@ html[data-kbd="off"] .app:not(.app--video) .stage > .window {
 .setting__c .select {
   width: 240px;
 }
+.setting__c .input--num {
+  width: 7em;
+}
 .setting--dep {
   padding-left: var(--space-md);
   box-shadow: inset 2px 0 0 var(--color-rule);
@@ -1623,6 +1626,9 @@ html[data-kbd="off"] .app:not(.app--video) .stage > .window {
   display: grid;
   gap: var(--space-lg);
   grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.s3 {
+  grid-column: span 3;
 }
 .s4 {
   grid-column: span 4;
@@ -2071,6 +2077,51 @@ details.tv summary {
 /* Gamification (stage 4). The clean mode hides everything marked `gam`. */
 html[data-gam="off"] .gam {
   display: none !important;
+}
+html[data-gam="off"] .cleanwide {
+  grid-column: span 12;
+}
+
+/* Progress: its tabs and the quest rows. */
+.tabs {
+  display: flex;
+  gap: var(--space-2xs);
+  border-bottom: 1px solid var(--color-rule);
+  overflow-x: auto;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-md);
+  padding-inline: var(--space-sm);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--color-ink);
+  }
+}
+.tab[aria-current="page"] {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+  box-shadow: inset 0 -3px 0 var(--color-accent);
+}
+.quest {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.quest__t {
+  font-weight: var(--weight-medium);
+}
+.quest__d {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  grid-column: 1 / -1;
+}
+.quest .meter {
+  grid-column: 1 / -1;
 }
 .top__right {
   margin-left: auto;

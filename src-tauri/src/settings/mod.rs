@@ -72,7 +72,19 @@ pub struct Settings {
     pub gamification: bool,
     /// Rewards move in and out. Off, they appear and leave without motion.
     pub reward_animations: bool,
+    /// The streak shows. Off, it is still counted, so turning it back on shows the true number.
+    pub streaks: bool,
+    /// A freeze saves a missed day. Off, the streak is counted without freezes over all history.
+    pub streak_freeze: bool,
+    /// The daily goal, in minutes of practice.
+    pub goal_minutes: u32,
+    /// The weekly goal, in sessions.
+    pub goal_sessions: u32,
 }
+
+/// The goals the editor allows, so a typo cannot set a goal of a million minutes.
+pub const GOAL_MINUTES: std::ops::RangeInclusive<u32> = 1..=600;
+pub const GOAL_SESSIONS: std::ops::RangeInclusive<u32> = 1..=100;
 
 impl Default for Settings {
     fn default() -> Self {
@@ -86,6 +98,10 @@ impl Default for Settings {
             test_done: false,
             gamification: true,
             reward_animations: true,
+            streaks: true,
+            streak_freeze: true,
+            goal_minutes: 15,
+            goal_sessions: 5,
         }
     }
 }
@@ -112,7 +128,12 @@ impl Settings {
             return None;
         }
         map.insert(key.to_owned(), value.clone());
-        serde_json::from_value(Value::Object(map)).ok()
+        let next: Self = serde_json::from_value(Value::Object(map)).ok()?;
+        next.valid().then_some(next)
+    }
+
+    fn valid(&self) -> bool {
+        GOAL_MINUTES.contains(&self.goal_minutes) && GOAL_SESSIONS.contains(&self.goal_sessions)
     }
 
     /// Replays changes in time order, so the latest one wins on every key. Changes this version
@@ -263,6 +284,25 @@ mod tests {
         assert_eq!(settings.letters, LetterPolicy::Gradual);
         assert!(settings.gamification);
         assert!(settings.reward_animations);
+        assert!(settings.streaks);
+        assert!(settings.streak_freeze);
+        assert_eq!((settings.goal_minutes, settings.goal_sessions), (15, 5));
+    }
+
+    #[test]
+    fn a_goal_out_of_range_is_rejected() {
+        let settings = Settings::default();
+        assert_eq!(
+            settings
+                .with("goal_minutes", &json!(30))
+                .unwrap()
+                .goal_minutes,
+            30
+        );
+        assert!(settings.with("goal_minutes", &json!(0)).is_none());
+        assert!(settings.with("goal_minutes", &json!(601)).is_none());
+        assert!(settings.with("goal_sessions", &json!(-1)).is_none());
+        assert!(settings.with("goal_sessions", &json!(2.5)).is_none());
     }
 
     #[test]

@@ -523,6 +523,14 @@ This file is written by `tools/content/build.py`, except where a section says ot
 | --- | --- | --- | --- |
 {books}
 
+## `rules/*.toml` (hand-written)
+
+- **Source:** written for Keymind. Not generated, so this section is kept by hand in
+  `tools/content/build.py`.
+- **License:** MIT, like the code.
+- **Use:** quest rules (ADR-0013). The app checks each file when it loads it, and a test checks the
+  files in the repository.
+
 ## Word filter (not distributed)
 
 - **Source:** List of Dirty, Naughty, Obscene, and Otherwise Bad Words, commit `{FILTER_COMMIT}`,
@@ -537,6 +545,8 @@ This file is written by `tools/content/build.py`, except where a section says ot
   Full text: `licenses/OFL-golos-text.txt`.
 - **JetBrains Mono**, the JetBrains Mono Project Authors, SIL OFL 1.1, through
   `@fontsource/jetbrains-mono`. Full text: `licenses/OFL-jetbrains-mono.txt`.
+- `design/screens/assets/fonts/` holds copies of the same files, under the same licenses, so the
+  mockups open without a network.
 """
     (CONTENT / "LICENSES.md").write_text(text, encoding="utf-8", newline="\n")
 

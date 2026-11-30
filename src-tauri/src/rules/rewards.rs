@@ -53,6 +53,13 @@ impl Ledger {
         }]
     }
 
+    /// Leaves out what this run has already written, while the projector has not read it back.
+    pub fn unwritten<T>(&self, due: Vec<T>, id: impl Fn(&T) -> &str) -> Vec<T> {
+        due.into_iter()
+            .filter(|item| !self.written.contains(id(item)))
+            .collect()
+    }
+
     /// Call once the rewards are in the journal.
     pub fn record(&mut self, rewards: &[RewardGranted]) {
         self.written

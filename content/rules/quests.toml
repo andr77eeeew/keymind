@@ -1,0 +1,73 @@
+# Daily and weekly quests (ADR-0013). Each day and each week get `pick` quests from their pool,
+# chosen by the date, so every device shows the same ones without a network. A personal quest from
+# the brain is added each week by the code.
+#
+# Conditions are typed kinds with parameters, checked when the file loads:
+#   practice_minutes  minutes, accuracy (optional, percent)
+#   sessions          count, mode (optional: adaptive, words, texts, zen, test)
+#   clean_session     min_chars
+#   session_accuracy  accuracy, minutes, count (optional, 1 by default)
+#   days              count, minutes
+#   focus_gain        ms (up to 20)
+#
+# Hand-written for Keymind, MIT like the code.
+
+daily_xp = 20
+weekly_xp = 60
+personal_xp = 30
+pick = 2
+
+[[daily]]
+id = "ten-accurate-minutes"
+title = "Type 10 minutes at 96% or better"
+when = { kind = "practice_minutes", minutes = 10, accuracy = 96 }
+
+[[daily]]
+id = "no-backspace"
+title = "Finish a session with no Backspace"
+when = { kind = "clean_session", min_chars = 200 }
+
+[[daily]]
+id = "careful-session"
+title = "Type 2 minutes in one session at 98%"
+when = { kind = "session_accuracy", accuracy = 98, minutes = 2 }
+
+[[daily]]
+id = "three-sessions"
+title = "Finish three sessions"
+when = { kind = "sessions", count = 3 }
+
+[[daily]]
+id = "adaptive-session"
+title = "Train your focus key once"
+when = { kind = "sessions", count = 1, mode = "adaptive" }
+
+[[daily]]
+id = "focus-gain"
+title = "Bring your focus key 5 ms down"
+when = { kind = "focus_gain", ms = 5 }
+
+[[weekly]]
+id = "hour"
+title = "Practice for an hour"
+when = { kind = "practice_minutes", minutes = 60 }
+
+[[weekly]]
+id = "four-days"
+title = "Practice 5 minutes on four days"
+when = { kind = "days", count = 4, minutes = 5 }
+
+[[weekly]]
+id = "five-adaptive"
+title = "Five adaptive sessions"
+when = { kind = "sessions", count = 5, mode = "adaptive" }
+
+[[weekly]]
+id = "three-careful"
+title = "Three sessions of 3 minutes at 97%"
+when = { kind = "session_accuracy", accuracy = 97, minutes = 3, count = 3 }
+
+[[weekly]]
+id = "big-gain"
+title = "Bring a focus key 15 ms down in one session"
+when = { kind = "focus_gain", ms = 15 }

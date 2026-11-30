@@ -7,6 +7,7 @@
 mod apply;
 pub mod layout;
 pub mod model;
+pub mod progress;
 pub mod queries;
 pub mod schema;
 pub mod service;

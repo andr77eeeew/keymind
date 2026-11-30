@@ -38,6 +38,14 @@ This file is written by `tools/content/build.py`, except where a section says ot
 | H. G. Wells | The War of the Worlds | 1898 | https://aleph.pglaf.org/cache/epub/36/pg36.txt |
 | H. G. Wells | The Time Machine | 1895 | https://aleph.pglaf.org/cache/epub/35/pg35.txt |
 
+## `rules/*.toml` (hand-written)
+
+- **Source:** written for Keymind. Not generated, so this section is kept by hand in
+  `tools/content/build.py`.
+- **License:** MIT, like the code.
+- **Use:** quest rules (ADR-0013). The app checks each file when it loads it, and a test checks the
+  files in the repository.
+
 ## Word filter (not distributed)
 
 - **Source:** List of Dirty, Naughty, Obscene, and Otherwise Bad Words, commit `5faf2ba42d7b1c0977169ec3611df25a3c08eb13`,

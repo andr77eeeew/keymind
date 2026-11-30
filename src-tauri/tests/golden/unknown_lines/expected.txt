@@ -24,7 +24,7 @@ sid | gram | before_ms | presses | samples | sum_us | errors
 # session_keys
 sid | layout | code | presses | samples | sum_us | errors
 # rewards
-id | kind | ts | device | xp
+id | kind | ts | ts_ms | device | xp
 # daily_stats
 date | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
 2026-11-05 | 1 | 100.0 | 100.0 | 2 | 2 | 2 | 0 | 0

@@ -222,12 +222,16 @@ impl<'a> Applier<'a> {
             RewardKind::Quest => "quest",
             RewardKind::Unknown => return Ok(()),
         };
+        let ts_ms = OffsetDateTime::parse(&reward.ts, &Rfc3339)
+            .ok()
+            .map(|moment| moment.unix_timestamp() * 1000 + i64::from(moment.millisecond()));
         self.connection
             .prepare_cached(
-                "INSERT INTO rewards (id, kind, ts, device, xp) VALUES (?1, ?2, ?3, ?4, ?5)
+                "INSERT INTO rewards (id, kind, ts, ts_ms, device, xp) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
                  ON CONFLICT (id) DO UPDATE SET
                      kind = excluded.kind,
                      ts = excluded.ts,
+                     ts_ms = excluded.ts_ms,
                      device = excluded.device,
                      xp = excluded.xp
                  WHERE (excluded.ts, excluded.device) < (rewards.ts, rewards.device)",
@@ -236,6 +240,7 @@ impl<'a> Applier<'a> {
                 reward.id,
                 kind,
                 reward.ts,
+                ts_ms,
                 self.device,
                 reward.xp.unwrap_or(0)
             ])?;

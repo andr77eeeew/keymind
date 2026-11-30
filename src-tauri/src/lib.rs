@@ -26,40 +26,73 @@ use time::format_description::well_known::Rfc3339;
 
 pub use error::AppError;
 
+/// What the window hears of a reward: the event as written, and for a quest its title.
+#[derive(Clone, serde::Serialize)]
+struct RewardNotice<'a> {
+    #[serde(flatten)]
+    reward: &'a journal::event::RewardGranted,
+    title: Option<&'a str>,
+}
+
 /// Grants the rewards that are due and tells the window. Runs on the projector thread after a pass.
 /// Returns true when it wrote to the journal. A failed write is tried again after the next pass.
 fn grant_rewards(
     connection: &Connection,
     journal: &journal::JournalService,
     settings: &Mutex<settings::Settings>,
+    rules: &rules::store::RuleStore,
     ledger: &Mutex<rules::rewards::Ledger>,
     handle: &AppHandle,
 ) -> bool {
     if !settings.lock().is_ok_and(|settings| settings.gamification) {
         return false;
     }
-    let (Ok(standing), Ok(mut ledger), Ok(now)) = (
-        projector::queries::standing(connection),
-        ledger.lock(),
-        OffsetDateTime::now_utc().format(&Rfc3339),
-    ) else {
+    let (Ok(mut ledger), Ok(now)) = (ledger.lock(), OffsetDateTime::now_utc().format(&Rfc3339))
+    else {
         return false;
     };
-    let due = ledger.due(standing, &now);
+    // Quests come first: their XP can lift the level, which the next round then grants.
+    let mut due: Vec<(journal::event::RewardGranted, Option<String>)> = Vec::new();
+    if let Ok(quests) = rules.quests() {
+        let today = rules::calendar::today();
+        if let Ok(found) = projector::progress::due_quests(connection, &quests, today, &now) {
+            due.extend(
+                found
+                    .into_iter()
+                    .map(|(reward, title)| (reward, Some(title))),
+            );
+        }
+    }
+    if let Ok(standing) = projector::queries::standing(connection) {
+        due.extend(
+            ledger
+                .due(standing, &now)
+                .into_iter()
+                .map(|reward| (reward, None)),
+        );
+    }
+    let due = ledger.unwritten(due, |(reward, _)| reward.id.as_str());
     if due.is_empty() {
         return false;
     }
     let events = due
         .iter()
-        .map(|reward| journal::Event::new(journal::EventBody::RewardGranted(reward.clone())))
+        .map(|(reward, _)| journal::Event::new(journal::EventBody::RewardGranted(reward.clone())))
         .collect();
     if journal.append(events).is_err() {
         return false;
     }
-    ledger.record(&due);
-    for reward in &due {
-        // No window listening is fine: the summary and Home read the level themselves.
-        let _ = handle.emit("reward", reward);
+    let written: Vec<_> = due.iter().map(|(reward, _)| reward.clone()).collect();
+    ledger.record(&written);
+    for (reward, title) in &due {
+        // No window listening is fine: the summary and Home read the progress themselves.
+        let _ = handle.emit(
+            "reward",
+            RewardNotice {
+                reward,
+                title: title.as_deref(),
+            },
+        );
     }
     true
 }
@@ -77,6 +110,12 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
         &paths.settings_cache,
         &paths.journal,
     )?));
+    let content_dir = app
+        .path()
+        .resolve("content", BaseDirectory::Resource)
+        .map_err(AppError::Tauri)?;
+    let rules = Arc::new(rules::store::RuleStore::new(&content_dir));
+    let reward_rules = rules.clone();
     let handle = app.handle().clone();
     let reward_handle = app.handle().clone();
     let reward_journal = journal.clone();
@@ -94,21 +133,19 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
                 connection,
                 &reward_journal,
                 &reward_settings,
+                &reward_rules,
                 &ledger,
                 &reward_handle,
             )
         },
     )
     .map_err(AppError::Storage)?;
-    let content_dir = app
-        .path()
-        .resolve("content", BaseDirectory::Resource)
-        .map_err(AppError::Tauri)?;
     Ok(commands::AppState {
         paths,
         journal,
         projector,
         content: Arc::new(generator::ContentStore::new(content_dir)),
+        rules,
         settings,
     })
 }
@@ -153,6 +190,7 @@ pub fn run() -> Result<(), AppError> {
             commands::starting_test,
             commands::session_keys,
             commands::progress_level,
+            commands::progress_overview,
             commands::session_xp,
         ])
         .run(tauri::generate_context!())?;

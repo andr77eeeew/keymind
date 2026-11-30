@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import AppShell from "../components/AppShell.vue";
 import SegControl from "../components/SegControl.vue";
+import { useProgressStore } from "../stores/progress";
 import { useSettingsStore } from "../stores/settings";
 import { useStatsStore } from "../stores/stats";
 import type { Settings } from "../typing/types";
 
 const store = useSettingsStore();
 const stats = useStatsStore();
+const progress = useProgressStore();
 
 function bound<K extends keyof Settings>(key: K) {
   return computed<Settings[K]>({
@@ -23,11 +25,63 @@ const liveFigures = bound("live_figures");
 const letters = bound("letters");
 const gamification = bound("gamification");
 const rewardAnimations = bound("reward_animations");
+const streaks = bound("streaks");
+const streakFreeze = bound("streak_freeze");
+
+/** The same ranges as `settings::GOAL_MINUTES` and `GOAL_SESSIONS`. */
+const GOAL_LIMITS = {
+  goal_minutes: [1, 600],
+  goal_sessions: [1, 100],
+} as const;
+type GoalKey = keyof typeof GOAL_LIMITS;
+
+/** What is typed in each goal field. It is saved on change, and only when it is in range. */
+const typed = ref<Record<GoalKey, string>>({
+  goal_minutes: String(store.settings.goal_minutes),
+  goal_sessions: String(store.settings.goal_sessions),
+});
+const invalid = ref<Record<GoalKey, boolean>>({
+  goal_minutes: false,
+  goal_sessions: false,
+});
+watch(
+  () => [store.settings.goal_minutes, store.settings.goal_sessions],
+  ([minutes, sessions]) => {
+    typed.value = {
+      goal_minutes: String(minutes),
+      goal_sessions: String(sessions),
+    };
+  },
+);
+
+function saveGoal(key: GoalKey): void {
+  const [low, high] = GOAL_LIMITS[key];
+  const value = Number(typed.value[key]);
+  const valid = Number.isInteger(value) && value >= low && value <= high;
+  invalid.value = { ...invalid.value, [key]: !valid };
+  if (valid && value !== store.settings[key]) {
+    void store.change(key, value);
+  }
+}
+
+const suggested = computed(
+  () => progress.overview?.goals.suggested_minutes ?? null,
+);
+
+function suggest(): void {
+  if (suggested.value !== null) {
+    invalid.value = { ...invalid.value, goal_minutes: false };
+    void store.change("goal_minutes", suggested.value);
+  }
+}
 
 /** Damage is reported instead of hidden. The other skipped lines are normal. */
 const damaged = computed(() => stats.homeData?.skipped.bad_lines ?? 0);
 
-onMounted(() => stats.showHome());
+onMounted(() => {
+  stats.showHome();
+  progress.showOverview();
+});
 
 const backspaceOptions = [
   { value: "allowed", label: "Allowed" },
@@ -143,7 +197,113 @@ const themeOptions = [
             </label>
           </div>
         </div>
-        <div class="setting">
+        <div class="setting setting--dep">
+          <div>
+            <p class="setting__t">Streaks</p>
+            <p class="setting__d">
+              A day counts at five minutes of practice. Off hides the streak.
+            </p>
+          </div>
+          <div class="setting__c">
+            <label class="switch">
+              <input v-model="streaks" type="checkbox" role="switch" />
+              <span class="switch__t" />
+              <span class="switch__state">{{ streaks ? "On" : "Off" }}</span>
+              <span class="visually-hidden">Streaks</span>
+            </label>
+          </div>
+        </div>
+        <div class="setting setting--dep">
+          <div>
+            <p class="setting__t">Streak freeze</p>
+            <p class="setting__d">
+              A freeze saves a missed day. You earn one every 7 days and keep up
+              to two.
+            </p>
+          </div>
+          <div class="setting__c">
+            <label class="switch">
+              <input
+                v-model="streakFreeze"
+                type="checkbox"
+                role="switch"
+                :disabled="!streaks"
+              />
+              <span class="switch__t" />
+              <span class="switch__state">{{
+                streakFreeze ? "On" : "Off"
+              }}</span>
+              <span class="visually-hidden">Streak freeze</span>
+            </label>
+          </div>
+        </div>
+        <div class="setting setting--dep">
+          <div>
+            <label class="setting__t" for="goal-minutes"
+              >Daily goal, minutes</label
+            >
+            <p class="setting__d">
+              <template v-if="suggested !== null"
+                >Suggest sets {{ suggested }} minutes, the middle of your recent
+                days.</template
+              >
+              <template v-else
+                >Suggest needs three days of practice to go on.</template
+              >
+            </p>
+            <p v-if="invalid.goal_minutes" class="field__error" role="alert">
+              Use a whole number from 1 to 600.
+            </p>
+          </div>
+          <div class="setting__c">
+            <input
+              id="goal-minutes"
+              v-model="typed.goal_minutes"
+              class="input input--num"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="600"
+              :aria-invalid="invalid.goal_minutes"
+              @change="saveGoal('goal_minutes')"
+            />
+            <button
+              type="button"
+              class="btn btn--sm"
+              :disabled="suggested === null"
+              @click="suggest()"
+            >
+              Suggest
+            </button>
+          </div>
+        </div>
+        <div class="setting setting--dep">
+          <div>
+            <label class="setting__t" for="goal-sessions"
+              >Weekly goal, sessions</label
+            >
+            <p class="setting__d">
+              Sessions of at least ten seconds of practice, Monday to Sunday.
+            </p>
+            <p v-if="invalid.goal_sessions" class="field__error" role="alert">
+              Use a whole number from 1 to 100.
+            </p>
+          </div>
+          <div class="setting__c">
+            <input
+              id="goal-sessions"
+              v-model="typed.goal_sessions"
+              class="input input--num"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="100"
+              :aria-invalid="invalid.goal_sessions"
+              @change="saveGoal('goal_sessions')"
+            />
+          </div>
+        </div>
+        <div class="setting setting--dep">
           <div>
             <p class="setting__t">Reward animations</p>
             <p class="setting__d">

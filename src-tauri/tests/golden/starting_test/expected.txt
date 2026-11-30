@@ -48,7 +48,7 @@ t1 | en-qwerty | KeyH | 1 | 1 | 160000 | 0
 t1 | en-qwerty | KeyT | 2 | 1 | 150000 | 0
 t1 | en-qwerty | Space | 1 | 1 | 140000 | 0
 # rewards
-id | kind | ts | device | xp
+id | kind | ts | ts_ms | device | xp
 # daily_stats
 date | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
 2026-11-05 | 2 | 1540.0 | 1540.0 | 9 | 10 | 9 | 695.0738042047834 | 8

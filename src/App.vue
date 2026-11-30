@@ -13,6 +13,7 @@ import BrainView from "./views/BrainView.vue";
 import HomeView from "./views/HomeView.vue";
 import OnboardingView from "./views/OnboardingView.vue";
 import PastSummaryView from "./views/PastSummaryView.vue";
+import ProgressView from "./views/ProgressView.vue";
 import SettingsView from "./views/SettingsView.vue";
 import SetupView from "./views/SetupView.vue";
 import SummaryView from "./views/SummaryView.vue";
@@ -131,6 +132,7 @@ onBeforeUnmount(() => {
   <StatisticsView v-else-if="app.screen === 'statistics'" />
   <PastSummaryView v-else-if="app.screen === 'past'" />
   <SettingsView v-else-if="app.screen === 'settings'" />
+  <ProgressView v-else-if="app.screen === 'progress'" />
   <BrainView v-else-if="app.screen === 'brain'" />
   <TestResultView v-else-if="app.screen === 'test-result'" />
   <SetupView v-else-if="app.screen === 'setup'" />

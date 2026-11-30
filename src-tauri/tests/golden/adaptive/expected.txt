@@ -53,7 +53,7 @@ a2 | ta | NULL | 0 | 0 | 0 | 0
 # session_keys
 sid | layout | code | presses | samples | sum_us | errors
 # rewards
-id | kind | ts | device | xp
+id | kind | ts | ts_ms | device | xp
 # daily_stats
 date | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
 2026-11-05 | 1 | 5200.0 | 5200.0 | 27 | 27 | 27 | 2700.0 | 27

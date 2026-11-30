@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 import AppShell from "../components/AppShell.vue";
+import ProgressMeter from "../components/ProgressMeter.vue";
 import SummaryFigures from "../components/SummaryFigures.vue";
 import TargetsTable from "../components/TargetsTable.vue";
 import { targetHeading } from "../brain/view";
-import { xpRows } from "../progress/words";
+import { goalMeters, questMeter, xpRows } from "../progress/words";
 import { useAppStore } from "../stores/app";
 import { useBrainStore } from "../stores/brain";
 import { useProgressStore } from "../stores/progress";
@@ -60,6 +61,23 @@ const xp = computed(() =>
   unsaved.value || progress.endedXp === null ? null : progress.endedXp,
 );
 const rows = computed(() => (xp.value ? xpRows(xp.value) : []));
+
+/** Shown once the session's XP is in, so the goals already count this session. */
+const goals = computed(() => {
+  const shown = progress.overview;
+  if (xp.value === null || shown === null) {
+    return null;
+  }
+  const meters = [goalMeters(shown.goals).today, goalMeters(shown.goals).week];
+  const personal = shown.quests?.personal;
+  if (personal) {
+    meters.push({
+      ...questMeter(personal),
+      label: `Quest: bring ${personal.gram ?? ""} under ${personal.target_ms ?? ""} ms`,
+    });
+  }
+  return meters;
+});
 
 const timed = session.endedSession?.plan.seconds !== undefined;
 const guardMs = timed ? TIMED_GUARD_MS : FOCUS_DELAY_MS;
@@ -160,6 +178,16 @@ onBeforeUnmount(() => {
             </tr>
           </tbody>
         </table>
+      </section>
+      <section v-if="goals" class="sec gam">
+        <header class="sec__h"><h2>Goals</h2></header>
+        <div class="stack" style="gap: var(--space-sm)">
+          <ProgressMeter
+            v-for="meter in goals"
+            :key="meter.label"
+            :meter="meter"
+          />
+        </div>
       </section>
       <section v-if="adaptive" class="sec">
         <header class="sec__h"><h2>Targets</h2></header>

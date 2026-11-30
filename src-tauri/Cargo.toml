@@ -23,8 +23,9 @@ thiserror = "2"
 # `float_roundtrip`: a projector checkpoint read back must equal what was written, bit for bit.
 serde_json = { version = "1", features = ["float_roundtrip"] }
 uuid = { version = "1", features = ["v4"] }
-# `parsing`: the projector turns `session_started.ts` into a date and an instant.
-time = { version = "0.3", features = ["formatting", "macros", "parsing"] }
+# `parsing`: the projector turns `session_started.ts` into a date and an instant. `local-offset`: the
+# streak, goals and quests count by the local date of today (ADR-0013).
+time = { version = "0.3", features = ["formatting", "local-offset", "macros", "parsing"] }
 # Derived tables. `bundled` compiles SQLite into the binary, so nothing depends on the system.
 rusqlite = { version = "0.41", features = ["bundled"] }
 # A seeded generator whose output is fixed by its specification, so journal seeds stay valid.
@@ -35,6 +36,8 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 quick-xml = "0.42"
 # Splits accented letters from their marks, so imported text can be typed on the layout.
 unicode-normalization = "0.1"
+# Quests, achievements and challenges are rule files in `content/rules/*.toml` (CLAUDE.md, rule 7).
+toml = { version = "1.2.3", default-features = false, features = ["parse", "serde"] }
 
 [lints.clippy]
 # Project rule: no unwrap or expect outside tests (allowed there by clippy.toml).

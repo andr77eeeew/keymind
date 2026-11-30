@@ -137,4 +137,20 @@ describe("settings store", () => {
     expect(store.settings.backspace).toBe("allowed");
     expect(store.error).toContain("disk");
   });
+
+  it("keeps the answer to the latest change when two arrive out of order", async () => {
+    const answers: ((value: unknown) => void)[] = [];
+    vi.mocked(invoke).mockImplementation(
+      () => new Promise((resolve) => answers.push(resolve)),
+    );
+    const store = useSettingsStore();
+    const first = store.change("streak_freeze", true);
+    const second = store.change("streaks", false);
+    const base = { ...store.settings };
+    answers[1]({ ...base, streak_freeze: true, streaks: false });
+    answers[0]({ ...base, streak_freeze: true, streaks: true });
+    await Promise.all([first, second]);
+    expect(store.settings.streaks).toBe(false);
+    expect(store.settings.streak_freeze).toBe(true);
+  });
 });
