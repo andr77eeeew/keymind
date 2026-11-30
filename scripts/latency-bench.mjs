@@ -67,11 +67,15 @@ function describe(values) {
   };
 }
 
-async function typeSession(app, text, budget, zen) {
-  await app.evaluate(
-    zen
-      ? `window.__keymindStart("", "zen")`
-      : `window.__keymindStart(${JSON.stringify(text)})`,
+/**
+ * Types one session and returns the presses sent. `kind` is "text", "zen" or "adaptive"; the
+ * adaptive text comes from the brain, so it replaces the given one.
+ */
+async function typeSession(app, given, budget, kind) {
+  const text = await app.evaluate(
+    kind === "text"
+      ? `window.__keymindStart(${JSON.stringify(given)})`
+      : `window.__keymindStart(${JSON.stringify(given)}, "${kind}")`,
   );
   await app.evaluate(
     `new Promise((resolve) => {
@@ -121,14 +125,17 @@ async function checkPageState(app) {
   );
 }
 
-/** Zen has no text to follow, so it types the shortest text and appends all of it. */
-async function benchLength(app, length, zen = false) {
+/**
+ * Zen has no text to follow, so it types the given text and appends all of it. Adaptive sessions
+ * are short, so it takes several of them.
+ */
+async function benchLength(app, length, kind = "text") {
   const text = buildText(length);
   await app.evaluate("window.__keymindProbe.reset()");
   let sent = 0;
   let maxSpans = 0;
   while (sent < PRESSES) {
-    sent += await typeSession(app, text, PRESSES - sent, zen);
+    sent += await typeSession(app, text, PRESSES - sent, kind);
     const state = await checkPageState(app);
     maxSpans = Math.max(maxSpans, state.stray);
     if (!state.visible || state.paused) {
@@ -171,7 +178,12 @@ async function benchLength(app, length, zen = false) {
      })`,
   );
   return {
-    length: zen ? "Zen" : length.toLocaleString("en"),
+    length:
+      kind === "zen"
+        ? "Zen"
+        : kind === "adaptive"
+          ? "Adaptive"
+          : length.toLocaleString("en"),
     sent,
     maxSpans,
     queue: describe(data.queue),
@@ -279,7 +291,9 @@ try {
     results.push(await benchLength(app, length));
   }
   console.error("Typing in Zen...");
-  results.push(await benchLength(app, 100_000, true));
+  results.push(await benchLength(app, 100_000, "zen"));
+  console.error("Typing in Adaptive...");
+  results.push(await benchLength(app, 1_000, "adaptive"));
   load?.stop();
   report(results);
   if (load) {

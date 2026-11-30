@@ -49,10 +49,16 @@ onMounted(async () => {
   void session.loadHome();
 
   if (import.meta.env.VITE_LATENCY_PROBE) {
-    (window as unknown as Record<string, unknown>).__keymindStart = (
+    (window as unknown as Record<string, unknown>).__keymindStart = async (
       text: string,
-      mode?: "zen",
-    ) =>
+      mode?: "zen" | "adaptive",
+    ): Promise<string> => {
+      // The brain picks the adaptive text, so the bench types whatever it chose.
+      if (mode === "adaptive") {
+        session.mode = "adaptive";
+        await session.start();
+        return session.plan?.text ?? "";
+      }
       session.begin(
         mode === "zen"
           ? {
@@ -68,6 +74,8 @@ onMounted(async () => {
               detail: "Latency bench",
             },
       );
+      return text;
+    };
   }
 
   // The window closes on its own once this returns, and Tauri destroys it.
