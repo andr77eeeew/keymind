@@ -4,8 +4,10 @@ import { localDate, periodStart, type Period } from "../stats/trends";
 import {
   rebuildStats,
   statsOverview,
+  sessionPlay,
   statsSession,
   statsStatus,
+  type SessionPlay,
   type SessionRow,
   type StatsOverview,
   type StatsStatus,
@@ -49,6 +51,8 @@ export const useStatsStore = defineStore("stats", () => {
 
   const past = shallowRef<SessionRow | null>(null);
   const pastFailed = ref(false);
+  /** The challenge and the race of the saved session. `null` when it had none or they could not be read. */
+  const pastPlay = shallowRef<SessionPlay | null>(null);
   let pastToken = 0;
 
   function today(): string {
@@ -169,13 +173,19 @@ export const useStatsStore = defineStore("stats", () => {
     pastToken += 1;
     const token = pastToken;
     past.value = null;
+    pastPlay.value = null;
     pastFailed.value = false;
     app.pastFrom = from;
     app.go("past");
     try {
-      const row = await statsSession(sid);
+      // The summary does not wait on, or fail with, its challenge and race.
+      const [row, play] = await Promise.all([
+        statsSession(sid),
+        sessionPlay(sid).catch(() => null),
+      ]);
       if (token === pastToken) {
         past.value = row;
+        pastPlay.value = play;
         pastFailed.value = row === null;
       }
     } catch {
@@ -196,6 +206,7 @@ export const useStatsStore = defineStore("stats", () => {
     rebuilt,
     past,
     pastFailed,
+    pastPlay,
     today,
     showHome,
     showStatistics,

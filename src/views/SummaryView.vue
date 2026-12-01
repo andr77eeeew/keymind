@@ -6,11 +6,13 @@ import SummaryFigures from "../components/SummaryFigures.vue";
 import TierMark from "../components/TierMark.vue";
 import TargetsTable from "../components/TargetsTable.vue";
 import { targetHeading } from "../brain/view";
+import { challengeLines, raceLine } from "../progress/challenges";
 import { TIER_NAMES, goalMeters, questMeter, xpRows } from "../progress/words";
 import { useAppStore } from "../stores/app";
 import { useBrainStore } from "../stores/brain";
 import { useProgressStore } from "../stores/progress";
 import { useSessionStore } from "../stores/session";
+import { challengeAgain } from "../typing/plan";
 import { readingProgress, summaryContent } from "../typing/summary";
 
 /** The press that ended a session may still be held, and must not start the next one. */
@@ -39,7 +41,14 @@ const reading = computed(() => {
   return ended ? readingProgress(ended.plan, ended.cursor) : null;
 });
 
+const again = computed(() =>
+  session.endedSession ? challengeAgain(session.endedSession.plan) : null,
+);
+
 const nextLabel = computed(() => {
+  if (again.value) {
+    return "Try again";
+  }
   if (reading.value === null) {
     return "Next session";
   }
@@ -62,6 +71,25 @@ const xp = computed(() =>
   unsaved.value || progress.endedXp === null ? null : progress.endedXp,
 );
 const rows = computed(() => (xp.value ? xpRows(xp.value) : []));
+
+/** The challenge and the race of this session, read with its XP. */
+const play = computed(() => (xp.value === null ? null : progress.endedPlay));
+const challenge = computed(() => {
+  const shown = play.value?.challenge;
+  return shown ? { title: shown.title, lines: challengeLines(shown) } : null;
+});
+const race = computed(() => {
+  const shown = play.value?.race;
+  return shown ? { won: shown.won, line: raceLine(shown) } : null;
+});
+
+function next(): void {
+  if (again.value) {
+    void session.startChallenge(again.value);
+  } else {
+    void session.start();
+  }
+}
 
 /** Shown once the session's XP is in, so the goals already count this session. */
 const goals = computed(() => {
@@ -187,6 +215,33 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </section>
+      <section v-if="challenge" class="sec gam">
+        <header class="sec__h">
+          <h2>{{ challenge.title ?? "Challenge" }}</h2>
+          <a class="link" href="#" @click.prevent="app.goProgress('challenges')"
+            >All challenges</a
+          >
+        </header>
+        <div v-if="challenge.lines" class="row">
+          <b>{{ challenge.lines.result }}</b>
+          <span
+            :class="challenge.lines.newBest ? 'tag tag--accent' : 'muted'"
+            >{{ challenge.lines.best }}</span
+          >
+        </div>
+        <p v-else class="muted">
+          Left before the end, so this run has no result.
+        </p>
+      </section>
+      <section v-if="race" class="sec gam">
+        <header class="sec__h"><h2>Ghost race</h2></header>
+        <p v-if="race.line">
+          <b>{{ race.line }}</b>
+        </p>
+        <p v-else class="muted">
+          Left before the end, so the race has no result.
+        </p>
+      </section>
       <section v-if="goals" class="sec gam">
         <header class="sec__h"><h2>Goals</h2></header>
         <div class="stack" style="gap: var(--space-sm)">
@@ -266,15 +321,27 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
+    <p v-if="session.playError" class="state state--error" role="alert">
+      {{ session.playError }}
+    </p>
     <div class="row">
       <button
         ref="primary"
         type="button"
         class="btn btn--primary"
         :disabled="session.starting"
-        @click="session.start()"
+        @click="next"
       >
         {{ nextLabel }}
+      </button>
+      <button
+        v-if="play?.ghost && !again"
+        type="button"
+        class="btn gam"
+        :disabled="session.starting"
+        @click="session.raceGhost(play.ghost)"
+      >
+        Race your ghost
       </button>
       <button type="button" class="btn" @click="app.go('setup')">
         Change setup

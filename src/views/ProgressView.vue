@@ -6,6 +6,7 @@ import ProgressMeter from "../components/ProgressMeter.vue";
 import QuestList from "../components/QuestList.vue";
 import SegControl from "../components/SegControl.vue";
 import TierMark from "../components/TierMark.vue";
+import { ghostRow, resultText } from "../progress/challenges";
 import {
   TIER_NAMES,
   achievementGroups,
@@ -27,6 +28,7 @@ const settings = useSettingsStore();
 const TABS: readonly { tab: ProgressTab; label: string }[] = [
   { tab: "achievements", label: "Achievements" },
   { tab: "quests", label: "Quests" },
+  { tab: "challenges", label: "Challenges" },
 ];
 const TIERS: readonly Tier[] = [1, 2, 3, 4];
 
@@ -34,6 +36,9 @@ const overview = computed(() => progress.overview);
 const head = computed(() => {
   const shown = overview.value;
   const level = shown?.level ?? progress.level;
+  if (app.progressTab === "challenges") {
+    return "Special rules, on purpose";
+  }
   if (app.progressTab === "achievements" || !settings.settings.streaks) {
     return level ? levelHead(level) : "";
   }
@@ -64,6 +69,11 @@ const goals = computed(() =>
   overview.value ? goalMeters(overview.value.goals) : null,
 );
 
+const challengeList = computed(() => progress.challengeList);
+const ghosts = computed(() =>
+  (challengeList.value?.ghosts ?? []).map((item) => ghostRow(item)),
+);
+
 function open(tab: ProgressTab): void {
   app.progressTab = tab;
 }
@@ -72,6 +82,8 @@ function read(tab: ProgressTab): void {
   progress.showLevel();
   if (tab === "achievements") {
     progress.showAchievements();
+  } else if (tab === "challenges") {
+    progress.showChallenges();
   } else {
     progress.showOverview();
   }
@@ -87,7 +99,7 @@ watch(() => app.progressTab, read);
       <h1>Progress</h1>
       <p v-if="head">{{ head }}</p>
     </div>
-    <!-- Challenges join later in stage 4, Events in stage 5. -->
+    <!-- Events join in stage 5. -->
     <nav class="tabs" aria-label="Progress">
       <a
         v-for="item in TABS"
@@ -182,6 +194,136 @@ watch(() => app.progressTab, read);
             >
           </header>
           <AchievementList :items="groups.hidden" />
+        </section>
+      </div>
+    </template>
+
+    <template v-else-if="app.progressTab === 'challenges'">
+      <p v-if="session.playError" class="state state--error" role="alert">
+        {{ session.playError }}
+      </p>
+      <div
+        v-if="progress.challengesState === 'error'"
+        class="state state--error"
+      >
+        <p class="state__h">Challenges could not be loaded</p>
+        <p>
+          The statistics could not be read. Your journal is safe, and other
+          modes still work.
+        </p>
+        <div class="state__a">
+          <button type="button" class="btn" @click="app.go('settings')">
+            Open data settings
+          </button>
+        </div>
+      </div>
+      <div v-else-if="challengeList === null" class="sk" aria-busy="true">
+        <span class="visually-hidden">Loading</span>
+        <i style="--w: 92%" />
+        <i style="--w: 74%" />
+        <i style="--w: 84%" />
+        <i style="--w: 66%" />
+        <i style="--w: 80%" />
+        <i style="--w: 70%" />
+      </div>
+      <div v-else class="stack stack--secs gam">
+        <section class="sec">
+          <header class="sec__h"><h2>Challenges</h2></header>
+          <div v-if="challengeList.error" class="state state--error">
+            <p class="state__h">Challenges could not be loaded</p>
+            <p>A rule file has an error. Other modes still work.</p>
+            <div class="state__a">
+              <button type="button" class="btn" @click="app.go('settings')">
+                Open data settings
+              </button>
+            </div>
+          </div>
+          <div
+            v-else-if="(challengeList.board ?? []).length === 0"
+            class="state state--empty"
+          >
+            <p class="state__h">No challenges available</p>
+            <p>
+              Challenges come from local content files, and none were found.
+            </p>
+            <div class="state__a">
+              <button type="button" class="btn" @click="app.go('settings')">
+                Open data settings
+              </button>
+            </div>
+          </div>
+          <table v-else class="tbl tbl--rows tbl--challenge">
+            <thead>
+              <tr>
+                <th>Challenge</th>
+                <th>Rule</th>
+                <th class="n">Your best</th>
+                <th class="n"><span class="visually-hidden">Action</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in challengeList.board" :key="item.id">
+                <td>
+                  <b style="font-weight: var(--weight-medium)">{{
+                    item.title
+                  }}</b>
+                </td>
+                <td>{{ item.text }}</td>
+                <td class="n">{{ resultText(item.unit, item.best) }}</td>
+                <td class="n">
+                  <button
+                    type="button"
+                    class="btn btn--sm"
+                    :disabled="session.starting || item.kind === null"
+                    @click="session.startChallenge(item)"
+                  >
+                    Start
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section class="sec">
+          <header class="sec__h"><h2>Ghost</h2></header>
+          <div v-if="ghosts.length === 0" class="state state--empty">
+            <p class="state__h">No ghost yet</p>
+            <p>
+              Finish a session of words by count, a passage or an adaptive text,
+              and your best run on it waits here.
+            </p>
+          </div>
+          <table v-else class="tbl tbl--rows tbl--challenge">
+            <thead>
+              <tr>
+                <th>Text</th>
+                <th>Race your own past run</th>
+                <th class="n">Your best</th>
+                <th class="n"><span class="visually-hidden">Action</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in ghosts" :key="row.sid">
+                <td>
+                  <b style="font-weight: var(--weight-medium)">{{
+                    row.text
+                  }}</b>
+                </td>
+                <td>{{ row.set }}</td>
+                <td class="n">{{ row.best }}</td>
+                <td class="n">
+                  <button
+                    type="button"
+                    class="btn btn--sm"
+                    :disabled="session.starting"
+                    @click="session.raceGhost(row.sid)"
+                  >
+                    Start
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </section>
       </div>
     </template>

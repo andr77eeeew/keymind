@@ -238,6 +238,7 @@ const ACHIEVEMENT_UNITS: Record<AchievementUnit, [string, string]> = {
   ms: ["Best gain", "ms"],
   keys: ["Letters", ""],
   pairs: ["Transitions", ""],
+  wins: ["Wins", ""],
 };
 
 /** The meter of an achievement still in progress, or `null` when it has none. */

@@ -6,15 +6,19 @@ import {
   nextAdaptive,
   pickPassage,
   startingTest,
+  type ChallengeView,
+  type GhostRace,
   type ImportedText,
 } from "./api";
 import { poolText } from "./remembered";
-import type { SessionPlan } from "./types";
+import type { ChallengeRun, SessionPlan } from "./types";
 
 /** More words than anyone types in the longest timed session, which is two minutes. */
 const TIMED_WORD_COUNT = 800;
 /** The starting test is one minute long (SPEC, "Режимы"). */
 export const TEST_SECONDS = 60;
+/** Words for the endless challenges: more than anyone types before the rule ends the run. */
+export const ENDLESS_WORD_COUNT = 2000;
 
 export type SessionSetup =
   | { mode: "adaptive" }
@@ -151,4 +155,97 @@ export async function buildPlan(
         detail: "",
       };
   }
+}
+
+/** What starting a challenge needs: a row of the Challenges tab, or the session that just ran it. */
+export type ChallengeStart = Pick<
+  ChallengeView,
+  "id" | "title" | "text" | "rule"
+>;
+
+/** The same challenge again, with the rule the ended session ran under. */
+export function challengeAgain(plan: SessionPlan): ChallengeStart | null {
+  if (!plan.challenge) {
+    return null;
+  }
+  const { id, ...rule } = plan.challenge;
+  return { id, title: plan.challengeTitle ?? id, text: plan.detail, rule };
+}
+
+/**
+ * A challenge session (ADR-0014). No errors and Blind mode type a passage, Sudden death and the
+ * speed ladder type words without end. Its mode stays words or texts, so the statistics and the
+ * brain count it like any other session.
+ */
+export async function buildChallengePlan(
+  challenge: ChallengeStart,
+  seed: number = randomSeed(),
+): Promise<SessionPlan> {
+  const run = { id: challenge.id, ...challenge.rule } as ChallengeRun;
+  const rule = challenge.rule;
+  const common = {
+    challenge: run,
+    challengeTitle: challenge.title,
+    detail: challenge.text,
+  };
+  switch (rule.kind) {
+    case "sudden_death":
+    case "speed_ladder":
+      return {
+        ...common,
+        mode: "words",
+        text: await generateWords(rule.pool, ENDLESS_WORD_COUNT, seed),
+        source: {
+          kind: "words",
+          seed,
+          pool: rule.pool,
+          count: ENDLESS_WORD_COUNT,
+        },
+      };
+    case "no_errors":
+    case "blind": {
+      const passage = await pickPassage(null, seed);
+      return {
+        ...common,
+        mode: "texts",
+        text: passage.text,
+        source: { kind: "passage", id: passage.id },
+        caption: `${passage.source}. Public domain.`,
+        passageSource: passage.source,
+      };
+    }
+  }
+}
+
+/** A race against a ghost, on the text the core built again for it. */
+export function racePlan(race: GhostRace): SessionPlan {
+  const plan: SessionPlan = {
+    mode: race.mode,
+    text: race.text,
+    source: race.source,
+    detail: "",
+    ghost: race.ghost,
+  };
+  const { source } = race;
+  switch (source.kind) {
+    case "words":
+      plan.detail = `${source.count ?? 0} words, top ${poolText(source.pool)}`;
+      break;
+    case "passage":
+      plan.detail = race.passage_source
+        ? (bookOf(race.passage_source)?.title ?? "Passage")
+        : "Passage";
+      if (race.passage_source) {
+        plan.caption = `${race.passage_source}. Public domain.`;
+        plan.passageSource = race.passage_source;
+      }
+      break;
+    case "adaptive":
+      plan.detail = `Focus on ${source.recipe.focus}`;
+      plan.focus = [source.recipe.focus];
+      break;
+    default:
+      break;
+  }
+  return plan;
 }

@@ -4,6 +4,7 @@ import AppShell from "../components/AppShell.vue";
 import SummaryFigures from "../components/SummaryFigures.vue";
 import TargetsTable from "../components/TargetsTable.vue";
 import { targetHeading } from "../brain/view";
+import { challengeLines, raceLine } from "../progress/challenges";
 import { pastSummaryContent } from "../stats/past";
 import { useAppStore } from "../stores/app";
 import { useSessionStore } from "../stores/session";
@@ -31,6 +32,16 @@ const targets = computed(() =>
   stats.past?.mode === "adaptive" ? stats.past.targets : [],
 );
 const gramHeading = computed(() => targetHeading(targets.value));
+
+const challenge = computed(() => {
+  const shown = stats.pastPlay?.challenge;
+  return shown ? { title: shown.title, lines: challengeLines(shown) } : null;
+});
+const race = computed(() => {
+  const shown = stats.pastPlay?.race;
+  return shown ? raceLine(shown) : null;
+});
+const ghost = computed(() => stats.pastPlay?.ghost ?? null);
 
 const backLabel = computed(() =>
   app.pastFrom === "statistics" ? "Back to statistics" : "Back to home",
@@ -72,12 +83,32 @@ onMounted(() => back.value?.focus());
     </div>
     <template v-else>
       <SummaryFigures :content="content" />
+      <section v-if="challenge" class="sec gam">
+        <header class="sec__h">
+          <h2>{{ challenge.title ?? "Challenge" }}</h2>
+        </header>
+        <div v-if="challenge.lines" class="row">
+          <b>{{ challenge.lines.result }}</b>
+        </div>
+        <p v-else class="muted">
+          Left before the end, so this run has no result.
+        </p>
+      </section>
+      <section v-if="race" class="sec gam">
+        <header class="sec__h"><h2>Ghost race</h2></header>
+        <p>
+          <b>{{ race }}</b>
+        </p>
+      </section>
       <section v-if="targets.length > 0" class="sec">
         <header class="sec__h"><h2>Targets</h2></header>
         <TargetsTable :targets="targets" />
       </section>
     </template>
 
+    <p v-if="session.playError" class="state state--error" role="alert">
+      {{ session.playError }}
+    </p>
     <div class="row">
       <button
         ref="back"
@@ -86,6 +117,15 @@ onMounted(() => back.value?.focus());
         @click="app.go(app.pastFrom)"
       >
         {{ backLabel }}
+      </button>
+      <button
+        v-if="ghost"
+        type="button"
+        class="btn gam"
+        :disabled="session.starting"
+        @click="session.raceGhost(ghost)"
+      >
+        Race your ghost
       </button>
     </div>
   </AppShell>

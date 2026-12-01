@@ -1,8 +1,9 @@
 import { defineStore } from "pinia";
-import { computed, ref, shallowRef } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 import {
   cleanText,
   deleteImport,
+  ghostRace,
   importFile,
   lastSetups,
   listImports,
@@ -12,7 +13,14 @@ import {
   type LastSetupRow,
   type StatsStatus,
 } from "../typing/api";
-import { buildPlan, PlanError, type SessionSetup } from "../typing/plan";
+import {
+  buildChallengePlan,
+  buildPlan,
+  PlanError,
+  racePlan,
+  type ChallengeStart,
+  type SessionSetup,
+} from "../typing/plan";
 import {
   explainImportError,
   homeChoices,
@@ -77,6 +85,15 @@ export const useSessionStore = defineStore("session", () => {
   const starting = ref(false);
   /** The starting test could not be prepared, which Home says in place of the map. */
   const testFailed = ref(false);
+  /** A challenge or a race could not start, said where its button is. */
+  const playError = ref<string | null>(null);
+  // A failed start is said where it was asked for, and not on the next screen.
+  watch(
+    () => app.screen,
+    () => {
+      playError.value = null;
+    },
+  );
 
   const rows = ref<LastSetupRow[]>([]);
   /** Sessions that ended in this run, newest first. The projector reaches them a moment later. */
@@ -301,10 +318,44 @@ export const useSessionStore = defineStore("session", () => {
     await start();
   }
 
+  /** Starts a challenge from the Challenges tab, which shows a failure. */
+  async function startChallenge(challenge: ChallengeStart): Promise<void> {
+    starting.value = true;
+    playError.value = null;
+    try {
+      begin(await buildChallengePlan(challenge));
+    } catch {
+      playError.value = `${challenge.title} could not be prepared. Nothing was started. Try again.`;
+    } finally {
+      starting.value = false;
+    }
+  }
+
+  /** Races the best run on the text of session `sid`. */
+  async function raceGhost(sid: string): Promise<void> {
+    starting.value = true;
+    playError.value = null;
+    try {
+      const race = await ghostRace(sid);
+      if (race === null) {
+        playError.value =
+          "This ghost cannot run: its text is no longer built the same way.";
+        return;
+      }
+      begin(racePlan(race));
+    } catch {
+      playError.value =
+        "The ghost could not be read. Nothing was started. Try again.";
+    } finally {
+      starting.value = false;
+    }
+  }
+
   function begin(next: SessionPlan): void {
     plan.value = next;
     summary.value = null;
     summaryFailed.value = false;
+    playError.value = null;
     app.go("typing");
   }
 
@@ -352,11 +403,14 @@ export const useSessionStore = defineStore("session", () => {
       return;
     }
     ended_.value = { plan: finished, cursor, saved };
-    noteUsed({
-      mode: finished.mode,
-      source: finished.source,
-      thisDevice: true,
-    });
+    // A challenge has its own start, so it is never a setup to repeat (ADR-0014).
+    if (!finished.challenge) {
+      noteUsed({
+        mode: finished.mode,
+        source: finished.source,
+        thisDevice: true,
+      });
+    }
     summary.value = null;
     summaryFailed.value = false;
     // A session moved the offset of its file, and Next session may be pressed at once.
@@ -505,6 +559,7 @@ export const useSessionStore = defineStore("session", () => {
     startError,
     starting,
     testFailed,
+    playError,
     setupsState,
     home,
     firstSession,
@@ -514,6 +569,8 @@ export const useSessionStore = defineStore("session", () => {
     start,
     startChoice,
     startTest,
+    startChallenge,
+    raceGhost,
     begin,
     ended,
     refreshImports,

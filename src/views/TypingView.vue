@@ -45,19 +45,32 @@ const MODE_NAMES: Record<SessionPlan["mode"], string> = {
   zen: "Zen",
   test: "Starting test",
 };
-const modeName = MODE_NAMES[plan.mode];
+const challenge = plan.challenge;
+// A challenge is named by its own title: its rule matters more than its text (ADR-0014).
+const modeName = challenge
+  ? (plan.challengeTitle ?? "Challenge")
+  : MODE_NAMES[plan.mode];
 const isTest = plan.mode === "test";
+const isBlind = challenge?.kind === "blind";
+const isLadder = challenge?.kind === "speed_ladder";
 let title = `${modeName} session`;
 if (isTest) {
   title = "Starting test";
 } else if (isTimed) {
   title = "Timed words session";
+} else if (challenge) {
+  title = `${modeName} challenge`;
 }
 const tags = isZen
   ? []
   : [
+      challenge ? "Challenge" : null,
+      plan.ghost ? "Racing your ghost" : null,
       settings.settings.backspace === "blocked" ? "Backspace off" : null,
-      settings.settings.on_error === "stop" ? "Stops on errors" : null,
+      // A challenge has its own rule for errors.
+      settings.settings.on_error === "stop" && !challenge
+        ? "Stops on errors"
+        : null,
     ].filter((tag) => tag !== null);
 const runLabel = isTimed
   ? "Time left"
@@ -70,6 +83,7 @@ const streamEl = ref<HTMLElement>();
 const timeEl = ref<HTMLElement>();
 const wpmEl = ref<HTMLElement>();
 const accuracyEl = ref<HTMLElement>();
+const targetEl = ref<HTMLElement>();
 const runEl = ref<HTMLElement>();
 const barEl = ref<HTMLElement>();
 const noticeEl = ref<HTMLElement>();
@@ -105,6 +119,9 @@ function showLive(stats: LiveStats): void {
   if (accuracyEl.value) {
     accuracyEl.value.textContent =
       stats.accuracy === null ? "—" : `${Math.round(stats.accuracy)}%`;
+  }
+  if (targetEl.value && stats.target !== undefined) {
+    targetEl.value.textContent = String(stats.target);
   }
   if (barEl.value && runEl.value) {
     barEl.value.style.setProperty("--v", stats.progress.toFixed(4));
@@ -142,7 +159,9 @@ function open(): void {
   next.attachView(
     isZen
       ? new ZenRenderer(stream)
-      : new TextRenderer(windowEl.value as HTMLElement, stream, next.engine),
+      : new TextRenderer(windowEl.value as HTMLElement, stream, next.engine, {
+          blind: isBlind,
+        }),
   );
   session = next;
   setActiveSession(next);
@@ -151,6 +170,7 @@ function open(): void {
     wpm: 0,
     accuracy: null,
     progress: isTimed ? 1 : 0,
+    target: challenge?.kind === "speed_ladder" ? challenge.start : undefined,
   });
 }
 
@@ -296,8 +316,14 @@ onBeforeUnmount(() => {
             left
           </span>
           <span v-else class="stat stat--live"><b ref="timeEl" /></span>
-          <span class="stat stat--live"><b ref="wpmEl" /> WPM</span>
-          <span class="stat stat--live"><b ref="accuracyEl" /> accuracy</span>
+          <span v-if="isLadder" class="stat"
+            >Target <b ref="targetEl" /> WPM</span
+          >
+          <!-- Blind mode hides how it is going until the end. -->
+          <template v-if="!isBlind">
+            <span class="stat stat--live"><b ref="wpmEl" /> WPM</span>
+            <span class="stat stat--live"><b ref="accuracyEl" /> accuracy</span>
+          </template>
         </template>
         <span>Esc to pause</span>
       </div>
