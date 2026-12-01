@@ -252,8 +252,11 @@ onMounted(() => {
           <section class="sec">
             <header class="sec__h">
               <h2>Level {{ level?.level }}</h2>
-              <a class="link" href="#" @click.prevent="app.go('progress')"
-                >Progress</a
+              <a
+                class="link"
+                href="#"
+                @click.prevent="app.goProgress('achievements')"
+                >Achievements</a
               >
             </header>
             <ProgressMeter v-if="levelMeter" :meter="levelMeter" />
@@ -282,7 +285,7 @@ onMounted(() => {
           <section class="sec">
             <header class="sec__h">
               <h2>Quests</h2>
-              <a class="link" href="#" @click.prevent="app.go('progress')"
+              <a class="link" href="#" @click.prevent="app.goProgress('quests')"
                 >All quests</a
               >
             </header>
