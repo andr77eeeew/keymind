@@ -215,6 +215,9 @@ pub fn run() -> Result<(), AppError> {
             commands::progress_overview,
             commands::achievements,
             commands::session_xp,
+            commands::challenges,
+            commands::session_play,
+            commands::ghost_race,
         ])
         .run(tauri::generate_context!())?;
     Ok(())

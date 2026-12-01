@@ -17,8 +17,11 @@ use crate::brain::session::{AdaptiveSession, next_session};
 use crate::brain::{BAR_ERRORS, BAR_MS};
 use crate::generator::starting::{self, StartingTest};
 use crate::generator::{self, ContentError, ContentStore, Passage, adaptive};
+use crate::ghost::{self, Step};
 use crate::imports::{ImportError, ImportedText, Library, Normalized, normalize_text};
-use crate::journal::{Event, EventBody, JournalService, ServiceError};
+use crate::journal::event::TextSource;
+use crate::journal::{Event, EventBody, JournalError, JournalService, ServiceError};
+use crate::projector::challenges::{self, ChallengeView, Race, RecentGhost, SessionChallenge};
 use crate::projector::progress::{self, Policies, Progress};
 use crate::projector::queries::{self, KeyRow, LastSetup, SessionRow, SessionXp, StatsOverview};
 use crate::projector::{ProjectorError, ProjectorService, ProjectorStatus};
@@ -53,6 +56,8 @@ pub enum CommandError {
     Settings(#[from] SettingsError),
     #[error(transparent)]
     Projector(#[from] ProjectorError),
+    #[error(transparent)]
+    Read(#[from] JournalError),
     #[error("the built-in content has no passage of that difficulty")]
     NoPassage,
     #[error("the settings are unavailable because an earlier change failed")]
@@ -291,6 +296,184 @@ pub async fn session_xp(
             Err(_) => Vec::new(),
         };
         Ok(Some(SummaryXp { xp, earned }))
+    })
+    .await
+}
+
+/// How many texts the Challenges tab lists under "Ghost".
+const RECENT_GHOSTS: u32 = 5;
+
+/// A text with a ghost, with the passage it came from when it is one.
+#[derive(Debug, Serialize)]
+pub struct GhostItem {
+    #[serde(flatten)]
+    pub ghost: RecentGhost,
+    pub passage_source: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Challenges {
+    /// `None` when the rule file has an error. The ghosts work without it.
+    pub board: Option<Vec<ChallengeView>>,
+    pub ghosts: Vec<GhostItem>,
+    pub error: Option<String>,
+}
+
+/// The passage of a journaled source, for its title.
+fn passage_of(source: &serde_json::Value, passages: Option<&[Passage]>) -> Option<String> {
+    let id = source.get("id")?.as_str()?;
+    if source.get("kind")?.as_str()? != "passage" {
+        return None;
+    }
+    let passage = passages?.iter().find(|passage| passage.id == id)?;
+    Some(passage.source.clone())
+}
+
+/// The Challenges tab.
+#[tauri::command]
+pub async fn challenges(state: State<'_, AppState>) -> Result<Challenges, CommandError> {
+    let projector = state.projector.clone();
+    let rules = state.rules.clone();
+    let content = state.content.clone();
+    blocking(move || {
+        let (board, error) = match rules.challenges() {
+            Ok(file) => (
+                Some(projector.read(|connection| challenges::challenge_board(connection, &file))?),
+                None,
+            ),
+            Err(error) => (None, Some(error.0)),
+        };
+        let passages = content.passages().ok();
+        let ghosts = projector
+            .read(|connection| challenges::recent_ghosts(connection, RECENT_GHOSTS))?
+            .into_iter()
+            .map(|ghost| GhostItem {
+                passage_source: passage_of(
+                    &ghost.ghost.source,
+                    passages.as_deref().map(Vec::as_slice),
+                ),
+                ghost,
+            })
+            .collect();
+        Ok(Challenges {
+            board,
+            ghosts,
+            error,
+        })
+    })
+    .await
+}
+
+/// A challenge session with the title it has in the rule file today.
+#[derive(Debug, Serialize)]
+pub struct ChallengeOfSession {
+    #[serde(flatten)]
+    pub challenge: SessionChallenge,
+    pub title: Option<String>,
+}
+
+/// What a summary shows beyond the numbers: the challenge result, the race, and the ghost its text
+/// can be raced against.
+#[derive(Debug, Serialize)]
+pub struct SessionPlay {
+    pub challenge: Option<ChallengeOfSession>,
+    pub race: Option<Race>,
+    /// The session a new race on this text would run against.
+    pub ghost: Option<String>,
+}
+
+#[tauri::command]
+pub async fn session_play(
+    state: State<'_, AppState>,
+    sid: String,
+) -> Result<SessionPlay, CommandError> {
+    let projector = state.projector.clone();
+    let rules = state.rules.clone();
+    blocking(move || {
+        let (challenge, race, ghost) = projector.read(|connection| {
+            Ok((
+                challenges::session_challenge(connection, &sid)?,
+                challenges::race(connection, &sid)?,
+                challenges::ghost_for(connection, &sid)?,
+            ))
+        })?;
+        let challenge = challenge.map(|challenge| ChallengeOfSession {
+            title: rules
+                .challenges()
+                .ok()
+                .and_then(|file| file.get(&challenge.id).map(|def| def.title.clone())),
+            challenge,
+        });
+        Ok(SessionPlay {
+            challenge,
+            race,
+            ghost: ghost.map(|ghost| ghost.sid),
+        })
+    })
+    .await
+}
+
+/// The ghost's run, for its marker.
+#[derive(Debug, Serialize)]
+pub struct GhostRun {
+    pub sid: String,
+    pub ts: String,
+    pub wpm: f64,
+    pub duration_ms: f64,
+    pub trace: Vec<Step>,
+}
+
+/// Everything a race needs: the text built again and the ghost's way through it.
+#[derive(Debug, Serialize)]
+pub struct GhostRace {
+    pub mode: String,
+    pub source: serde_json::Value,
+    pub text: String,
+    pub passage_source: Option<String>,
+    pub ghost: GhostRun,
+}
+
+/// A race on the text of session `sid`, against the best run on it. `None` when the text cannot
+/// be built again as it was, such as after the word list changed.
+#[tauri::command]
+pub async fn ghost_race(
+    state: State<'_, AppState>,
+    sid: String,
+) -> Result<Option<GhostRace>, CommandError> {
+    let projector = state.projector.clone();
+    let content = state.content.clone();
+    let journal_root = state.paths.journal_root.clone();
+    blocking(move || {
+        let Some(best) = projector.read(|connection| challenges::ghost_for(connection, &sid))?
+        else {
+            return Ok(None);
+        };
+        let Ok(source) = serde_json::from_value::<TextSource>(best.source.clone()) else {
+            return Ok(None);
+        };
+        let (words, chain, passages) = (content.words()?, content.chain()?, content.passages()?);
+        let Some(rebuilt) = ghost::rebuild(&source, &words, &chain, &passages) else {
+            return Ok(None);
+        };
+        let events = ghost::read_session(&journal_root.join(&best.device), &best.date, &best.sid)?;
+        let text: Vec<char> = rebuilt.text.chars().collect();
+        let trace = ghost::trace(&events);
+        if trace.is_empty() || !ghost::text_matches(&text, &events) {
+            return Ok(None);
+        }
+        Ok(Some(GhostRace {
+            mode: best.mode,
+            source: best.source,
+            text: rebuilt.text,
+            passage_source: rebuilt.passage.map(|passage| passage.source),
+            ghost: GhostRun {
+                sid: best.sid,
+                ts: best.ts,
+                wpm: best.wpm,
+                duration_ms: best.duration_ms,
+                trace,
+            },
+        }))
     })
     .await
 }
