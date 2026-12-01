@@ -5,6 +5,7 @@ pub mod brain;
 pub mod commands;
 pub mod error;
 pub mod generator;
+pub mod ghost;
 pub mod imports;
 pub mod integrations;
 pub mod journal;

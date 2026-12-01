@@ -68,6 +68,48 @@ pub struct SessionStarted {
     /// type can never make an old line unreadable.
     pub settings: Value,
     pub app: String,
+    /// The challenge this session ran under, with its rule as it was then. See ADR-0014.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenge: Option<Box<ChallengeRun>>,
+    /// The session this one raced, its ghost. See ADR-0014.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ghost: Option<String>,
+}
+
+/// A challenge as a session ran it. The rule is copied in full, so a later change of
+/// `content/rules/challenges.toml` cannot change an old result.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChallengeRun {
+    pub id: String,
+    #[serde(flatten)]
+    pub rule: ChallengeRule,
+}
+
+/// The four kinds of challenge. The code knows the kinds, the rule file gives the numbers. A kind
+/// from a later version reads as `Unknown` and has no result here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ChallengeRule {
+    /// A passage, and the first error fails it.
+    NoErrors,
+    /// Words without end, and the first error ends the run.
+    SuddenDeath {
+        /// The most frequent words to draw from.
+        pool: u32,
+    },
+    /// A passage, and what is typed stays hidden until the end.
+    Blind,
+    /// Words without end. The target climbs by `step` WPM every `every` seconds from `start`,
+    /// and the run ends when the speed over the last `window` seconds falls below it.
+    SpeedLadder {
+        pool: u32,
+        start: u32,
+        step: u32,
+        every: u32,
+        window: u32,
+    },
+    #[serde(other)]
+    Unknown,
 }
 
 /// Where the text of a session came from, enough to repeat it.

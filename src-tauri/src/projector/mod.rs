@@ -5,6 +5,7 @@
 //! can neither lose an event nor count it twice.
 
 mod apply;
+pub mod challenges;
 pub mod layout;
 pub mod model;
 pub mod progress;

@@ -13,7 +13,7 @@ use rusqlite::{Connection, OpenFlags};
 
 use super::ProjectorError;
 
-pub const SCHEMA_VERSION: i64 = 6;
+pub const SCHEMA_VERSION: i64 = 7;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -61,10 +61,18 @@ CREATE TABLE sessions (
     practice_ms    REAL NOT NULL DEFAULT 0,
     xp_base        INTEGER NOT NULL DEFAULT 0,
     xp_bonus       INTEGER NOT NULL DEFAULT 0,
-    xp             INTEGER NOT NULL DEFAULT 0
+    xp             INTEGER NOT NULL DEFAULT 0,
+    -- Challenges and the ghost (ADR-0014): the challenge as the session ran it, as JSON; the
+    -- session it raced; the identity of its text when that text can be typed again, never for a
+    -- challenge; and the characters it reached before its first error.
+    challenge      TEXT,
+    ghost          TEXT,
+    text_key       TEXT,
+    clean_chars    INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 CREATE INDEX sessions_by_date ON sessions (date);
 CREATE INDEX sessions_by_start ON sessions (started_ms);
+CREATE INDEX sessions_by_text ON sessions (text_key) WHERE text_key IS NOT NULL;
 
 CREATE TABLE key_stats (
     date      TEXT NOT NULL,
@@ -165,6 +173,7 @@ FROM sessions
 WHERE chars > 0
 GROUP BY date;
 
+-- A challenge has its own Start on the Challenges tab, so it never becomes the setup Home repeats.
 CREATE VIEW last_setups AS
 SELECT mode, sid, device, ts, source
 FROM (
@@ -172,6 +181,7 @@ FROM (
         mode, sid, device, ts, source,
         ROW_NUMBER() OVER (PARTITION BY mode ORDER BY started_ms DESC, sid DESC) AS position
     FROM sessions
+    WHERE challenge IS NULL
 )
 WHERE position = 1;
 ";

@@ -5,8 +5,8 @@ dev-a | 2026-11-05.jsonl | 1020 | 7 | 0 | 0 | 0 | 0
 sid | last_seq | state
 s1 | 7 | NULL
 # sessions
-sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp
-s1 | dev-a | 2026-11-05T14:00:00+02:00 | 1793880000000 | 2026-11-05 | words | en-qwerty | {"kind":"words","seed":7,"pool":1000,"count":2} | completed | 400.0 | 5 | 3 | 5 | 3 | 0 | 449.99999999999994 | 89.99999999999999 | 60.0 | 100.0 | 400.0 | 0 | 0 | 0
+sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | challenge | ghost | text_key | clean_chars
+s1 | dev-a | 2026-11-05T14:00:00+02:00 | 1793880000000 | 2026-11-05 | words | en-qwerty | {"kind":"words","seed":7,"pool":1000,"count":2} | completed | 400.0 | 5 | 3 | 5 | 3 | 0 | 449.99999999999994 | 89.99999999999999 | 60.0 | 100.0 | 400.0 | 0 | 0 | 0 | NULL | NULL | words:1000:2:7 | 1
 # key_stats
 date | layout | code | presses | samples | sum_us | sum_sq_us | errors
 2026-11-05 | en-qwerty | KeyA | 1 | 0 | 0 | 0 | 0

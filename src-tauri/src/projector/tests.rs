@@ -4,12 +4,15 @@ use std::sync::Mutex;
 use std::sync::mpsc;
 use std::time::Duration;
 
+use super::challenges;
 use super::queries::{self, dump, overview};
 use super::*;
 use crate::journal::event::{
-    KeyKind, Keystroke, Recipe, RewardGranted, RewardKind, SessionEnded, SessionStarted, TextSource,
+    ChallengeRule, ChallengeRun, KeyKind, Keystroke, Recipe, RewardGranted, RewardKind,
+    SessionEnded, SessionStarted, TextSource,
 };
 use crate::journal::{Event, EventBody, JournalService};
+use crate::rules::challenges::ChallengeKind;
 
 fn golden_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden")
@@ -431,6 +434,8 @@ fn start_event(sid: &str, ts: &str, mode: &str, source: TextSource) -> Event {
         source,
         settings: serde_json::json!({}),
         app: "0.1.0".to_owned(),
+        challenge: None,
+        ghost: None,
     }))
 }
 
@@ -790,6 +795,209 @@ fn the_last_setup_of_each_mode_knows_its_device() {
     assert!(setups[1].this_device);
     assert!(!setups[0].this_device);
     assert_eq!(setups[0].source["id"], "abc");
+}
+
+// ---- Challenges and the ghost (ADR-0014) -------------------------------------------------------
+
+fn with_challenge(mut events: Vec<Event>, id: &str, rule: ChallengeRule) -> Vec<Event> {
+    if let EventBody::SessionStarted(start) = &mut events[0].body {
+        start.challenge = Some(Box::new(ChallengeRun {
+            id: id.to_owned(),
+            rule,
+        }));
+    }
+    events
+}
+
+fn with_ghost(mut events: Vec<Event>, ghost: &str) -> Vec<Event> {
+    if let EventBody::SessionStarted(start) = &mut events[0].body {
+        start.ghost = Some(ghost.to_owned());
+    }
+    events
+}
+
+/// `count` presses `step` ms apart, wrong at the positions in `wrong`.
+fn pressed(sid: &str, ts: &str, count: u64, step: f64, wrong: &[u64], reason: &str) -> Vec<Event> {
+    let source = TextSource::Passage {
+        id: "walden-1".to_owned(),
+        difficulty: None,
+    };
+    let mut events = vec![start_event(sid, ts, "texts", source)];
+    for i in 0..count {
+        events.push(press_event(
+            sid,
+            i + 2,
+            i as f64 * step,
+            i,
+            !wrong.contains(&i),
+        ));
+    }
+    events.push(end_event(sid, count + 2, count as f64 * step, reason));
+    events
+}
+
+fn projected(events: &[Event]) -> (tempfile::TempDir, Projector) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    project(&root, "dev-a", "2026-11-05", events);
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    (dir, projector)
+}
+
+#[test]
+fn a_challenge_keeps_its_best_run_and_stays_out_of_the_last_setups() {
+    let file = crate::rules::challenges::parse(
+        "[[challenge]]\nid = \"no-errors\"\ntitle = \"No errors\"\ntext = \"x\"\nrule = { kind = \"no_errors\" }\n\
+         [[challenge]]\nid = \"blind\"\ntitle = \"Blind\"\ntext = \"x\"\nrule = { kind = \"blind\" }\n",
+    )
+    .unwrap();
+    let mut events = Vec::new();
+    // Failed after 30 clean characters, then passed with 20, then left with Esc.
+    events.extend(with_challenge(
+        pressed(
+            "c1",
+            "2026-11-05T09:00:00+02:00",
+            40,
+            100.0,
+            &[30],
+            "completed",
+        ),
+        "no-errors",
+        ChallengeRule::NoErrors,
+    ));
+    events.extend(with_challenge(
+        pressed(
+            "c2",
+            "2026-11-05T09:10:00+02:00",
+            20,
+            100.0,
+            &[],
+            "completed",
+        ),
+        "no-errors",
+        ChallengeRule::NoErrors,
+    ));
+    events.extend(with_challenge(
+        pressed("c3", "2026-11-05T09:20:00+02:00", 90, 100.0, &[], "aborted"),
+        "no-errors",
+        ChallengeRule::NoErrors,
+    ));
+    let (_dir, projector) = projected(&events);
+    let connection = projector.connection();
+
+    let board = challenges::challenge_board(connection, &file).unwrap();
+    assert_eq!(board[0].runs, 2, "a run left with Esc has no result");
+    let best = board[0].best.unwrap();
+    assert_eq!((best.value, best.passed), (20.0, Some(true)));
+    assert_eq!((board[1].runs, board[1].best), (0, None));
+
+    let first = challenges::session_challenge(connection, "c1")
+        .unwrap()
+        .unwrap();
+    assert_eq!(first.result.unwrap().value, 30.0);
+    assert_eq!(first.best_before, None);
+    let second = challenges::session_challenge(connection, "c2")
+        .unwrap()
+        .unwrap();
+    assert_eq!(second.best_before.unwrap().value, 30.0);
+    let third = challenges::session_challenge(connection, "c3")
+        .unwrap()
+        .unwrap();
+    assert_eq!(third.result, None);
+
+    let bests = challenges::challenge_bests(connection).unwrap();
+    assert_eq!(bests[&ChallengeKind::NoErrors], 20.0);
+    assert!(
+        queries::last_setups(connection, "dev-a")
+            .unwrap()
+            .is_empty()
+    );
+    let keys: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM sessions WHERE text_key IS NOT NULL",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(keys, 0, "a challenge is never a ghost");
+}
+
+#[test]
+fn the_ghost_is_the_fastest_completed_run_and_a_race_knows_its_margin() {
+    let mut events = Vec::new();
+    events.extend(pressed(
+        "slow",
+        "2026-11-05T09:00:00+02:00",
+        30,
+        200.0,
+        &[],
+        "completed",
+    ));
+    events.extend(pressed(
+        "fast",
+        "2026-11-05T09:10:00+02:00",
+        30,
+        150.0,
+        &[],
+        "completed",
+    ));
+    events.extend(pressed(
+        "left",
+        "2026-11-05T09:20:00+02:00",
+        30,
+        100.0,
+        &[],
+        "aborted",
+    ));
+    events.extend(with_ghost(
+        pressed(
+            "race",
+            "2026-11-05T09:30:00+02:00",
+            30,
+            140.0,
+            &[],
+            "completed",
+        ),
+        "fast",
+    ));
+    events.extend(with_ghost(
+        pressed(
+            "lost",
+            "2026-11-05T09:40:00+02:00",
+            30,
+            160.0,
+            &[],
+            "completed",
+        ),
+        "race",
+    ));
+    let (_dir, projector) = projected(&events);
+    let connection = projector.connection();
+
+    assert_eq!(
+        challenges::ghost_for(connection, "slow")
+            .unwrap()
+            .unwrap()
+            .sid,
+        "race"
+    );
+    let won = challenges::race(connection, "race").unwrap().unwrap();
+    assert_eq!((won.ghost.as_str(), won.won), ("fast", Some(true)));
+    // Active time runs from the first press to the last: 29 gaps, 10 ms each.
+    assert!((won.margin_ms - 290.0).abs() < 1e-6, "{}", won.margin_ms);
+    assert_eq!(
+        challenges::race(connection, "lost").unwrap().unwrap().won,
+        Some(false)
+    );
+    assert_eq!(challenges::race(connection, "slow").unwrap(), None);
+    assert_eq!(challenges::ghost_wins(connection).unwrap(), 1);
+
+    let recent = challenges::recent_ghosts(connection, 5).unwrap();
+    assert_eq!(recent.len(), 1, "one text");
+    assert_eq!(recent[0].ghost.sid, "race");
+    assert_eq!(recent[0].runs, 4, "the run left with Esc does not count");
+    assert_eq!(recent[0].last_ts, "2026-11-05T09:40:00+02:00");
 }
 
 // ---- Failure and recovery ---------------------------------------------------------------------

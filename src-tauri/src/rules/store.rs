@@ -1,5 +1,5 @@
 //! Rule files shipped next to the app in `content/rules/`. Each is read and checked once. A file
-//! with an error turns off only its own part: the quests or the achievements show their error state
+//! with an error turns off only its own part: the quests, the achievements or the challenges show their error state
 //! while XP, levels, the streak and the other file keep working.
 
 use std::fs;
@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
 use super::achievements::{self, AchievementFile};
+use super::challenges::{self, ChallengeFile};
 use super::quests::{self, QuestFile, RuleError};
 
 type Loaded<T> = OnceLock<Result<Arc<T>, RuleError>>;
@@ -15,6 +16,7 @@ pub struct RuleStore {
     dir: PathBuf,
     quests: Loaded<QuestFile>,
     achievements: Loaded<AchievementFile>,
+    challenges: Loaded<ChallengeFile>,
 }
 
 impl RuleStore {
@@ -24,6 +26,7 @@ impl RuleStore {
             dir: content_dir.into().join("rules"),
             quests: OnceLock::new(),
             achievements: OnceLock::new(),
+            challenges: OnceLock::new(),
         }
     }
 
@@ -33,6 +36,10 @@ impl RuleStore {
 
     pub fn achievements(&self) -> Result<Arc<AchievementFile>, RuleError> {
         self.load(&self.achievements, "achievements.toml", achievements::parse)
+    }
+
+    pub fn challenges(&self) -> Result<Arc<ChallengeFile>, RuleError> {
+        self.load(&self.challenges, "challenges.toml", challenges::parse)
     }
 
     fn load<T>(
@@ -63,6 +70,7 @@ mod tests {
         let store = RuleStore::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../content"));
         assert!(store.quests().is_ok());
         assert!(store.achievements().is_ok());
+        assert!(store.challenges().is_ok());
     }
 
     #[test]
@@ -72,5 +80,7 @@ mod tests {
         assert!(error.0.contains("quests.toml"));
         let error = store.achievements().unwrap_err();
         assert!(error.0.contains("achievements.toml"));
+        let error = store.challenges().unwrap_err();
+        assert!(error.0.contains("challenges.toml"));
     }
 }

@@ -2,7 +2,7 @@ use std::fs;
 
 use time::macros::date;
 
-use super::event::{KeyKind, Keystroke, SessionMark};
+use super::event::{ChallengeRule, ChallengeRun, KeyKind, Keystroke, SessionMark};
 use super::reader::{Deduper, read_file};
 use super::*;
 
@@ -219,4 +219,45 @@ fn a_reward_line_has_the_documented_shape_and_a_later_kind_still_reads() {
     };
     assert_eq!(reward.kind, RewardKind::Unknown);
     assert_eq!(reward.xp, Some(5));
+}
+
+#[test]
+fn a_challenge_and_a_ghost_read_back_and_old_starts_have_neither() {
+    let old = r#"{"v":1,"type":"session_started","sid":"a","seq":1,"ts":"2026-11-04T10:00:00+02:00","mode":"words","layout":"en-qwerty","source":{"kind":"words","seed":1,"pool":1000,"count":25},"settings":{},"app":"0.1.0"}"#;
+    let EventBody::SessionStarted(start) = serde_json::from_str::<Event>(old).unwrap().body else {
+        panic!("a start");
+    };
+    assert_eq!((start.challenge, start.ghost), (None, None));
+
+    let line = r#"{"v":1,"type":"session_started","sid":"b","seq":1,"ts":"2026-11-04T10:00:00+02:00","mode":"words","layout":"en-qwerty","source":{"kind":"words","seed":1,"pool":1000,"count":2000},"settings":{},"app":"0.2.0","challenge":{"id":"ladder","kind":"speed_ladder","pool":1000,"start":30,"step":5,"every":30,"window":10,"later":true},"ghost":"a"}"#;
+    let event: Event = serde_json::from_str(line).unwrap();
+    let EventBody::SessionStarted(start) = &event.body else {
+        panic!("a start");
+    };
+    assert_eq!(
+        start.challenge.as_deref(),
+        Some(&ChallengeRun {
+            id: "ladder".to_owned(),
+            rule: ChallengeRule::SpeedLadder {
+                pool: 1000,
+                start: 30,
+                step: 5,
+                every: 30,
+                window: 10
+            },
+        })
+    );
+    assert_eq!(start.ghost.as_deref(), Some("a"));
+    let written = serde_json::to_string(&event).unwrap();
+    assert!(written.contains(r#""challenge":{"id":"ladder","kind":"speed_ladder","#));
+
+    let later = r#"{"v":1,"type":"session_started","sid":"c","seq":1,"ts":"2026-11-04T10:00:00+02:00","mode":"words","layout":"en-qwerty","source":{"kind":"zen"},"settings":{},"app":"0.3.0","challenge":{"id":"x","kind":"one_hand","hand":"left"}}"#;
+    let EventBody::SessionStarted(start) = serde_json::from_str::<Event>(later).unwrap().body
+    else {
+        panic!("a start");
+    };
+    assert_eq!(
+        start.challenge.map(|run| run.rule),
+        Some(ChallengeRule::Unknown)
+    );
 }

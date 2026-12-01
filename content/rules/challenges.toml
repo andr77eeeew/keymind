@@ -1,0 +1,36 @@
+# Challenges (ADR-0014): sessions under a special rule. The code knows four kinds, and this file
+# gives each one its name, its text and its numbers. A session copies its whole rule into the
+# journal, so a change here never changes an old result.
+#
+#   no_errors      a passage, and the first error fails it
+#   sudden_death   pool: words without end from the most frequent `pool`, the first error ends it
+#   blind          a passage, what is typed stays hidden and errors are not marked until the end
+#   speed_ladder   pool, start, step, every, window: words without end; the target is `start` WPM
+#                  and climbs by `step` every `every` seconds; the run ends when the speed over
+#                  the last `window` seconds falls below it
+#
+# Hand-written for Keymind, MIT like the code.
+
+[[challenge]]
+id = "no-errors"
+title = "No errors"
+text = "Finish a passage without one mistake."
+rule = { kind = "no_errors" }
+
+[[challenge]]
+id = "sudden-death"
+title = "Sudden death"
+text = "The first error ends the run."
+rule = { kind = "sudden_death", pool = 1000 }
+
+[[challenge]]
+id = "blind"
+title = "Blind mode"
+text = "What you type stays hidden until the end."
+rule = { kind = "blind" }
+
+[[challenge]]
+id = "speed-ladder"
+title = "Speed ladder"
+text = "The target speed climbs every 30 seconds."
+rule = { kind = "speed_ladder", pool = 1000, start = 30, step = 5, every = 30, window = 10 }
