@@ -1,0 +1,282 @@
+# Achievements (ADR-0013). Goals over the whole history, in four tiers: 1 bronze, 2 silver, 3 gold,
+# 4 platinum. A hidden one shows only its tier until it is earned. Achievements give no XP, and once
+# granted one stays, even if its condition stops holding later.
+#
+# Conditions are typed kinds with parameters, checked when the file loads:
+#   sessions          count, mode (optional: adaptive, words, texts, zen, test)
+#   practice_hours    hours
+#   days              count, minutes (days with at least that much practice)
+#   streak            days (the longest streak; not counted while streaks are off)
+#   level             level
+#   quests            count
+#   letters           count (letters open in Adaptive, up to 26)
+#   session_accuracy  accuracy (percent), minutes (one completed session)
+#   session_wpm       wpm (one completed session of at least 100 correct characters)
+#   session_rhythm    rhythm (percent), minutes (one completed session)
+#   session_minutes   minutes (one session)
+#   flawless          chars (one completed session without one error)
+#   focus_gain        ms (up to 20, one adaptive session)
+#   keys_under        ms, count (up to 26), accuracy (optional, percent)
+#   pairs_under       ms, count
+#
+# Hand-written for Keymind, MIT like the code.
+
+# ---- Bronze
+
+[[achievement]]
+id = "first-steps"
+title = "First steps"
+text = "Finish your first session."
+tier = 1
+when = { kind = "sessions", count = 1 }
+
+[[achievement]]
+id = "ten-sessions"
+title = "Warm hands"
+text = "Finish 10 sessions."
+tier = 1
+when = { kind = "sessions", count = 10 }
+
+[[achievement]]
+id = "first-hour"
+title = "First hour"
+text = "Practice for an hour in all."
+tier = 1
+when = { kind = "practice_hours", hours = 1 }
+
+[[achievement]]
+id = "three-days"
+title = "Three days running"
+text = "Keep a 3-day streak."
+tier = 1
+when = { kind = "streak", days = 3 }
+
+[[achievement]]
+id = "level-5"
+title = "Level 5"
+text = "Reach level 5."
+tier = 1
+when = { kind = "level", level = 5 }
+
+[[achievement]]
+id = "ten-letters"
+title = "Ten letters"
+text = "Open 10 letters in Adaptive."
+tier = 1
+when = { kind = "letters", count = 10 }
+
+[[achievement]]
+id = "careful-start"
+title = "Careful start"
+text = "Type 2 minutes in one session at 96% or better."
+tier = 1
+when = { kind = "session_accuracy", accuracy = 96, minutes = 2 }
+
+[[achievement]]
+id = "forty-wpm"
+title = "Forty"
+text = "Finish a session at 40 WPM."
+tier = 1
+when = { kind = "session_wpm", wpm = 40 }
+
+[[achievement]]
+id = "first-quest"
+title = "Quest taker"
+text = "Finish your first quest."
+tier = 1
+when = { kind = "quests", count = 1 }
+
+# ---- Silver
+
+[[achievement]]
+id = "fifty-sessions"
+title = "Fifty sessions"
+text = "Finish 50 sessions."
+tier = 2
+when = { kind = "sessions", count = 50 }
+
+[[achievement]]
+id = "ten-hours"
+title = "Ten hours"
+text = "Practice for 10 hours in all."
+tier = 2
+when = { kind = "practice_hours", hours = 10 }
+
+[[achievement]]
+id = "two-weeks"
+title = "Two weeks running"
+text = "Keep a 14-day streak."
+tier = 2
+when = { kind = "streak", days = 14 }
+
+[[achievement]]
+id = "level-10"
+title = "Level 10"
+text = "Reach level 10."
+tier = 2
+when = { kind = "level", level = 10 }
+
+[[achievement]]
+id = "every-letter"
+title = "Every letter"
+text = "Open all 26 letters in Adaptive."
+tier = 2
+when = { kind = "letters", count = 26 }
+
+[[achievement]]
+id = "ten-clean-minutes"
+title = "Ten clean minutes"
+text = "Type 10 minutes in one session at 97% or better."
+tier = 2
+when = { kind = "session_accuracy", accuracy = 97, minutes = 10 }
+
+[[achievement]]
+id = "sixty-wpm"
+title = "Sixty"
+text = "Finish a session at 60 WPM."
+tier = 2
+when = { kind = "session_wpm", wpm = 60 }
+
+[[achievement]]
+id = "quick-letters"
+title = "Quick letters"
+text = "Bring 10 letters under 200 ms."
+tier = 2
+when = { kind = "keys_under", ms = 200, count = 10 }
+
+[[achievement]]
+id = "level-ground"
+title = "Level ground"
+text = "Bring 10 transitions under 150 ms."
+tier = 2
+when = { kind = "pairs_under", ms = 150, count = 10 }
+
+[[achievement]]
+id = "clean-run"
+title = "Clean run"
+text = "Finish a session of 200 characters without one error."
+tier = 2
+when = { kind = "flawless", chars = 200 }
+
+[[achievement]]
+id = "twenty-quests"
+title = "Twenty quests"
+text = "Finish 20 quests."
+tier = 2
+when = { kind = "quests", count = 20 }
+
+# ---- Gold
+
+[[achievement]]
+id = "long-practice"
+title = "Long practice"
+text = "Practice for 100 hours in all."
+tier = 3
+when = { kind = "practice_hours", hours = 100 }
+
+[[achievement]]
+id = "a-month"
+title = "A month running"
+text = "Keep a 30-day streak."
+tier = 3
+when = { kind = "streak", days = 30 }
+
+[[achievement]]
+id = "level-20"
+title = "Level 20"
+text = "Reach level 20."
+tier = 3
+when = { kind = "level", level = 20 }
+
+[[achievement]]
+id = "even-hand"
+title = "Even hand"
+text = "Hold 80% rhythm for a 10-minute session."
+tier = 3
+when = { kind = "session_rhythm", rhythm = 80, minutes = 10 }
+
+[[achievement]]
+id = "eighty-wpm"
+title = "Eighty"
+text = "Finish a session at 80 WPM."
+tier = 3
+when = { kind = "session_wpm", wpm = 80 }
+
+[[achievement]]
+id = "full-gain"
+title = "Full gain"
+text = "Bring a focus key 20 ms down in one session."
+tier = 3
+when = { kind = "focus_gain", ms = 20 }
+
+# ---- Platinum
+
+[[achievement]]
+id = "flat-map"
+title = "Flat map"
+text = "Every letter under 150 ms at 98% accuracy."
+tier = 4
+when = { kind = "keys_under", ms = 150, count = 26, accuracy = 98 }
+
+[[achievement]]
+id = "hundred-wpm"
+title = "Hundred"
+text = "Finish a session at 100 WPM."
+tier = 4
+when = { kind = "session_wpm", wpm = 100 }
+
+[[achievement]]
+id = "hundred-days"
+title = "Hundred days running"
+text = "Keep a 100-day streak."
+tier = 4
+when = { kind = "streak", days = 100 }
+
+[[achievement]]
+id = "clean-thousand"
+title = "Clean thousand"
+text = "Finish a session of 1,000 characters without one error."
+tier = 4
+when = { kind = "flawless", chars = 1000 }
+
+# ---- Hidden
+
+[[achievement]]
+id = "quiet-mind"
+title = "Quiet mind"
+text = "Finish 10 Zen sessions."
+tier = 1
+hidden = true
+when = { kind = "sessions", count = 10, mode = "zen" }
+
+[[achievement]]
+id = "second-look"
+title = "Second look"
+text = "Take the starting test three times."
+tier = 1
+hidden = true
+when = { kind = "sessions", count = 3, mode = "test" }
+
+[[achievement]]
+id = "marathon"
+title = "Marathon"
+text = "Practice for 30 minutes in one session."
+tier = 2
+hidden = true
+when = { kind = "session_minutes", minutes = 30 }
+
+[[achievement]]
+id = "hundred-days-in-all"
+title = "Hundred days"
+text = "Practice for 5 minutes on 100 different days."
+tier = 3
+hidden = true
+when = { kind = "days", count = 100, minutes = 5 }
+
+[[achievement]]
+id = "untouchable"
+title = "Untouchable"
+text = "Finish a session of 2,000 characters without one error."
+tier = 4
+hidden = true
+when = { kind = "flawless", chars = 2000 }
