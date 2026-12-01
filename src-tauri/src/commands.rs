@@ -22,6 +22,7 @@ use crate::journal::{Event, EventBody, JournalService, ServiceError};
 use crate::projector::progress::{self, Policies, Progress};
 use crate::projector::queries::{self, KeyRow, LastSetup, SessionRow, SessionXp, StatsOverview};
 use crate::projector::{ProjectorError, ProjectorService, ProjectorStatus};
+use crate::rules::achievements::{AchievementBoard, reward_id};
 use crate::rules::calendar;
 use crate::rules::levels::Level;
 use crate::rules::store::RuleStore;
@@ -200,14 +201,98 @@ pub async fn progress_overview(state: State<'_, AppState>) -> Result<Progress, C
     .await
 }
 
+/// The Achievements tab. `board` is `None` when the rule file has an error, which `error` names.
+#[derive(Debug, Serialize)]
+pub struct Achievements {
+    pub board: Option<AchievementBoard>,
+    pub error: Option<String>,
+}
+
+#[tauri::command]
+pub async fn achievements(state: State<'_, AppState>) -> Result<Achievements, CommandError> {
+    let settings = *state
+        .settings
+        .lock()
+        .map_err(|_| CommandError::SettingsLocked)?;
+    let projector = state.projector.clone();
+    let rules = state.rules.clone();
+    blocking(move || {
+        let file = match rules.achievements() {
+            Ok(file) => file,
+            Err(error) => {
+                return Ok(Achievements {
+                    board: None,
+                    error: Some(error.0),
+                });
+            }
+        };
+        let today = calendar::today();
+        let board = projector.read(|connection| {
+            progress::achievement_board(
+                connection,
+                &file,
+                today,
+                settings.streaks,
+                settings.streak_freeze,
+            )
+        })?;
+        Ok(Achievements {
+            board: Some(board),
+            error: None,
+        })
+    })
+    .await
+}
+
+/// An achievement a session earned, for its summary.
+#[derive(Debug, Serialize)]
+pub struct Earned {
+    pub id: String,
+    pub title: String,
+    pub tier: u8,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SummaryXp {
+    #[serde(flatten)]
+    pub xp: SessionXp,
+    /// The achievements of `xp.achievements` that the rule file still names.
+    pub earned: Vec<Earned>,
+}
+
 /// The XP of one session, for its summary. `None` until the projector reaches it.
 #[tauri::command]
 pub async fn session_xp(
     state: State<'_, AppState>,
     sid: String,
-) -> Result<Option<SessionXp>, CommandError> {
+) -> Result<Option<SummaryXp>, CommandError> {
     let projector = state.projector.clone();
-    blocking(move || Ok(projector.read(|connection| queries::session_xp(connection, &sid))?)).await
+    let rules = state.rules.clone();
+    blocking(move || {
+        let Some(xp) = projector.read(|connection| queries::session_xp(connection, &sid))? else {
+            return Ok(None);
+        };
+        let earned = match rules.achievements() {
+            Ok(file) => xp
+                .achievements
+                .iter()
+                .filter_map(|id| {
+                    let rule = file
+                        .achievement
+                        .iter()
+                        .find(|rule| reward_id(rule) == *id)?;
+                    Some(Earned {
+                        id: id.clone(),
+                        title: rule.title.clone(),
+                        tier: rule.tier,
+                    })
+                })
+                .collect(),
+            Err(_) => Vec::new(),
+        };
+        Ok(Some(SummaryXp { xp, earned }))
+    })
+    .await
 }
 
 /// The keys of a starting test on their own, for the map on its result.

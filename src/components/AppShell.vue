@@ -75,7 +75,7 @@ function isCurrent(screen: Screen): boolean {
               ? 'The level could not be read'
               : undefined
           "
-          @click.prevent="app.go('progress')"
+          @click.prevent="app.goProgress('achievements')"
           ><span>Level</span> <b>{{ levelText }}</b></a
         >
         <a
@@ -87,7 +87,7 @@ function isCurrent(screen: Screen): boolean {
               ? 'The streak could not be read'
               : undefined
           "
-          @click.prevent="app.go('progress')"
+          @click.prevent="app.goProgress('quests')"
           ><span>Streak</span> <b>{{ streakText }}</b></a
         >
       </div>

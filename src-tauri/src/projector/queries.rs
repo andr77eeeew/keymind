@@ -441,12 +441,19 @@ pub struct SessionXp {
     /// session, every one before it and the quests granted before it started, so later sessions do
     /// not change an old summary.
     pub new_level: Option<u32>,
+    /// Ids of the achievements this session earned, oldest first.
+    pub achievements: Vec<String>,
 }
+
+/// Rewards written this long after the last key still belong to the session: the projector and the
+/// rules engine run a little behind typing, more so while they catch up.
+const REWARD_GRACE_MS: f64 = 600_000.0;
 
 pub fn session_xp(connection: &Connection, sid: &str) -> Result<Option<SessionXp>, ProjectorError> {
     let found = connection
         .prepare_cached(
-            "SELECT mode, practice_ms, accuracy, xp_base, xp_bonus, xp, started_ms, reason
+            "SELECT mode, practice_ms, accuracy, xp_base, xp_bonus, xp, started_ms, reason,
+                 duration_ms
              FROM sessions WHERE sid = ?1",
         )?
         .query_row([sid], |row| {
@@ -460,12 +467,14 @@ pub fn session_xp(connection: &Connection, sid: &str) -> Result<Option<SessionXp
                     bonus: row.get(4)?,
                     xp: row.get(5)?,
                     new_level: None,
+                    achievements: Vec::new(),
                 },
                 row.get::<_, i64>(6)?,
+                row.get::<_, f64>(8)?,
             ))
         })
         .optional()?;
-    let Some((mut found, started_ms)) = found else {
+    let Some((mut found, started_ms, duration_ms)) = found else {
         return Ok(None);
     };
     // The quests granted before this session started count as well.
@@ -479,6 +488,20 @@ pub fn session_xp(connection: &Connection, sid: &str) -> Result<Option<SessionXp
     let after = level_of(until.max(0).cast_unsigned(), 0).level;
     let before = level_of((until - found.xp).max(0).cast_unsigned(), 0).level;
     found.new_level = (after > before).then_some(after);
+    // The achievements written while it ran or just after, and before the next session started.
+    let until = started_ms.saturating_add((duration_ms + REWARD_GRACE_MS) as i64);
+    found.achievements = connection
+        .prepare_cached(
+            "SELECT id FROM rewards
+             WHERE kind = 'achievement' AND ts_ms >= ?1 AND ts_ms <= ?2
+               AND ts_ms < COALESCE(
+                   (SELECT MIN(started_ms) FROM sessions
+                    WHERE started_ms > ?1 OR (started_ms = ?1 AND sid > ?3)),
+                   ?2 + 1)
+             ORDER BY ts_ms, id",
+        )?
+        .query_map(params![started_ms, until, sid], |row| row.get(0))?
+        .collect::<Result<_, _>>()?;
     Ok(Some(found))
 }
 

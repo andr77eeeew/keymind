@@ -21,7 +21,7 @@ const PERSONAL_MIN_GAIN_MS: f64 = 15.0;
 const PERSONAL_SHARE: f64 = 0.1;
 /// Below this a mean time in one session says little, as on the summary.
 pub const ENOUGH_SAMPLES: i64 = 5;
-const MODES: [&str; 5] = ["adaptive", "words", "texts", "zen", "test"];
+pub(super) const MODES: [&str; 5] = ["adaptive", "words", "texts", "zen", "test"];
 
 /// The rule file as written.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -105,12 +105,7 @@ impl QuestFile {
         }
         let mut ids = HashSet::new();
         for rule in self.daily.iter().chain(&self.weekly) {
-            let good_id = !rule.id.is_empty()
-                && rule
-                    .id
-                    .chars()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
-            if !good_id {
+            if !good_id(&rule.id) {
                 return Err(RuleError(format!("bad quest id {:?}", rule.id)));
             }
             if !ids.insert(rule.id.as_str()) {
@@ -127,7 +122,15 @@ impl QuestFile {
     }
 }
 
-fn within<T: PartialOrd + std::fmt::Display>(
+/// Ids become part of reward ids, so they stay short and plain: lowercase letters, digits, hyphens.
+pub(super) fn good_id(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+pub(super) fn within<T: PartialOrd + std::fmt::Display>(
     name: &str,
     value: T,
     low: T,
@@ -269,7 +272,14 @@ pub struct SessionFacts {
     pub practice_ms: f64,
     pub accuracy: Option<f64>,
     pub chars: i64,
+    /// Characters typed right.
+    pub correct: i64,
+    /// Judged characters typed wrong at first, corrected or not.
+    pub errors: i64,
     pub backspaces: i64,
+    pub wpm: f64,
+    /// Rhythm evenness in percent, when the session had enough intervals.
+    pub rhythm: Option<f64>,
     /// The XP bonus, which is the focus gain in milliseconds up to its maximum.
     pub bonus: u32,
 }
@@ -493,7 +503,11 @@ when = { kind = "focus_gain", ms = 10 }
             practice_ms: minutes * MS_PER_MINUTE,
             accuracy: Some(accuracy),
             chars: 300,
+            correct: 290,
+            errors: 10,
             backspaces: 4,
+            wpm: 50.0,
+            rhythm: Some(70.0),
             bonus: 0,
         }
     }

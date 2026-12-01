@@ -22,6 +22,9 @@ export type Screen =
   | "progress"
   | "settings";
 
+/** The tabs of the Progress screen. Challenges join later in stage 4, Events in stage 5. */
+export type ProgressTab = "achievements" | "quests";
+
 export const useAppStore = defineStore("app", () => {
   const info = ref<AppInfo | null>(null);
   const error = ref<string | null>(null);
@@ -34,6 +37,7 @@ export const useAppStore = defineStore("app", () => {
    */
   const onboarding = ref(false);
   const testStep = ref(false);
+  const progressTab = ref<ProgressTab>("achievements");
 
   async function loadInfo(): Promise<void> {
     try {
@@ -49,6 +53,12 @@ export const useAppStore = defineStore("app", () => {
     screen.value = next;
   }
 
+  /** The Progress screen at one of its tabs. */
+  function goProgress(tab: ProgressTab): void {
+    progressTab.value = tab;
+    screen.value = "progress";
+  }
+
   return {
     info,
     error,
@@ -56,7 +66,9 @@ export const useAppStore = defineStore("app", () => {
     pastFrom,
     onboarding,
     testStep,
+    progressTab,
     loadInfo,
     go,
+    goProgress,
   };
 });

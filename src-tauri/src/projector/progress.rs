@@ -1,16 +1,21 @@
 //! What the progress screens and the rules engine read from the derived tables: the streak, the
-//! goals and the quests of today and this week (ADR-0013). Everything here is counted on demand
-//! from `sessions`, `session_targets` and `rewards`, so it is never stale after a rebuild.
+//! goals, the quests of today and this week, and the achievements (ADR-0013). Everything here is
+//! counted on demand from `sessions`, `session_targets`, `model_state` and `rewards`, so it is never
+//! stale after a rebuild.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rusqlite::{Connection, params};
 use serde::Serialize;
 use time::Date;
 
 use super::ProjectorError;
+use super::model::knowledge;
 use super::queries::level;
+use crate::brain::LAYOUT;
+use crate::brain::model::{PRIOR_SAMPLES, Prior, Trace, estimate, pooled};
 use crate::journal::event::RewardGranted;
+use crate::rules::achievements::{self, AchievementBoard, AchievementFile, Lifetime, Measured};
 use crate::rules::calendar::{Period, day_id, parse_day};
 use crate::rules::goals::{Goals, SUGGEST_DAYS, suggest_minutes};
 use crate::rules::levels::Level;
@@ -56,28 +61,35 @@ pub fn daily_practice(connection: &Connection) -> Result<BTreeMap<Date, f64>, Pr
     Ok(days)
 }
 
-/// The sessions that started from `first` to `last`, local dates.
+/// The sessions that started from `first` to `last`, local dates. Both open reads every session.
 pub fn session_facts(
     connection: &Connection,
-    first: Date,
-    last: Date,
+    first: Option<Date>,
+    last: Option<Date>,
 ) -> Result<Vec<SessionFacts>, ProjectorError> {
     let mut statement = connection.prepare_cached(
-        "SELECT date, mode, reason, practice_ms, accuracy, chars, backspaces, xp_bonus
-         FROM sessions WHERE date BETWEEN ?1 AND ?2 ORDER BY started_ms, sid",
+        "SELECT date, mode, reason, practice_ms, accuracy, chars, correct, judged - judged_correct,
+             backspaces, wpm, rhythm, xp_bonus
+         FROM sessions
+         WHERE (?1 IS NULL OR date >= ?1) AND (?2 IS NULL OR date <= ?2)
+         ORDER BY started_ms, sid",
     )?;
-    let rows = statement.query_map(params![day_id(first), day_id(last)], |row| {
+    let rows = statement.query_map(params![first.map(day_id), last.map(day_id)], |row| {
         Ok((
             row.get::<_, String>(0)?,
             SessionFacts {
-                date: first,
+                date: Date::MIN,
                 mode: row.get(1)?,
                 completed: row.get::<_, Option<String>>(2)?.as_deref() == Some("completed"),
                 practice_ms: row.get(3)?,
                 accuracy: row.get(4)?,
                 chars: row.get(5)?,
-                backspaces: row.get(6)?,
-                bonus: u32::try_from(row.get::<_, i64>(7)?).unwrap_or(0),
+                correct: row.get(6)?,
+                errors: row.get(7)?,
+                backspaces: row.get(8)?,
+                wpm: row.get(9)?,
+                rhythm: row.get(10)?,
+                bonus: u32::try_from(row.get::<_, i64>(11)?).unwrap_or(0),
             },
         ))
     })?;
@@ -188,7 +200,7 @@ pub fn quest_board(
 ) -> Result<QuestBoard, ProjectorError> {
     let first = day.first.min(week.first);
     let last = day.last.max(week.last);
-    let sessions = session_facts(connection, first, last)?;
+    let sessions = session_facts(connection, Some(first), Some(last))?;
     let personal = personal_facts(connection, week)?;
     Ok(board(file, day, week, &sessions, personal.as_ref()))
 }
@@ -215,6 +227,101 @@ pub fn progress(
         quests,
         quests_error,
     })
+}
+
+/// Ids of every reward in the journal, with the time it was written.
+pub fn granted_times(connection: &Connection) -> Result<HashMap<String, String>, ProjectorError> {
+    let mut statement = connection.prepare_cached("SELECT id, ts FROM rewards")?;
+    let times = statement
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<Result<HashMap<_, _>, _>>()?;
+    Ok(times)
+}
+
+/// The brain's estimates on `today` that rest on enough recent samples to mean something.
+fn measured<'a>(
+    traces: impl IntoIterator<Item = &'a Trace>,
+    prior: Prior,
+    today: i32,
+) -> Vec<Measured> {
+    traces
+        .into_iter()
+        .map(|trace| estimate(Some(trace), prior, today))
+        .filter(|found| found.samples >= PRIOR_SAMPLES)
+        .map(|found| Measured {
+            ms: found.ms,
+            error: found.error,
+        })
+        .collect()
+}
+
+/// The whole history, for the achievements. `streaks` off leaves the streak out.
+pub fn lifetime(
+    connection: &Connection,
+    today: Date,
+    streaks: bool,
+    freeze: bool,
+) -> Result<Lifetime, ProjectorError> {
+    let days = daily_practice(connection)?;
+    let known = knowledge(connection, LAYOUT)?;
+    let day = today.to_julian_day();
+    // The brain's prior for an unknown letter or pair: what is known of every letter.
+    let prior = pooled(known.keys.values(), day);
+    let quests: i64 = connection
+        .prepare_cached("SELECT COUNT(*) FROM rewards WHERE kind = 'quest'")?
+        .query_row([], |row| row.get(0))?;
+    let letters = known
+        .opened
+        .iter()
+        .filter(|c| c.is_ascii_lowercase())
+        .count();
+    Ok(Lifetime {
+        sessions: session_facts(connection, None, None)?,
+        longest_streak: streaks.then(|| streak(&days, today, freeze).longest),
+        days: days.into_values().filter(|ms| *ms > 0.0).collect(),
+        level: level(connection)?.level,
+        quests: u32::try_from(quests).unwrap_or(0),
+        letters: u32::try_from(letters).unwrap_or(0),
+        keys: measured(known.keys.values(), prior, day),
+        pairs: measured(known.pairs.values(), prior, day),
+    })
+}
+
+/// Every achievement with its progress, for the Achievements tab.
+pub fn achievement_board(
+    connection: &Connection,
+    file: &AchievementFile,
+    today: Date,
+    streaks: bool,
+    freeze: bool,
+) -> Result<AchievementBoard, ProjectorError> {
+    let life = lifetime(connection, today, streaks, freeze)?;
+    Ok(achievements::board(
+        file,
+        &life,
+        &granted_times(connection)?,
+    ))
+}
+
+/// Achievements whose condition holds and that were never granted.
+pub fn due_achievements(
+    connection: &Connection,
+    file: &AchievementFile,
+    today: Date,
+    streaks: bool,
+    freeze: bool,
+    ts: &str,
+) -> Result<Vec<(RewardGranted, String)>, ProjectorError> {
+    let granted = granted_ids(connection)?;
+    let all_granted = file
+        .achievement
+        .iter()
+        .all(|rule| granted.contains(&achievements::reward_id(rule)));
+    if all_granted {
+        return Ok(Vec::new());
+    }
+    let life = lifetime(connection, today, streaks, freeze)?;
+    Ok(achievements::due(file, &life, &granted, ts))
 }
 
 /// Finished quests not granted yet. Yesterday and last week count too, so a session that ends just

@@ -1,16 +1,20 @@
 //! Rule files shipped next to the app in `content/rules/`. Each is read and checked once. A file
-//! with an error turns off only its own part: the quests show their error state while XP, levels
-//! and the streak keep working.
+//! with an error turns off only its own part: the quests or the achievements show their error state
+//! while XP, levels, the streak and the other file keep working.
 
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
-use super::quests::{QuestFile, RuleError, parse};
+use super::achievements::{self, AchievementFile};
+use super::quests::{self, QuestFile, RuleError};
+
+type Loaded<T> = OnceLock<Result<Arc<T>, RuleError>>;
 
 pub struct RuleStore {
     dir: PathBuf,
-    quests: OnceLock<Result<Arc<QuestFile>, RuleError>>,
+    quests: Loaded<QuestFile>,
+    achievements: Loaded<AchievementFile>,
 }
 
 impl RuleStore {
@@ -19,21 +23,34 @@ impl RuleStore {
         Self {
             dir: content_dir.into().join("rules"),
             quests: OnceLock::new(),
+            achievements: OnceLock::new(),
         }
     }
 
     pub fn quests(&self) -> Result<Arc<QuestFile>, RuleError> {
-        self.quests
-            .get_or_init(|| {
-                let path = self.dir.join("quests.toml");
-                let text = fs::read_to_string(&path).map_err(|error| {
-                    RuleError(format!("could not read {}: {error}", path.display()))
-                })?;
-                parse(&text)
-                    .map(Arc::new)
-                    .map_err(|error| RuleError(format!("{}: {error}", path.display())))
-            })
-            .clone()
+        self.load(&self.quests, "quests.toml", quests::parse)
+    }
+
+    pub fn achievements(&self) -> Result<Arc<AchievementFile>, RuleError> {
+        self.load(&self.achievements, "achievements.toml", achievements::parse)
+    }
+
+    fn load<T>(
+        &self,
+        cell: &Loaded<T>,
+        name: &str,
+        parse: fn(&str) -> Result<T, RuleError>,
+    ) -> Result<Arc<T>, RuleError> {
+        cell.get_or_init(|| {
+            let path = self.dir.join(name);
+            let text = fs::read_to_string(&path).map_err(|error| {
+                RuleError(format!("could not read {}: {error}", path.display()))
+            })?;
+            parse(&text)
+                .map(Arc::new)
+                .map_err(|error| RuleError(format!("{}: {error}", path.display())))
+        })
+        .clone()
     }
 }
 
@@ -45,6 +62,7 @@ mod tests {
     fn the_shipped_rules_load() {
         let store = RuleStore::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../content"));
         assert!(store.quests().is_ok());
+        assert!(store.achievements().is_ok());
     }
 
     #[test]
@@ -52,5 +70,7 @@ mod tests {
         let store = RuleStore::new("no-such-folder");
         let error = store.quests().unwrap_err();
         assert!(error.0.contains("quests.toml"));
+        let error = store.achievements().unwrap_err();
+        assert!(error.0.contains("achievements.toml"));
     }
 }

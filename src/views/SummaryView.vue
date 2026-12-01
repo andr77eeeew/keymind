@@ -3,9 +3,10 @@ import { computed, onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 import AppShell from "../components/AppShell.vue";
 import ProgressMeter from "../components/ProgressMeter.vue";
 import SummaryFigures from "../components/SummaryFigures.vue";
+import TierMark from "../components/TierMark.vue";
 import TargetsTable from "../components/TargetsTable.vue";
 import { targetHeading } from "../brain/view";
-import { goalMeters, questMeter, xpRows } from "../progress/words";
+import { TIER_NAMES, goalMeters, questMeter, xpRows } from "../progress/words";
 import { useAppStore } from "../stores/app";
 import { useBrainStore } from "../stores/brain";
 import { useProgressStore } from "../stores/progress";
@@ -109,6 +110,13 @@ onBeforeUnmount(() => {
   <AppShell>
     <div v-if="xp?.new_level" class="levelup gam" role="status">
       <b>Level {{ xp.new_level }}</b>
+      <button
+        type="button"
+        class="btn btn--sm"
+        @click="app.goProgress('achievements')"
+      >
+        See what opened
+      </button>
     </div>
     <div class="page-head page-head--stack">
       <h1 v-if="gramHeading && content && !session.summaryFailed">
@@ -188,6 +196,28 @@ onBeforeUnmount(() => {
             :meter="meter"
           />
         </div>
+      </section>
+      <section v-if="xp && xp.earned.length > 0" class="sec gam">
+        <header class="sec__h">
+          <h2>Achievements</h2>
+          <a
+            class="link"
+            href="#"
+            @click.prevent="app.goProgress('achievements')"
+            >All achievements</a
+          >
+        </header>
+        <ul class="ach-grid">
+          <li v-for="item in xp.earned" :key="item.id" class="ach is-earned">
+            <TierMark :tier="item.tier" />
+            <div>
+              <p class="ach__t">{{ item.title }}</p>
+              <div class="ach__m">
+                <span class="tag tag--accent">{{ TIER_NAMES[item.tier] }}</span>
+              </div>
+            </div>
+          </li>
+        </ul>
       </section>
       <section v-if="adaptive" class="sec">
         <header class="sec__h"><h2>Targets</h2></header>

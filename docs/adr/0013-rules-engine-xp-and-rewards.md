@@ -196,3 +196,55 @@ goals, and a new Progress screen the Quests tab. Its other tabs come with their 
 - A new condition kind is Rust code and a test. A new quest of a known kind is a line in the file.
 - The quests of a period depend on the pool. Editing the pool changes which quests a past period
   shows, but never what was granted.
+
+## Part 3: achievements
+
+**Achievements** are data in `content/rules/achievements.toml`. Each has an id, a title, a text, a
+tier from 1 (bronze) to 4 (platinum), an optional `hidden` flag and a typed condition, checked when
+the file loads. Conditions count over the whole history, not a day or a week:
+
+| Kind               | Parameters                            | Progress                                                           |
+| ------------------ | ------------------------------------- | ------------------------------------------------------------------ |
+| `sessions`         | `count`, `mode`?                      | Sessions that earned XP                                            |
+| `practice_hours`   | `hours`                               | Hours of practice in all                                           |
+| `days`             | `count`, `minutes`                    | Days with that much practice                                       |
+| `streak`           | `days`                                | The longest streak, with the freeze policy; none while streaks off |
+| `level`            | `level`                               | The level                                                          |
+| `quests`           | `count`                               | Quests granted                                                     |
+| `letters`          | `count` (up to 26)                    | Letters opened in Adaptive                                         |
+| `session_accuracy` | `accuracy`, `minutes`                 | The best accuracy of a completed session that long                 |
+| `session_wpm`      | `wpm`                                 | The best speed of a completed session of 100 correct characters    |
+| `session_rhythm`   | `rhythm`, `minutes`                   | The best rhythm evenness of a completed session that long          |
+| `session_minutes`  | `minutes`                             | The longest session                                                |
+| `flawless`         | `chars`                               | The longest completed session without one error                    |
+| `focus_gain`       | `ms` (up to 20)                       | The best focus gain of an adaptive session                         |
+| `keys_under`       | `ms`, `count` (up to 26), `accuracy`? | Letters the brain estimates under `ms`                             |
+| `pairs_under`      | `ms`, `count`                         | Transitions the brain estimates under `ms`                         |
+
+- One-session conditions take completed sessions only, and leave Zen out where there is nothing to
+  judge, so an error late in a session cannot follow an achievement already granted for it.
+- `keys_under` and `pairs_under` use the brain's estimate on today, with the pooled letters as the
+  prior and at least 5 samples after forgetting, the same bar that opens letters. A key that drifts
+  back over the bar after a break does not take a granted achievement away.
+- An achievement is granted once as `reward_granted` with id `achievement-<id>` and no XP. It stays
+  granted when its condition stops holding or the file changes. A hidden one shows only its tier
+  until it is earned: the core sends no title, text or progress for it.
+- A `streak` condition is not counted while the Streaks policy is off: it is neither granted nor
+  shown in progress, and one already earned stays.
+- The hook reads the whole history in one pass over `sessions`, `model_state` and `rewards`, and
+  skips it when every achievement is granted. This runs on the projector thread after a pass, never
+  on the input path.
+- The first run with this file grants every achievement the history already meets, with that day's
+  date, as when gamification is turned back on.
+
+**Screens.** The Progress screen gains the Achievements tab first: the tier key, a filter (All,
+Earned, In progress), and sections Earned, In progress and Hidden, with loading, empty and error
+states. The reward band names an achievement by its title. The summary lists the achievements its
+session earned: those written from its start to 10 minutes after its last key, and before the next
+session started, so later passes do not change it. The level-up band links to the tab.
+
+**Consequences of part 3.**
+
+- No schema change: everything is counted from tables that already exist.
+- A new achievement of a known kind is a few lines in the file; a new kind is Rust code and a test.
+- Achievements on symbols and code wait for stage 5, and challenge results for part 4.

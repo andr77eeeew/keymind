@@ -43,8 +43,8 @@ This file is written by `tools/content/build.py`, except where a section says ot
 - **Source:** written for Keymind. Not generated, so this section is kept by hand in
   `tools/content/build.py`.
 - **License:** MIT, like the code.
-- **Use:** quest rules (ADR-0013). The app checks each file when it loads it, and a test checks the
-  files in the repository.
+- **Use:** quest and achievement rules (ADR-0013). The app checks each file when it loads it, and
+  a test checks the files in the repository.
 
 ## Word filter (not distributed)
 

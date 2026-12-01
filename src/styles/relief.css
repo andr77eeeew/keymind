@@ -2123,6 +2123,83 @@ html[data-gam="off"] .cleanwide {
 .quest .meter {
   grid-column: 1 / -1;
 }
+/* Achievements: a tier is counted in rings (design/screens/achievements.html). */
+.tier {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.tier path {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.6;
+}
+.tier--hidden path {
+  stroke-dasharray: 3 3;
+  stroke: var(--color-muted);
+}
+.tier--hidden text {
+  font-family: var(--font-code);
+  font-size: 18px;
+  fill: var(--color-muted);
+}
+.ach-bar {
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0 var(--space-lg);
+}
+.ach {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2xs) var(--space-sm);
+  align-items: start;
+  padding-block: var(--space-sm);
+  border-bottom: 1px solid var(--color-rule);
+  font-size: var(--text-sm);
+}
+.ach__t {
+  font-weight: var(--weight-medium);
+}
+.ach__d {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+.ach__m {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+  margin-top: var(--space-2xs);
+  flex-wrap: wrap;
+}
+.ach.is-earned .tier path {
+  stroke: var(--color-accent);
+  stroke-width: 2.2;
+}
+.ach.is-locked .tier path {
+  stroke: var(--color-field-edge);
+}
+.ach .meter {
+  margin-top: var(--space-2xs);
+}
+.tier-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  font-size: var(--text-sm);
+}
+.tier-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+.tier-key .tier {
+  width: 26px;
+  height: 26px;
+}
 .top__right {
   margin-left: auto;
   display: flex;

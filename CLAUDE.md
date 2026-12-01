@@ -41,9 +41,9 @@ src-tauri/src/
                          ADR-0011; the starting test, ADR-0012), and loading of content/
   settings/              policies: settings_changed events and their cache
   imports/               TXT and EPUB import, kept only in the local data folder
-  rules/                 XP, levels, goals, the streak, quests and the reward ledger, run after each
-                         projector pass (ADR-0013); achievements and challenges join it during
-                         stage 4, tips at 6
+  rules/                 XP, levels, goals, the streak, quests, achievements and the reward
+                         ledger, run after each projector pass (ADR-0013); challenges join it
+                         during stage 4, tips at 6
   sync/                  folder and Git sync of journals
   integrations/          LRCLIB, Windows media controls, yt-dlp
 content/                 word lists, passages, LICENSES.md; rules/*.toml are hand-written rule files
