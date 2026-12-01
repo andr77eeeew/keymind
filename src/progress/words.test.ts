@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
-import type { Goals, Quest, SessionXp, Streak } from "../typing/api";
+import type {
+  Achievement,
+  Goals,
+  Quest,
+  SessionXp,
+  Streak,
+} from "../typing/api";
 import {
+  achievementGroups,
+  achievementMeter,
   bandLines,
+  earnedOn,
   goalMeters,
+  levelHead,
   levelOfId,
   questMeter,
   questTag,
@@ -21,6 +31,8 @@ function xp(fields: Partial<SessionXp>): SessionXp {
     bonus: 12,
     xp: 42,
     new_level: null,
+    achievements: [],
+    earned: [],
     ...fields,
   };
 }
@@ -91,6 +103,20 @@ describe("bandLines", () => {
     expect(bandLines({ ts: "t", id: "q", kind: "quest", xp: 20 })?.text).toBe(
       "+20 XP",
     );
+  });
+
+  it("names an achievement by its title", () => {
+    expect(
+      bandLines({
+        ts: "t",
+        id: "achievement-clean-run",
+        kind: "achievement",
+        title: "Clean run",
+      }),
+    ).toMatchObject({ title: "Achievement", text: "Clean run", level: false });
+    expect(
+      bandLines({ ts: "t", id: "achievement-x", kind: "achievement" })?.text,
+    ).toBe("The summary has the details");
   });
 
   it("skips what this version does not know", () => {
@@ -225,5 +251,82 @@ describe("goals", () => {
   it("keeps the bar full past the goal", () => {
     const meters = goalMeters({ ...goals, today_minutes: 31 });
     expect(meters.today).toMatchObject({ value: 20, text: "31 of 20 min" });
+  });
+});
+
+function achievement(fields: Partial<Achievement>): Achievement {
+  return {
+    id: "achievement-level-ground",
+    tier: 2,
+    hidden: false,
+    title: "Level ground",
+    text: "Bring 10 transitions under 150 ms.",
+    earned: null,
+    value: 6,
+    goal: 10,
+    unit: "pairs",
+    ...fields,
+  };
+}
+
+describe("achievements", () => {
+  it("words each kind of meter", () => {
+    expect(achievementMeter(achievement({}))).toEqual({
+      label: "Transitions",
+      value: 6,
+      max: 10,
+      text: "6 of 10",
+      done: false,
+    });
+    expect(
+      achievementMeter(achievement({ value: 61.97, goal: 100, unit: "hours" }))
+        ?.text,
+    ).toBe("61 of 100");
+    expect(
+      achievementMeter(
+        achievement({ value: 96.48, goal: 97, unit: "percent" }),
+      ),
+    ).toMatchObject({ label: "Best session", text: "96.4 of 97%" });
+    expect(
+      achievementMeter(achievement({ value: 52.6, goal: 60, unit: "wpm" }))
+        ?.text,
+    ).toBe("52 of 60 WPM");
+    expect(
+      achievementMeter(achievement({ value: 212, goal: 500, unit: "chars" })),
+    ).toMatchObject({ label: "Best run", text: "212 of 500" });
+  });
+
+  it("has no meter without progress", () => {
+    expect(
+      achievementMeter(achievement({ value: null, goal: null, unit: null })),
+    ).toBeNull();
+  });
+
+  it("splits earned, in progress and hidden", () => {
+    const groups = achievementGroups([
+      achievement({ id: "a", earned: "2026-11-30T10:00:00Z" }),
+      achievement({ id: "b", earned: "2026-09-12T10:00:00Z" }),
+      achievement({ id: "c" }),
+      achievement({ id: "streak", unit: null, value: null, goal: null }),
+      achievement({ id: "h", hidden: true, title: null, text: null }),
+      achievement({ id: "h2", hidden: true, earned: "2026-10-01T10:00:00Z" }),
+    ]);
+    expect(groups.earned.map((item) => item.id)).toEqual(["b", "h2", "a"]);
+    expect(groups.inProgress.map((item) => item.id)).toEqual(["c"]);
+    expect(groups.hidden.map((item) => item.id)).toEqual(["h"]);
+    expect(groups.total).toBe(6);
+  });
+
+  it("dates an achievement, with the year only when it is not this one", () => {
+    const now = new Date(2026, 11, 1);
+    expect(earnedOn("2026-09-12T10:00:00Z", now)).toBe("Sep 12");
+    expect(earnedOn("2025-09-12T10:00:00Z", now)).toBe("Sep 12, 2025");
+    expect(earnedOn("not a date", now)).toBe("");
+  });
+
+  it("heads the tab with the level", () => {
+    expect(levelHead({ level: 14, total: 0, into: 2340, need: 3000 })).toBe(
+      "Level 14, 2,340 of 3,000 XP",
+    );
   });
 });

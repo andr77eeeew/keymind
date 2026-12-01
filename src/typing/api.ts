@@ -304,6 +304,57 @@ export interface SessionXp {
   xp: number;
   /** The level this session reached, when it crossed into one. */
   new_level: number | null;
+  /** Ids of the achievements the session earned. */
+  achievements: string[];
+  /** The same achievements, as the rule file names them. */
+  earned: EarnedAchievement[];
+}
+
+/** Mirrors `commands::Earned`. */
+export interface EarnedAchievement {
+  id: string;
+  title: string;
+  tier: Tier;
+}
+
+/** 1 bronze, 2 silver, 3 gold, 4 platinum. */
+export type Tier = 1 | 2 | 3 | 4;
+
+/** What an achievement meter counts. Mirrors `achievements::Condition::unit`. */
+export type AchievementUnit =
+  | "sessions"
+  | "hours"
+  | "days"
+  | "level"
+  | "quests"
+  | "letters"
+  | "percent"
+  | "wpm"
+  | "minutes"
+  | "chars"
+  | "ms"
+  | "keys"
+  | "pairs";
+
+/** Mirrors `achievements::AchievementView`. A hidden one not yet earned has no title or text. */
+export interface Achievement {
+  id: string;
+  tier: Tier;
+  hidden: boolean;
+  title: string | null;
+  text: string | null;
+  /** When it was granted, RFC 3339. */
+  earned: string | null;
+  value: number | null;
+  goal: number | null;
+  unit: AchievementUnit | null;
+}
+
+/** Mirrors `commands::Achievements`. */
+export interface Achievements {
+  board: { items: Achievement[] } | null;
+  /** The rule file error, when there is one. */
+  error: string | null;
 }
 
 /** Mirrors `journal::event::RewardGranted`, with the title the core adds to a quest. */
@@ -379,6 +430,10 @@ export function progressLevel(): Promise<Level> {
 }
 
 /** `null` until the projector reaches the session. */
+export function achievements(): Promise<Achievements> {
+  return invoke("achievements");
+}
+
 export function sessionXp(sid: string): Promise<SessionXp | null> {
   return invoke("session_xp", { sid });
 }

@@ -1,6 +1,16 @@
 // What XP, levels and rewards say, in words, for the summary and the reward band. Pure, so the
 // wording is tested without a screen. The numbers come from the rules engine (ADR-0013).
-import type { Goals, Quest, Reward, SessionXp, Streak } from "../typing/api";
+import type {
+  Achievement,
+  AchievementUnit,
+  Goals,
+  Level,
+  Quest,
+  Reward,
+  SessionXp,
+  Streak,
+  Tier,
+} from "../typing/api";
 
 /** Shorter sessions earn nothing. The same as `rules::xp::MIN_PRACTICE_MS`. */
 export const MIN_PRACTICE_MS = 10_000;
@@ -87,7 +97,7 @@ export function bandLines(reward: Reward): BandLines | null {
     case "achievement":
       return {
         title: "Achievement",
-        text: "The summary has the details",
+        text: reward.title ?? "The summary has the details",
         side: "right",
         level: false,
       };
@@ -202,4 +212,98 @@ export function goalMeters(goals: Goals): {
       done: goals.week_sessions >= goals.goal_sessions,
     },
   };
+}
+
+// ---- Achievements ------------------------------------------------------------------------------
+
+export const TIER_NAMES: Record<Tier, string> = {
+  1: "Bronze",
+  2: "Silver",
+  3: "Gold",
+  4: "Platinum",
+};
+
+/** The meter label and the unit after "6 of 10" for each kind of condition. */
+const ACHIEVEMENT_UNITS: Record<AchievementUnit, [string, string]> = {
+  sessions: ["Sessions", ""],
+  hours: ["Hours", ""],
+  days: ["Days", ""],
+  level: ["Level", ""],
+  quests: ["Quests", ""],
+  letters: ["Letters", ""],
+  percent: ["Best session", "%"],
+  wpm: ["Best session", "WPM"],
+  minutes: ["Longest session", "min"],
+  chars: ["Best run", ""],
+  ms: ["Best gain", "ms"],
+  keys: ["Letters", ""],
+  pairs: ["Transitions", ""],
+};
+
+/** The meter of an achievement still in progress, or `null` when it has none. */
+export function achievementMeter(achievement: Achievement): MeterView | null {
+  const { value, goal, unit } = achievement;
+  if (value === null || goal === null || unit === null) {
+    return null;
+  }
+  const [label, after] = ACHIEVEMENT_UNITS[unit];
+  // A percentage keeps one decimal, so 96.4 of 97% does not read as 96 of 97%.
+  const shown = (n: number) =>
+    unit === "percent"
+      ? (Math.floor(n * 10 + 1e-9) / 10).toLocaleString("en")
+      : amount(n, unit);
+  const numbers = `${shown(value)} of ${shown(goal)}`;
+  return {
+    label,
+    value: Math.min(value, goal),
+    max: goal,
+    text:
+      after === "%" ? `${numbers}%` : after ? `${numbers} ${after}` : numbers,
+    done: value >= goal,
+  };
+}
+
+/** "Sep 12", with the year when it is not this one. */
+export function earnedOn(ts: string, now: Date = new Date()): string {
+  const date = new Date(ts);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  const sameYear = date.getFullYear() === now.getFullYear();
+  return date.toLocaleDateString("en", {
+    month: "short",
+    day: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
+}
+
+export interface AchievementGroups {
+  /** Oldest first. */
+  earned: Achievement[];
+  inProgress: Achievement[];
+  hidden: Achievement[];
+  total: number;
+}
+
+/**
+ * The three sections of the Achievements tab. A condition the policies leave uncounted, such as a
+ * streak while streaks are off, waits out of sight until it counts again.
+ */
+export function achievementGroups(items: Achievement[]): AchievementGroups {
+  const earned = items
+    .filter((item) => item.earned !== null)
+    .sort((a, b) => Date.parse(a.earned ?? "") - Date.parse(b.earned ?? ""));
+  return {
+    earned,
+    inProgress: items.filter(
+      (item) => item.earned === null && !item.hidden && item.unit !== null,
+    ),
+    hidden: items.filter((item) => item.earned === null && item.hidden),
+    total: items.length,
+  };
+}
+
+/** "Level 14, 2,340 of 3,000 XP" at the head of the Achievements tab. */
+export function levelHead(level: Level): string {
+  return `Level ${level.level}, ${level.into.toLocaleString("en")} of ${level.need.toLocaleString("en")} XP`;
 }

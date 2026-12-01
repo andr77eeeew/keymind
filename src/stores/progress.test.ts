@@ -23,6 +23,9 @@ function core(state: { status: string; reason: string | null }) {
     if (command === "progress_overview") {
       return overviewWith(LEVEL);
     }
+    if (command === "achievements") {
+      return { board: { items: [] }, error: null };
+    }
     if (command === "session_xp") {
       return {
         mode: "words",
@@ -33,6 +36,8 @@ function core(state: { status: string; reason: string | null }) {
         bonus: 0,
         xp: 10,
         new_level: null,
+        achievements: [],
+        earned: [],
       };
     }
     throw new Error(`unexpected ${command}`);
@@ -239,5 +244,49 @@ describe("progress store", () => {
     await nextTick();
     await settle();
     expect(calls("progress_overview")).toBe(2);
+  });
+
+  it("reads the achievements again after a pass only while their tab is open", async () => {
+    core({ status: "idle", reason: null });
+    const progress = useProgressStore();
+    const app = useAppStore();
+    app.goProgress("achievements");
+
+    progress.showAchievements();
+    await settle();
+    expect(progress.achievementsState).toBe("ready");
+    progress.statusChanged({ state: "idle" });
+    await settle();
+    expect(calls("achievements")).toBe(2);
+
+    app.go("home");
+    progress.statusChanged({ state: "idle" });
+    progress.rewardArrived({
+      ts: "t",
+      id: "achievement-first-steps",
+      kind: "achievement",
+    });
+    await settle();
+    expect(calls("achievements")).toBe(2);
+
+    // Opening the tab again reads what the passes changed.
+    app.goProgress("achievements");
+    progress.showAchievements();
+    await settle();
+    expect(calls("achievements")).toBe(3);
+  });
+
+  it("counts the achievements again when streaks are turned off", async () => {
+    core({ status: "idle", reason: null });
+    const progress = useProgressStore();
+    const settings = useSettingsStore();
+    useAppStore().goProgress("achievements");
+    progress.showAchievements();
+    await settle();
+
+    settings.settings = { ...settings.settings, streaks: false };
+    await nextTick();
+    await settle();
+    expect(calls("achievements")).toBe(2);
   });
 });

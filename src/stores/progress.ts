@@ -1,10 +1,12 @@
 import { defineStore } from "pinia";
 import { ref, shallowRef, watch } from "vue";
 import {
+  achievements as readAchievementList,
   progressLevel,
   progressOverview,
   sessionXp,
   statsStatus,
+  type Achievements,
   type Level,
   type Progress,
   type Reward,
@@ -31,7 +33,7 @@ export const BAND_LINGER_MS = 3200;
 
 /**
  * The level for the top bar, the XP of the session on the summary, rewards as they arrive, and the
- * streak, goals and quests of Home, the summary and the Progress screen.
+ * streak, goals and quests of Home, the summary and the Progress screen, and the achievements.
  */
 export const useProgressStore = defineStore("progress", () => {
   const app = useAppStore();
@@ -53,6 +55,17 @@ export const useProgressStore = defineStore("progress", () => {
   let overviewToken = 0;
   /** A screen has asked for the overview, so a pass reads it again, even before the first read. */
   let overviewWanted = false;
+
+  const achievements = shallowRef<Achievements | null>(null);
+  const achievementsState = ref<ReadState>("loading");
+  let achievementsStale = true;
+  let achievementsToken = 0;
+  /**
+   * The list counts every session, so a pass reads it again only while the tab is open. Elsewhere
+   * it is marked stale and read when the tab opens.
+   */
+  const achievementsShown = () =>
+    app.screen === "progress" && app.progressTab === "achievements";
 
   /** Rewards for the typing screen, oldest first. Each leaves on its own after its animation. */
   const band = ref<BandItem[]>([]);
@@ -126,6 +139,46 @@ export const useProgressStore = defineStore("progress", () => {
     }
   }
 
+  /** Every session counts, so the read waits for a rebuild to finish, like the overview. */
+  async function readAchievements(): Promise<void> {
+    achievementsToken += 1;
+    const token = achievementsToken;
+    achievementsStale = false;
+    try {
+      const status = await statsStatus();
+      if (token !== achievementsToken) {
+        return;
+      }
+      if (status.state === "failed") {
+        achievementsState.value = "error";
+        return;
+      }
+      if (status.state === "rebuilding") {
+        achievementsStale = true;
+        if (achievements.value === null) {
+          achievementsState.value = "loading";
+        }
+        return;
+      }
+      const found = await readAchievementList();
+      if (token === achievementsToken) {
+        achievements.value = found;
+        achievementsState.value = "ready";
+      }
+    } catch {
+      if (token === achievementsToken) {
+        achievementsState.value = "error";
+      }
+    }
+  }
+
+  /** The Achievements tab opened. */
+  function showAchievements(): void {
+    if (achievementsStale || achievementsState.value === "error") {
+      void readAchievements();
+    }
+  }
+
   /** A screen with the streak, goals or quests opened. */
   function showOverview(): void {
     overviewWanted = true;
@@ -133,6 +186,17 @@ export const useProgressStore = defineStore("progress", () => {
       void readOverview();
     }
   }
+
+  // Streak achievements count only while streaks are on, and with the freeze policy.
+  watch(
+    () => [settings.settings.streaks, settings.settings.streak_freeze],
+    () => {
+      achievementsStale = true;
+      if (achievementsShown()) {
+        void readAchievements();
+      }
+    },
+  );
 
   // The goals and the freeze change what is counted. The next screen that shows them reads again.
   watch(
@@ -195,6 +259,7 @@ export const useProgressStore = defineStore("progress", () => {
     endedState.value = "loading";
     levelStale = true;
     overviewStale = true;
+    achievementsStale = true;
     void readEnded();
   }
 
@@ -207,6 +272,10 @@ export const useProgressStore = defineStore("progress", () => {
       if (overviewWanted) {
         void readOverview();
       }
+      achievementsStale = true;
+      if (achievementsShown()) {
+        void readAchievements();
+      }
       if (endedSid.value !== null && endedState.value !== "ready") {
         void readEnded();
       }
@@ -217,6 +286,9 @@ export const useProgressStore = defineStore("progress", () => {
       overviewToken += 1;
       overviewStale = true;
       overviewState.value = "error";
+      achievementsToken += 1;
+      achievementsStale = true;
+      achievementsState.value = "error";
       if (endedState.value === "loading") {
         endedToken += 1;
         endedState.value = "error";
@@ -224,6 +296,7 @@ export const useProgressStore = defineStore("progress", () => {
     } else if (status.state === "rebuilding") {
       levelStale = true;
       overviewStale = true;
+      achievementsStale = true;
     }
   }
 
@@ -231,6 +304,7 @@ export const useProgressStore = defineStore("progress", () => {
   function rewardArrived(reward: Reward): void {
     levelStale = true;
     overviewStale = true;
+    achievementsStale = true;
     if (app.screen === "typing") {
       const lines = bandLines(reward);
       if (lines === null) {
@@ -247,6 +321,9 @@ export const useProgressStore = defineStore("progress", () => {
       void readLevel();
       if (overviewWanted) {
         void readOverview();
+      }
+      if (achievementsShown()) {
+        void readAchievements();
       }
     }
   }
@@ -273,9 +350,12 @@ export const useProgressStore = defineStore("progress", () => {
     endedState,
     overview,
     overviewState,
+    achievements,
+    achievementsState,
     band,
     showLevel,
     showOverview,
+    showAchievements,
     followEnded,
     statusChanged,
     rewardArrived,
