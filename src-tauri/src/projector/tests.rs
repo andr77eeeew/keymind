@@ -1351,3 +1351,152 @@ fn the_personal_quest_follows_the_focus_of_the_first_adaptive_session() {
     let shown = progress::progress(projector.connection(), Ok(&file), monday, POLICIES).unwrap();
     assert!(shown.quests.unwrap().personal.is_none());
 }
+
+// ---- Achievements -----------------------------------------------------------------------------
+
+const TEST_ACHIEVEMENTS: &str = r#"
+[[achievement]]
+id = "first"
+title = "First steps"
+text = "Finish your first session."
+tier = 1
+when = { kind = "sessions", count = 1 }
+
+[[achievement]]
+id = "three-days"
+title = "Three days running"
+text = "Keep a 3-day streak."
+tier = 1
+when = { kind = "streak", days = 3 }
+
+[[achievement]]
+id = "clean"
+title = "Clean run"
+text = "Finish a session of 200 characters without one error."
+tier = 2
+hidden = true
+when = { kind = "flawless", chars = 200 }
+
+[[achievement]]
+id = "quick-a"
+title = "Quick a"
+text = "Bring one letter under 520 ms."
+tier = 2
+when = { kind = "keys_under", ms = 520, count = 1 }
+
+[[achievement]]
+id = "letters"
+title = "Six letters"
+text = "Open 6 letters in Adaptive."
+tier = 1
+when = { kind = "letters", count = 6 }
+
+[[achievement]]
+id = "long"
+title = "Five minutes"
+text = "Practice for 5 minutes in one session."
+tier = 1
+when = { kind = "session_minutes", minutes = 5 }
+"#;
+
+fn achievement(id: &str, ts: &str) -> Event {
+    Event::new(EventBody::RewardGranted(RewardGranted {
+        ts: ts.to_owned(),
+        id: id.to_owned(),
+        kind: RewardKind::Achievement,
+        xp: None,
+    }))
+}
+
+#[test]
+fn achievements_count_the_whole_history_and_are_due_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    let mut events = a_week_of_practice();
+    project(&root, "dev-a", "2026-11-05", &events);
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let file = crate::rules::achievements::parse(TEST_ACHIEVEMENTS).unwrap();
+    let today = time::macros::date!(2026 - 11 - 05);
+    let ts = "2026-11-05T12:00:00Z";
+    let ids = |due: &[(RewardGranted, String)]| -> Vec<String> {
+        due.iter().map(|(reward, _)| reward.id.clone()).collect()
+    };
+
+    let due =
+        progress::due_achievements(projector.connection(), &file, today, true, true, ts).unwrap();
+    // Every letter was typed at 499 ms with no error, and no adaptive session opened letters.
+    assert_eq!(
+        ids(&due),
+        [
+            "achievement-first",
+            "achievement-three-days",
+            "achievement-clean",
+            "achievement-quick-a",
+            "achievement-long"
+        ]
+    );
+    assert!(
+        due.iter()
+            .all(|(reward, _)| reward.kind == RewardKind::Achievement && reward.xp.is_none())
+    );
+    let streaks_off =
+        progress::due_achievements(projector.connection(), &file, today, false, true, ts).unwrap();
+    assert!(!ids(&streaks_off).contains(&"achievement-three-days".to_owned()));
+
+    let before = queries::standing(projector.connection()).unwrap().total_xp;
+    events.extend(
+        due.into_iter()
+            .map(|(reward, _)| Event::new(EventBody::RewardGranted(reward))),
+    );
+    project(&root, "dev-a", "2026-11-05", &events);
+    projector.catch_up(&mut |_| {}).unwrap();
+    let connection = projector.connection();
+    assert!(
+        progress::due_achievements(connection, &file, today, true, true, ts)
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(
+        queries::standing(connection).unwrap().total_xp,
+        before,
+        "achievements give no XP"
+    );
+
+    let board = progress::achievement_board(connection, &file, today, true, true).unwrap();
+    let clean = &board.items[2];
+    assert_eq!(clean.earned.as_deref(), Some(ts));
+    assert_eq!(clean.title.as_deref(), Some("Clean run"));
+    let letters = &board.items[4];
+    assert_eq!(letters.earned, None);
+    assert_eq!(
+        (letters.value, letters.goal, letters.unit),
+        (Some(0.0), Some(6.0), Some("letters"))
+    );
+}
+
+#[test]
+fn a_summary_names_the_achievements_written_while_its_session_ran() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    let mut events = a_week_of_practice();
+    // d4 starts at 08:00Z on 4 November and types for about six minutes; "today" starts at 08:00Z
+    // the next day.
+    events.extend([
+        achievement("achievement-during", "2026-11-04T08:03:00Z"),
+        achievement("achievement-after", "2026-11-04T08:08:00Z"),
+        achievement("achievement-hours-later", "2026-11-04T12:00:00Z"),
+        achievement("achievement-next", "2026-11-05T08:00:30Z"),
+    ]);
+    project(&root, "dev-a", "2026-11-05", &events);
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let connection = projector.connection();
+
+    let d4 = queries::session_xp(connection, "d4").unwrap().unwrap();
+    assert_eq!(d4.achievements, ["achievement-during", "achievement-after"]);
+    let today = queries::session_xp(connection, "today").unwrap().unwrap();
+    assert_eq!(today.achievements, ["achievement-next"]);
+    let d3 = queries::session_xp(connection, "d3").unwrap().unwrap();
+    assert!(d3.achievements.is_empty());
+}

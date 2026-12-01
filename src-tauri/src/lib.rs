@@ -44,7 +44,10 @@ fn grant_rewards(
     ledger: &Mutex<rules::rewards::Ledger>,
     handle: &AppHandle,
 ) -> bool {
-    if !settings.lock().is_ok_and(|settings| settings.gamification) {
+    let Ok(settings) = settings.lock().map(|settings| *settings) else {
+        return false;
+    };
+    if !settings.gamification {
         return false;
     }
     let (Ok(mut ledger), Ok(now)) = (ledger.lock(), OffsetDateTime::now_utc().format(&Rfc3339))
@@ -56,6 +59,24 @@ fn grant_rewards(
     if let Ok(quests) = rules.quests() {
         let today = rules::calendar::today();
         if let Ok(found) = projector::progress::due_quests(connection, &quests, today, &now) {
+            due.extend(
+                found
+                    .into_iter()
+                    .map(|(reward, title)| (reward, Some(title))),
+            );
+        }
+    }
+    // Achievements give no XP, so they can come in the same round as the quests.
+    if let Ok(achievements) = rules.achievements() {
+        let today = rules::calendar::today();
+        if let Ok(found) = projector::progress::due_achievements(
+            connection,
+            &achievements,
+            today,
+            settings.streaks,
+            settings.streak_freeze,
+            &now,
+        ) {
             due.extend(
                 found
                     .into_iter()
@@ -191,6 +212,7 @@ pub fn run() -> Result<(), AppError> {
             commands::session_keys,
             commands::progress_level,
             commands::progress_overview,
+            commands::achievements,
             commands::session_xp,
         ])
         .run(tauri::generate_context!())?;
