@@ -11,6 +11,7 @@ import type {
   KeystrokeEvent,
   SessionEnded,
   SessionPlan,
+  SessionStarted,
   Settings,
 } from "./types";
 
@@ -112,6 +113,7 @@ function setup(plan: SessionPlan = WORDS_PLAN, settings: Settings = SETTINGS) {
     wallClock: () => "2026-11-04T12:00:00+02:00",
   });
   const moved: number[] = [];
+  const ghosts: number[] = [];
   const zen = { text: "" };
   session.attachView(
     plan.mode === "zen"
@@ -128,6 +130,7 @@ function setup(plan: SessionPlan = WORDS_PLAN, settings: Settings = SETTINGS) {
         }
       : {
           moveCursor: (cursor: number) => moved.push(cursor),
+          moveGhost: (pos: number) => ghosts.push(pos),
           dispose: () => {},
         },
   );
@@ -140,6 +143,7 @@ function setup(plan: SessionPlan = WORDS_PLAN, settings: Settings = SETTINGS) {
     saved,
     ended,
     moved,
+    ghosts,
     zen,
     pausedCount: () => paused,
     setClock: (value: number) => {
@@ -603,5 +607,101 @@ describe("TypingSession", () => {
     session.handleKeyDown(key("h", 1));
     session.handleKeyDown(key("Backspace", 2, { code: "Backspace" }));
     expect(zen.text).toBe("");
+  });
+  describe("challenges (ADR-0014)", () => {
+    const passage = (text: string): SessionPlan => ({
+      mode: "texts",
+      text,
+      source: { kind: "passage", id: "p" },
+      detail: "",
+    });
+
+    it("ends No errors at the first wrong press, as a completed run", async () => {
+      const { session, events, ended } = setup(
+        {
+          ...passage("abcd"),
+          challenge: { id: "no-errors", kind: "no_errors" },
+        },
+        { ...SETTINGS, on_error: "stop" },
+      );
+      session.handleKeyDown(key("a", 0));
+      session.handleKeyDown(key("x", 100));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(ended).toEqual([["sid-1", "completed"]]);
+      const start = events[0] as SessionStarted;
+      expect(start.challenge).toEqual({ id: "no-errors", kind: "no_errors" });
+      // The rule replaces the error policy, and the journal says what really ran.
+      expect(start.settings.on_error).toBe("continue");
+      expect(start.ghost).toBeUndefined();
+    });
+
+    it("lets a wrong press move on in Blind mode, even with the stop policy", () => {
+      const { session, moved, ended } = setup(
+        { ...passage("abcd"), challenge: { id: "blind", kind: "blind" } },
+        { ...SETTINGS, on_error: "stop" },
+      );
+      session.handleKeyDown(key("x", 0));
+      expect(moved).toEqual([1]);
+      expect(ended).toEqual([]);
+    });
+
+    it("ends the speed ladder when the speed over its window falls below the target", async () => {
+      const ladder = {
+        id: "speed-ladder",
+        kind: "speed_ladder" as const,
+        pool: 1000,
+        start: 30,
+        step: 5,
+        every: 30,
+        window: 10,
+      };
+      const { session, live, ended, setClock } = setup({
+        ...passage("a".repeat(500)),
+        challenge: ladder,
+      });
+      // 60 WPM for 8 seconds: a correct press every 200 ms.
+      for (let i = 0; i < 40; i += 1) {
+        setClock(i * 200);
+        session.handleKeyDown(key("a", i * 200));
+      }
+      // From 2 s to 12 s there were 29 presses: 34.8 WPM, over the target of 30.
+      setClock(12_000);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(ended).toEqual([]);
+      expect(live[live.length - 1].target).toBe(30);
+      // From 5 s to 15 s only 14: 16.8 WPM.
+      setClock(15_000);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(ended).toEqual([["sid-1", "completed"]]);
+    });
+
+    it("moves the ghost on the clock from the first press, never on a press", async () => {
+      const { session, events, ghosts, setClock } = setup({
+        ...passage("abcd"),
+        ghost: {
+          sid: "old",
+          ts: "2026-11-01T10:00:00+02:00",
+          wpm: 40,
+          duration_ms: 600,
+          trace: [
+            { t: 0, cursor: 1 },
+            { t: 300, cursor: 2 },
+            { t: 600, cursor: 3 },
+          ],
+        },
+      });
+      expect(ghosts).toEqual([0]);
+      setClock(0);
+      session.handleKeyDown(key("a", 0));
+      expect(ghosts).toEqual([0]);
+      setClock(100);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(ghosts).toEqual([0, 1]);
+      setClock(350);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(ghosts).toEqual([0, 1, 2]);
+      await session.finish("aborted");
+      expect((events[0] as SessionStarted).ghost).toBe("old");
+    });
   });
 });

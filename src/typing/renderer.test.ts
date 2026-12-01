@@ -2,13 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TypingEngine } from "./engine";
 import { chunkEnd, TextRenderer } from "./renderer";
 
-function setup(text: string, onError: "continue" | "stop" = "continue") {
+function setup(
+  text: string,
+  onError: "continue" | "stop" = "continue",
+  blind = false,
+) {
   const windowEl = document.createElement("div");
   const stream = document.createElement("div");
   windowEl.append(stream);
   document.body.append(windowEl);
   const engine = new TypingEngine(text, onError);
-  const renderer = new TextRenderer(windowEl, stream, engine);
+  const renderer = new TextRenderer(windowEl, stream, engine, { blind });
   const glyph = (i: number): HTMLElement =>
     stream.querySelectorAll<HTMLElement>(".c")[i];
   return { engine, renderer, stream, glyph };
@@ -103,6 +107,24 @@ describe("TextRenderer", () => {
     engine.type("b");
     renderer.moveCursor(engine.cursor);
     expect(glyph(1).className).toBe("c fixed");
+  });
+
+  it("shows no error in Blind mode", () => {
+    const { engine, renderer, glyph } = setup("abc", "continue", true);
+    engine.type("x");
+    renderer.moveCursor(engine.cursor);
+    expect(glyph(0).className).toBe("c done");
+    expect(glyph(0).dataset.typed).toBeUndefined();
+    expect(glyph(1).className).toBe("c cur");
+  });
+
+  it("marks the ghost's position and moves the mark", () => {
+    const { renderer, glyph } = setup("abc");
+    renderer.moveGhost(0);
+    expect(glyph(0).className).toBe("c cur ghost");
+    renderer.moveGhost(2);
+    expect(glyph(0).className).toBe("c cur");
+    expect(glyph(2).className).toBe("c ghost");
   });
 
   it("shows an error waiting at the cursor in stop mode", () => {
