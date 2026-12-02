@@ -208,6 +208,18 @@ fn a_code_source_keeps_the_language_asked_for() {
 }
 
 #[test]
+fn code_from_a_folder_keeps_no_path() {
+    for line in [
+        r#"{"kind":"code_folder","id":"f1","typed":"rust","lang":"rust"}"#,
+        r#"{"kind":"code_folder","id":"f1","typed":"rust"}"#,
+    ] {
+        let source: event::TextSource = serde_json::from_str(line).unwrap();
+        assert!(matches!(&source, event::TextSource::CodeFolder { typed, .. } if typed == "rust"));
+        assert_eq!(serde_json::to_string(&source).unwrap(), line);
+    }
+}
+
+#[test]
 fn a_reward_line_has_the_documented_shape_and_a_later_kind_still_reads() {
     use super::event::{RewardGranted, RewardKind};
     let event = Event::new(EventBody::RewardGranted(RewardGranted {

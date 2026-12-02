@@ -13,7 +13,7 @@ use super::content::{ContentError, read};
 
 /// What a tab at the start of a line is worth. A language that indents with tabs, such as Go, has
 /// no width of its own.
-const TAB_WIDTH: usize = 4;
+pub(crate) const TAB_WIDTH: usize = 4;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Snippet {
@@ -75,19 +75,24 @@ fn entries(dir: &Path) -> Result<Vec<std::path::PathBuf>, ContentError> {
 /// One form for every file: `\n` line ends, indents in spaces, nothing after the last character of
 /// a line or of the file.
 fn clean(source: &str) -> String {
-    let lines: Vec<String> = source
-        .lines()
-        .map(|line| {
-            let line = line.trim_end();
-            let code = line.trim_start_matches([' ', '\t']);
-            let width: usize = line[..line.len() - code.len()]
-                .chars()
-                .map(|c| if c == '\t' { TAB_WIDTH } else { 1 })
-                .sum();
-            format!("{}{code}", " ".repeat(width))
-        })
-        .collect();
+    let lines: Vec<String> = source.lines().map(clean_line).collect();
     lines.join("\n").trim_matches('\n').to_owned()
+}
+
+/// Indents a line with spaces and drops the spaces after its last character.
+pub(crate) fn clean_line(line: &str) -> String {
+    let line = line.trim_end();
+    let code = line.trim_start_matches([' ', '\t']);
+    let width: usize = line[..line.len() - code.len()]
+        .chars()
+        .map(|c| if c == '\t' { TAB_WIDTH } else { 1 })
+        .sum();
+    format!("{}{code}", " ".repeat(width))
+}
+
+/// The first character of a line that no key of the layout types.
+pub(crate) fn untypable(line: &str) -> Option<char> {
+    line.chars().find(|c| !(' '..='~').contains(c))
 }
 
 /// A text that cannot be typed to its end must never start.
@@ -95,10 +100,7 @@ fn check(text: &str) -> Result<(), String> {
     if text.is_empty() {
         return Err("the snippet is empty".to_owned());
     }
-    match text
-        .chars()
-        .find(|c| *c != '\n' && !(' '..='~').contains(c))
-    {
+    match text.lines().find_map(untypable) {
         Some(c) => Err(format!("no key types {c:?}")),
         None => Ok(()),
     }

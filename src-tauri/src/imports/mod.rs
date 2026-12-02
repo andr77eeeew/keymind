@@ -1,7 +1,9 @@
 //! The user's own texts. They live only in a local cache folder, never in the repository, and the
-//! journal stores only their id.
+//! journal stores only their id. Folders of code are not even copied: only their paths are kept.
 
+pub mod code;
 pub mod epub;
+pub mod fragments;
 pub mod normalize;
 
 use std::fs;

@@ -151,6 +151,15 @@ pub enum TextSource {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         lang: Option<String>,
     },
+    /// A part of a file in one of the user's folders (ADR-0016). `id` is the folder as this device
+    /// knows it. The path and the file name stay out of the journal. `typed` is the language of the
+    /// file, `lang` the one asked for, as in `Code`.
+    CodeFolder {
+        id: String,
+        typed: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        lang: Option<String>,
+    },
     /// The starting test: passages in this order, under a time limit.
     Test {
         passages: Vec<String>,

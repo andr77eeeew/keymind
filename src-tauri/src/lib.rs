@@ -175,6 +175,8 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
 /// Builds and runs the desktop application until its last window closes.
 pub fn run() -> Result<(), AppError> {
     tauri::Builder::default()
+        // Used from the core only. The page has no permission for it (ADR-0016).
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let state = prepare_state(app)?;
             app.manage(state);
@@ -199,6 +201,11 @@ pub fn run() -> Result<(), AppError> {
             commands::generate_words,
             commands::pick_passage,
             commands::pick_snippet,
+            commands::list_code_folders,
+            commands::add_code_folder,
+            commands::remove_code_folder,
+            commands::code_folder_languages,
+            commands::pick_own_snippet,
             commands::next_adaptive,
             commands::brain_next,
             commands::clean_text,

@@ -12,6 +12,8 @@ use uuid::Uuid;
 pub struct AppPaths {
     pub settings_cache: PathBuf,
     pub imports: PathBuf,
+    /// Paths of the user's own code folders (ADR-0016). They mean nothing on another computer.
+    pub code_folders: PathBuf,
     /// The journal folder of this device.
     pub journal: PathBuf,
     /// The folder holding the journals of every device.
@@ -31,6 +33,7 @@ impl AppPaths {
         Ok(Self {
             settings_cache: root.join("settings.json"),
             imports: root.join("imports"),
+            code_folders: root.join("code-folders.json"),
             journal: journal_root.join(&device),
             journal_root,
             database: root.join("derived.sqlite"),
