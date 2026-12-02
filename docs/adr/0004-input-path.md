@@ -154,3 +154,36 @@ browser then hit-tests a synthetic mouse move after that layout. Turning off hit
 It stays under one frame at 60 Hz, and a person who lost their place notices within a few keys, while
 the bench kept going for thousands. So nothing changes now, but the case is known: a layout per wrong
 press is the next thing to remove if the typing screen ever has to get faster.
+
+## After stage 4
+
+Results of 2026-12-02, same display and targets. Three rows are new, each on a text of 100,000
+characters:
+
+- **Rewards:** a reward appears in the band every 3 s, far more often than in real use. The bench
+  checks that each one was drawn.
+- **Ghost:** the marker of a ghost moves at about the speed of the typing, so it repaints on nearly
+  every 100 ms tick.
+- **Speed ladder:** the challenge with the most work, a ring of press times and a check on each tick.
+
+Times in milliseconds:
+
+| Text, characters | Queue p50 / p99 / max | Handler p50 / p99 / max | To next frame p50 / p95 / max | To paint: over 16 ms, p95, max | Long tasks |
+| ---------------- | --------------------- | ----------------------- | ----------------------------- | ------------------------------ | ---------- |
+| 1,000            | 0.2 / 0.8 / 2.0       | 0.0 / 0.2 / 4.3         | 0.5 / 6.3 / 8.8               | 20%, 16, 24                    | 0          |
+| 100,000          | 0.2 / 0.8 / 3.6       | 0.0 / 0.2 / 0.3         | 0.5 / 6.4 / 8.7               | 20%, 16, 24                    | 0          |
+| 1,000,000        | 0.2 / 0.6 / 2.4       | 0.0 / 0.2 / 0.4         | 0.5 / 6.3 / 9.0               | 20%, 16, 24                    | 0          |
+| Zen              | 0.2 / 0.4 / 0.9       | 0.3 / 0.6 / 0.8         | 0.7 / 6.4 / 8.7               | 16%, 16, 24                    | 0          |
+| Adaptive         | 0.2 / 0.8 / 2.1       | 0.0 / 0.2 / 2.9         | 0.5 / 6.4 / 8.7               | 19%, 16, 24                    | 0          |
+| Rewards          | 0.2 / 0.7 / 3.9       | 0.0 / 0.2 / 0.4         | 3.4 / 6.8 / 8.4               | 29%, 16, 24                    | 0          |
+| Ghost            | 0.2 / 3.3 / 5.7       | 0.0 / 0.2 / 0.4         | 0.5 / 6.7 / 9.7               | 26%, 16, 24                    | 0          |
+| Speed ladder     | 0.2 / 0.8 / 1.3       | 0.0 / 0.2 / 0.3         | 0.5 / 6.3 / 8.8               | 20%, 16, 24                    | 0          |
+
+Every target holds, and all 40,012 presses reached the journal.
+
+The older rows did not move. The two effects that paint on their own have a small price:
+
+- **Rewards:** the median wait for the next frame is 3.4 ms instead of 0.5, and 29% of paints take over
+  16 ms instead of 20%. The p95 and the maximum to paint stay the same.
+- **Ghost:** 26% of paints take over 16 ms, and the queue p99 is 3.3 ms, close to the limit of 4. So nothing more should be added to
+  the tick of a ghost race without running this bench again.

@@ -120,8 +120,8 @@ and a rule. The code knows four kinds:
   Progress, so they are never stale after a rebuild.
 - A race reads up to three journal files before it starts. That happens before the typing screen
   opens, never during typing.
-- The ghost marker repaints two spans every 100 ms at most. The latency bench with rewards and the
-  marker is still to run (ADR-0004).
+- The ghost marker repaints two spans every 100 ms at most. The latency bench has a row
+  for the marker and one for the speed ladder, and both hold every target (ADR-0004, "After stage 4").
 - The ladder's held speed comes from the projector's `duration_ms`, and the end comes from the
   typing screen's active time. Both exclude pauses, so they agree up to the last press.
 - A rebuilt adaptive text depends on the generator and the word list. After a change to either, the
