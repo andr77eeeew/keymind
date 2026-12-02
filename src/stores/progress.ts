@@ -2,11 +2,15 @@ import { defineStore } from "pinia";
 import { ref, shallowRef, watch } from "vue";
 import {
   achievements as readAchievementList,
+  challenges as readChallengeList,
   progressLevel,
   progressOverview,
+  sessionPlay,
   sessionXp,
   statsStatus,
   type Achievements,
+  type Challenges,
+  type SessionPlay,
   type Level,
   type Progress,
   type Reward,
@@ -46,6 +50,8 @@ export const useProgressStore = defineStore("progress", () => {
 
   const endedSid = ref<string | null>(null);
   const endedXp = shallowRef<SessionXp | null>(null);
+  /** The challenge result and the race of the ended session, read with its XP. */
+  const endedPlay = shallowRef<SessionPlay | null>(null);
   const endedState = ref<ReadState>("loading");
   let endedToken = 0;
 
@@ -66,6 +72,13 @@ export const useProgressStore = defineStore("progress", () => {
    */
   const achievementsShown = () =>
     app.screen === "progress" && app.progressTab === "achievements";
+
+  const challengeList = shallowRef<Challenges | null>(null);
+  const challengesState = ref<ReadState>("loading");
+  let challengesStale = true;
+  let challengesToken = 0;
+  const challengesShown = () =>
+    app.screen === "progress" && app.progressTab === "challenges";
 
   /** Rewards for the typing screen, oldest first. Each leaves on its own after its animation. */
   const band = ref<BandItem[]>([]);
@@ -173,6 +186,45 @@ export const useProgressStore = defineStore("progress", () => {
   }
 
   /** The Achievements tab opened. */
+  async function readChallenges(): Promise<void> {
+    challengesToken += 1;
+    const token = challengesToken;
+    challengesStale = false;
+    try {
+      const status = await statsStatus();
+      if (token !== challengesToken) {
+        return;
+      }
+      if (status.state === "failed") {
+        challengesState.value = "error";
+        return;
+      }
+      if (status.state === "rebuilding") {
+        challengesStale = true;
+        if (challengeList.value === null) {
+          challengesState.value = "loading";
+        }
+        return;
+      }
+      const found = await readChallengeList();
+      if (token === challengesToken) {
+        challengeList.value = found;
+        challengesState.value = "ready";
+      }
+    } catch {
+      if (token === challengesToken) {
+        challengesState.value = "error";
+      }
+    }
+  }
+
+  /** The Challenges tab opened. */
+  function showChallenges(): void {
+    if (challengesStale || challengesState.value === "error") {
+      void readChallenges();
+    }
+  }
+
   function showAchievements(): void {
     if (achievementsStale || achievementsState.value === "error") {
       void readAchievements();
@@ -240,9 +292,13 @@ export const useProgressStore = defineStore("progress", () => {
       if (status.state !== "idle") {
         return;
       }
-      const found = await sessionXp(sid);
+      const [found, play] = await Promise.all([
+        sessionXp(sid),
+        sessionPlay(sid),
+      ]);
       if (token === endedToken && found !== null && found.reason !== null) {
         endedXp.value = found;
+        endedPlay.value = play;
         endedState.value = "ready";
       }
     } catch {
@@ -256,6 +312,7 @@ export const useProgressStore = defineStore("progress", () => {
   function followEnded(sid: string): void {
     endedSid.value = sid;
     endedXp.value = null;
+    endedPlay.value = null;
     endedState.value = "loading";
     levelStale = true;
     overviewStale = true;
@@ -276,6 +333,10 @@ export const useProgressStore = defineStore("progress", () => {
       if (achievementsShown()) {
         void readAchievements();
       }
+      challengesStale = true;
+      if (challengesShown()) {
+        void readChallenges();
+      }
       if (endedSid.value !== null && endedState.value !== "ready") {
         void readEnded();
       }
@@ -289,6 +350,9 @@ export const useProgressStore = defineStore("progress", () => {
       achievementsToken += 1;
       achievementsStale = true;
       achievementsState.value = "error";
+      challengesToken += 1;
+      challengesStale = true;
+      challengesState.value = "error";
       if (endedState.value === "loading") {
         endedToken += 1;
         endedState.value = "error";
@@ -297,6 +361,7 @@ export const useProgressStore = defineStore("progress", () => {
       levelStale = true;
       overviewStale = true;
       achievementsStale = true;
+      challengesStale = true;
     }
   }
 
@@ -347,7 +412,11 @@ export const useProgressStore = defineStore("progress", () => {
     levelState,
     endedSid,
     endedXp,
+    endedPlay,
     endedState,
+    challengeList,
+    challengesState,
+    showChallenges,
     overview,
     overviewState,
     achievements,

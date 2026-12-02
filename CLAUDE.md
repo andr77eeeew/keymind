@@ -30,7 +30,8 @@ src/                     Vue UI; src/typing/ is the non-reactive input path (ADR
                          src/relief/ draws the contour ground, src/stats/ is the pure logic
                          of the statistics screen (heat scales, relief hills, trends, tables),
                          src/brain/ words what the brain chose and what a session did to its targets,
-                         src/progress/ words XP, rewards, the streak, goals and quests
+                         src/progress/ words XP, rewards, the streak, goals, quests, challenges
+                         and ghost races
 src-tauri/src/
   journal/               append-only event journal
   projector/             journal -> SQLite derived tables
@@ -41,9 +42,10 @@ src-tauri/src/
                          ADR-0011; the starting test, ADR-0012), and loading of content/
   settings/              policies: settings_changed events and their cache
   imports/               TXT and EPUB import, kept only in the local data folder
-  rules/                 XP, levels, goals, the streak, quests, achievements and the reward
-                         ledger, run after each projector pass (ADR-0013); challenges join it
-                         during stage 4, tips at 6
+  rules/                 XP, levels, goals, the streak, quests, achievements, challenge rules and
+                         the reward ledger, run after each projector pass (ADR-0013, ADR-0014);
+                         tips join it at stage 6
+  ghost.rs               the ghost: which texts can be raced, rebuilding them, the trace (ADR-0014)
   sync/                  folder and Git sync of journals
   integrations/          LRCLIB, Windows media controls, yt-dlp
 content/                 word lists, passages, LICENSES.md; rules/*.toml are hand-written rule files

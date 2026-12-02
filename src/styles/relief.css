@@ -545,6 +545,19 @@ input {
 .tbl tbody tr {
   transition: background-color var(--dur-micro) var(--ease-out);
 }
+/* The Challenges tab: two tables with the same columns, so they line up. */
+.tbl--challenge {
+  table-layout: fixed;
+}
+.tbl--challenge th:nth-child(1) {
+  width: 20%;
+}
+.tbl--challenge th:nth-child(2) {
+  width: 46%;
+}
+.tbl--challenge th:nth-child(4) {
+  width: 10%;
+}
 .figure {
   display: grid;
   gap: var(--space-3xs);
@@ -935,6 +948,11 @@ html[data-kbd="off"] .app.app--zen:not(.app--video) .stage > .window--zen {
 .c.done {
   color: var(--color-done);
   box-shadow: none;
+}
+/* The ghost of a race: a thin mark under the character it has reached (ADR-0014). The cursor and
+   an error, defined after it, draw over it. */
+.c.ghost {
+  box-shadow: inset 0 -3px 0 var(--color-target);
 }
 .c.cur {
   color: var(--color-caret-ink);

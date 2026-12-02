@@ -4,7 +4,14 @@ import { DONE, ERROR, FIXED, type TypingEngine } from "./engine";
 export interface TextView {
   /** Repaints the old and the new cursor position, which covers every state change. */
   moveCursor(cursor: number): void;
+  /** Moves the ghost's marker, repainting its old and new position. */
+  moveGhost(pos: number): void;
   dispose(): void;
+}
+
+export interface TextViewOptions {
+  /** Blind mode: typed characters all look done, and errors are not marked until the end. */
+  blind?: boolean;
 }
 
 const CHUNK = 512;
@@ -53,13 +60,18 @@ export class TextRenderer implements TextView {
   private width = 0;
   private disposed = false;
   private readonly windowEl: HTMLElement;
+  private readonly blind: boolean;
+  /** The ghost's position, or -1 without a ghost. */
+  private ghost = -1;
 
   constructor(
     windowEl: HTMLElement,
     stream: HTMLElement,
     engine: TypingEngine,
+    options: TextViewOptions = {},
   ) {
     this.engine = engine;
+    this.blind = options.blind ?? false;
     this.stream = stream;
     this.windowEl = windowEl;
     this.cursor = engine.cursor;
@@ -117,6 +129,20 @@ export class TextRenderer implements TextView {
     }
     this.scrollToCursor();
     this.scheduleMaintenance();
+  }
+
+  moveGhost(pos: number): void {
+    const previous = this.ghost;
+    if (previous === pos) {
+      return;
+    }
+    this.ghost = pos;
+    for (const at of [previous, pos]) {
+      const span = this.spans[at - this.start];
+      if (at >= 0 && span) {
+        this.applyClass(span, at);
+      }
+    }
   }
 
   /** Replaces everything with chunks around `pos`. */
@@ -309,7 +335,10 @@ export class TextRenderer implements TextView {
   }
 
   private applyClass(span: HTMLElement, pos: number): void {
-    const state = this.engine.stateAt(pos);
+    let state = this.engine.stateAt(pos);
+    if (this.blind && (state === ERROR || state === FIXED)) {
+      state = DONE;
+    }
     const atCursor = pos === this.cursor;
     let name = "c";
     if (state === ERROR) {
@@ -326,6 +355,9 @@ export class TextRenderer implements TextView {
       } else if (state === FIXED) {
         name = "c fixed";
       }
+    }
+    if (pos === this.ghost) {
+      name += " ghost";
     }
     if (span.className !== name) {
       span.className = name;

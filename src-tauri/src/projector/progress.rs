@@ -10,6 +10,7 @@ use serde::Serialize;
 use time::Date;
 
 use super::ProjectorError;
+use super::challenges::{challenge_bests, ghost_wins};
 use super::model::knowledge;
 use super::queries::level;
 use crate::brain::LAYOUT;
@@ -284,6 +285,8 @@ pub fn lifetime(
         letters: u32::try_from(letters).unwrap_or(0),
         keys: measured(known.keys.values(), prior, day),
         pairs: measured(known.pairs.values(), prior, day),
+        challenge_bests: challenge_bests(connection)?,
+        ghost_wins: ghost_wins(connection)?,
     })
 }
 

@@ -11,6 +11,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
+use super::challenges::ChallengeKind;
 use super::quests::{MODES, RuleError, SessionFacts, good_id, within};
 use super::xp::{MAX_BONUS, MIN_PRACTICE_MS};
 use crate::journal::event::{RewardGranted, RewardKind};
@@ -116,6 +117,16 @@ pub enum Condition {
         ms: f64,
         count: u32,
     },
+    /// The best run of a kind of challenge, in the unit of that kind: characters, percent or WPM.
+    /// A failed No errors run counts nothing.
+    ChallengeBest {
+        challenge: ChallengeKind,
+        value: f64,
+    },
+    /// Races that beat their ghost.
+    GhostWins {
+        count: u32,
+    },
 }
 
 /// Reads and checks an achievement file. Every mistake is an error here, not a surprise later.
@@ -206,6 +217,14 @@ impl Condition {
                 within("ms", *ms, 50.0, 1_000.0)?;
                 within("count", *count, 1, LETTERS * LETTERS)
             }
+            Self::ChallengeBest { challenge, value } => match challenge {
+                ChallengeKind::NoErrors | ChallengeKind::SuddenDeath => {
+                    within("value", *value, 10.0, 100_000.0)
+                }
+                ChallengeKind::Blind => within("value", *value, 50.0, 100.0),
+                ChallengeKind::SpeedLadder => within("value", *value, 5.0, 300.0),
+            },
+            Self::GhostWins { count } => within("count", *count, 1, 100_000),
         }
     }
 
@@ -225,6 +244,8 @@ impl Condition {
             Self::FocusGain { .. } => "ms",
             Self::KeysUnder { .. } => "keys",
             Self::PairsUnder { .. } => "pairs",
+            Self::ChallengeBest { challenge, .. } => challenge.unit(),
+            Self::GhostWins { .. } => "wins",
         }
     }
 
@@ -326,6 +347,11 @@ impl Condition {
                 let found = life.pairs.iter().filter(|pair| pair.ms <= *ms).count();
                 (count(found), f64::from(*goal))
             }
+            Self::ChallengeBest { challenge, value } => (
+                life.challenge_bests.get(challenge).copied().unwrap_or(0.0),
+                *value,
+            ),
+            Self::GhostWins { count: goal } => (f64::from(life.ghost_wins), f64::from(*goal)),
         };
         Some(found)
     }
@@ -353,6 +379,9 @@ pub struct Lifetime {
     pub letters: u32,
     pub keys: Vec<Measured>,
     pub pairs: Vec<Measured>,
+    /// The best counted result of each kind of challenge.
+    pub challenge_bests: HashMap<ChallengeKind, f64>,
+    pub ghost_wins: u32,
 }
 
 /// One achievement as the Achievements tab shows it. A hidden one not yet earned tells nothing
@@ -694,6 +723,50 @@ when = { kind = "flawless", chars = 200 }
             ..off
         };
         assert_eq!(ids(&on), ["achievement-first", "achievement-week"]);
+    }
+
+    #[test]
+    fn challenges_count_their_best_run_and_races_their_wins() {
+        let life = Lifetime {
+            challenge_bests: [(ChallengeKind::SpeedLadder, 45.0)].into_iter().collect(),
+            ghost_wins: 3,
+            ..Lifetime::default()
+        };
+        let ladder = "{ kind = \"challenge_best\", challenge = \"speed_ladder\", value = 50 }";
+        assert_eq!(progress(ladder, &life), Some((45.0, 50.0)));
+        let blind = "{ kind = \"challenge_best\", challenge = \"blind\", value = 95 }";
+        assert_eq!(progress(blind, &life), Some((0.0, 95.0)));
+        assert_eq!(
+            progress("{ kind = \"ghost_wins\", count = 10 }", &life),
+            Some((3.0, 10.0))
+        );
+        let file = parse(&format!(
+            "[[achievement]]
+id = \"a\"
+title = \"A\"
+text = \"A.\"
+tier = 1
+when = {blind}
+"
+        ))
+        .unwrap();
+        assert_eq!(file.achievement[0].when.unit(), "percent");
+        for bad in [
+            "{ kind = \"challenge_best\", challenge = \"one_hand\", value = 50 }",
+            "{ kind = \"challenge_best\", challenge = \"blind\", value = 120 }",
+            "{ kind = \"ghost_wins\", count = 0 }",
+        ] {
+            let text = format!(
+                "[[achievement]]
+id = \"a\"
+title = \"A\"
+text = \"A.\"
+tier = 1
+when = {bad}
+"
+            );
+            assert!(parse(&text).is_err(), "{bad}");
+        }
     }
 
     #[test]

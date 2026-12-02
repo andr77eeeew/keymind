@@ -23,7 +23,7 @@ export type Screen =
   | "settings";
 
 /** The tabs of the Progress screen. Challenges join later in stage 4, Events in stage 5. */
-export type ProgressTab = "achievements" | "quests";
+export type ProgressTab = "achievements" | "quests" | "challenges";
 
 export const useAppStore = defineStore("app", () => {
   const info = ref<AppInfo | null>(null);

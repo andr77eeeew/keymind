@@ -26,6 +26,12 @@ function core(state: { status: string; reason: string | null }) {
     if (command === "achievements") {
       return { board: { items: [] }, error: null };
     }
+    if (command === "session_play") {
+      return { challenge: null, race: null, ghost: null };
+    }
+    if (command === "challenges") {
+      return { board: [], ghosts: [], error: null };
+    }
     if (command === "session_xp") {
       return {
         mode: "words",
@@ -128,6 +134,32 @@ describe("progress store", () => {
     await settle();
     expect(progress.endedState).toBe("ready");
     expect(progress.endedXp?.xp).toBe(10);
+  });
+
+  it("reads the challenge and race of an ended session with its XP", async () => {
+    core({ status: "idle", reason: "completed" });
+    const progress = useProgressStore();
+
+    progress.followEnded("s1");
+    await settle();
+    expect(progress.endedPlay).toEqual({
+      challenge: null,
+      race: null,
+      ghost: null,
+    });
+    expect(calls("session_play")).toBe(1);
+  });
+
+  it("reads the Challenges tab when it opens and after a failure", async () => {
+    core({ status: "idle", reason: null });
+    const progress = useProgressStore();
+
+    progress.showChallenges();
+    await settle();
+    expect(progress.challengesState).toBe("ready");
+    expect(progress.challengeList?.board).toEqual([]);
+    progress.statusChanged({ state: "failed", message: "disk" });
+    expect(progress.challengesState).toBe("error");
   });
 
   it("reports a failed projector instead of loading forever", async () => {

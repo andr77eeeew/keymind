@@ -57,6 +57,42 @@ export type TextSource =
   | { kind: "adaptive"; seed: number; recipe: Recipe }
   | { kind: "test"; passages: string[]; seconds: number };
 
+/** Mirrors `journal::event::ChallengeRule`: the four kinds the code knows (ADR-0014). */
+export type ChallengeRule =
+  | { kind: "no_errors" }
+  | { kind: "sudden_death"; pool: number }
+  | { kind: "blind" }
+  | {
+      kind: "speed_ladder";
+      pool: number;
+      /** WPM of the first step. */
+      start: number;
+      /** WPM added at each step. */
+      step: number;
+      /** Seconds of each step. */
+      every: number;
+      /** Seconds the speed is measured over. */
+      window: number;
+    };
+
+/** Mirrors `journal::event::ChallengeRun`: a challenge as one session ran it. */
+export type ChallengeRun = { id: string } & ChallengeRule;
+
+/** Where the ghost's cursor stood from `t`, in ms of active typing since its first press. */
+export interface GhostStep {
+  t: number;
+  cursor: number;
+}
+
+/** The run a race is against. Mirrors `commands::GhostRun`. */
+export interface GhostPlan {
+  sid: string;
+  ts: string;
+  wpm: number;
+  duration_ms: number;
+  trace: GhostStep[];
+}
+
 export type Mode = "adaptive" | "words" | "texts" | "zen" | "test";
 export type EndReason = "completed" | "aborted";
 
@@ -74,6 +110,9 @@ export interface SessionStarted extends SessionEvent {
   source: TextSource;
   settings: Settings;
   app: string;
+  challenge?: ChallengeRun;
+  /** The session this one raced. */
+  ghost?: string;
 }
 
 export interface KeystrokeEvent extends SessionEvent {
@@ -138,4 +177,9 @@ export interface SessionPlan {
   importOffset?: number;
   /** The length of the whole imported file. */
   importChars?: number;
+  /** A challenge session and its title. */
+  challenge?: ChallengeRun;
+  challengeTitle?: string;
+  /** A race against this run. */
+  ghost?: GhostPlan;
 }

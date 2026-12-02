@@ -5,6 +5,7 @@ pub mod brain;
 pub mod commands;
 pub mod error;
 pub mod generator;
+pub mod ghost;
 pub mod imports;
 pub mod integrations;
 pub mod journal;
@@ -214,6 +215,9 @@ pub fn run() -> Result<(), AppError> {
             commands::progress_overview,
             commands::achievements,
             commands::session_xp,
+            commands::challenges,
+            commands::session_play,
+            commands::ghost_race,
         ])
         .run(tauri::generate_context!())?;
     Ok(())

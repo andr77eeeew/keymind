@@ -11,16 +11,22 @@ import { probe } from "./probe";
 import type { TextView } from "./renderer";
 import {
   SCHEMA_VERSION,
+  type ChallengeRule,
+  type GhostStep,
   type EndReason,
   type JournalEvent,
   type KeystrokeEvent,
   type SessionPlan,
+  type SessionStarted,
   type Settings,
 } from "./types";
 
 const LAYOUT = "en-qwerty";
 const LIVE_INTERVAL_MS = 500;
-const LIMIT_CHECK_MS = 100;
+/** The time limit, the speed ladder and the ghost's marker all move on this tick. */
+const TICK_MS = 100;
+/** The ladder's ring of press times is compacted once this many old entries pile up. */
+const RING_COMPACT = 1024;
 /** A wrong key is often just a slip, so the message waits to see if the next one is right. */
 const STOP_MESSAGE_DELAY_MS = 600;
 const BACKSPACE_MESSAGE_MS = 3000;
@@ -39,6 +45,15 @@ export interface LiveStats {
   accuracy: number | null;
   /** From 0 to 1: how much of the text is done, or how much of the time is left. */
   progress: number;
+  /** The target WPM of the speed ladder now. */
+  target?: number;
+}
+
+type Ladder = Extract<ChallengeRule, { kind: "speed_ladder" }>;
+
+/** The ladder's target after `elapsedMs` of active typing: it climbs by a step every step time. */
+export function ladderTarget(rule: Ladder, elapsedMs: number): number {
+  return rule.start + rule.step * Math.floor(elapsedMs / (rule.every * 1000));
 }
 
 export type PauseReason = "esc" | "blur";
@@ -106,17 +121,33 @@ export class TypingSession {
   private backspaceMessage: ReturnType<typeof setTimeout> | null = null;
   private ended = false;
   private liveTimer: ReturnType<typeof setInterval> | null = null;
-  private limitTimer: ReturnType<typeof setInterval> | null = null;
+  private tickTimer: ReturnType<typeof setInterval> | null = null;
+  /** No errors and Sudden death end at the first wrong press. */
+  private readonly endsOnError: boolean;
+  private readonly ladder: Ladder | null;
+  /** Active times of correct presses, oldest first from `ringHead`, for the ladder's speed. */
+  private ring: number[] = [];
+  private ringHead = 0;
+  /** The step of the ghost's trace shown now, and the position its marker stands on. */
+  private ghostStep = -1;
+  private ghostCursor = 0;
 
   constructor(deps: SessionDeps) {
     this.plan = deps.plan;
-    this.settings = deps.settings;
+    const challenge = deps.plan.challenge;
+    // A challenge has its own rule for errors, and the journal records the policy it really ran.
+    this.settings = challenge
+      ? { ...deps.settings, on_error: "continue" }
+      : deps.settings;
+    this.endsOnError =
+      challenge?.kind === "no_errors" || challenge?.kind === "sudden_death";
+    this.ladder = challenge?.kind === "speed_ladder" ? challenge : null;
     this.appVersion = deps.appVersion;
     this.callbacks = deps.callbacks;
     this.now = deps.now ?? (() => performance.now());
     this.newId = deps.newId ?? (() => crypto.randomUUID());
     this.wallClock = deps.wallClock ?? localTimestamp;
-    this.engine = new TypingEngine(deps.plan.text, deps.settings.on_error);
+    this.engine = new TypingEngine(deps.plan.text, this.settings.on_error);
     this.messages = new Messages(deps.callbacks.message);
     this.batcher = new Batcher(deps.send, {
       onHealthChange: (healthy) => this.messages.set("disk", !healthy),
@@ -144,6 +175,9 @@ export class TypingSession {
 
   attachView(view: TextView | ZenView): void {
     this.view = view;
+    if (this.plan.ghost && "moveGhost" in view) {
+      view.moveGhost(this.ghostCursor);
+    }
   }
 
   handleKeyDown(event: SessionEventLike): void {
@@ -328,6 +362,9 @@ export class TypingSession {
     if (result.correct) {
       this.correct += 1;
       this.clearStopMessage();
+      if (this.ladder) {
+        this.ring.push(base.t - this.pausedTotal);
+      }
     } else if (this.settings.on_error === "stop" && this.stopMessage === null) {
       this.stopMessage = setTimeout(() => {
         this.stopMessage = null;
@@ -342,7 +379,8 @@ export class TypingSession {
       correct: result.correct,
       pos: result.pos,
     });
-    if (this.engine.finished) {
+    // A run its own rule ended counts as completed: it went as far as it could.
+    if (this.engine.finished || (this.endsOnError && !result.correct)) {
       void this.finish("completed");
     }
   }
@@ -386,7 +424,7 @@ export class TypingSession {
     this.sid = this.newId();
     this.t0 = event.timeStamp;
     this.messages.set("ready", false);
-    this.push({
+    const started: SessionStarted = {
       v: SCHEMA_VERSION,
       type: "session_started",
       sid: this.sid,
@@ -397,7 +435,14 @@ export class TypingSession {
       source: this.plan.source,
       settings: this.settings,
       app: this.appVersion,
-    });
+    };
+    if (this.plan.challenge) {
+      started.challenge = this.plan.challenge;
+    }
+    if (this.plan.ghost) {
+      started.ghost = this.plan.ghost.sid;
+    }
+    this.push(started);
     this.startTimers();
   }
 
@@ -453,13 +498,17 @@ export class TypingSession {
   private startTimers(): void {
     this.stopTimers();
     const timed = this.plan.seconds !== undefined;
-    // With the figures off and no limit, nothing on the screen would change.
-    if (!this.isZen && (timed || this.settings.live_figures)) {
+    // With the figures off and no limit, nothing on the screen would change. The ladder always
+    // shows its target.
+    if (
+      !this.isZen &&
+      (timed || this.ladder !== null || this.settings.live_figures)
+    ) {
       this.liveTimer = setInterval(() => this.reportLive(), LIVE_INTERVAL_MS);
       this.reportLive();
     }
-    if (timed) {
-      this.limitTimer = setInterval(() => this.checkLimit(), LIMIT_CHECK_MS);
+    if (timed || this.ladder !== null || this.plan.ghost) {
+      this.tickTimer = setInterval(() => this.tick(), TICK_MS);
     }
   }
 
@@ -468,9 +517,9 @@ export class TypingSession {
       clearInterval(this.liveTimer);
       this.liveTimer = null;
     }
-    if (this.limitTimer !== null) {
-      clearInterval(this.limitTimer);
-      this.limitTimer = null;
+    if (this.tickTimer !== null) {
+      clearInterval(this.tickTimer);
+      this.tickTimer = null;
     }
   }
 
@@ -493,15 +542,68 @@ export class TypingSession {
         this.isZen || this.chars === 0
           ? null
           : (this.correct / this.chars) * 100,
+      target: this.ladder ? ladderTarget(this.ladder, elapsed) : undefined,
     });
   }
 
-  private checkLimit(): void {
+  /** Work that follows the clock rather than the keys. A few comparisons, never a DOM read. */
+  private tick(): void {
+    const elapsed = this.activeElapsedMs(this.now());
     if (
       this.plan.seconds !== undefined &&
-      this.activeElapsedMs(this.now()) >= this.plan.seconds * 1000
+      elapsed >= this.plan.seconds * 1000
     ) {
       void this.finish("completed");
+      return;
+    }
+    if (this.ladder && this.ladderFell(this.ladder, elapsed)) {
+      void this.finish("completed");
+      return;
+    }
+    if (this.plan.ghost) {
+      this.moveGhost(this.plan.ghost.trace, elapsed);
+    }
+  }
+
+  /**
+   * True when the speed over the last window is under the target. Nothing is checked before one
+   * whole window has passed. Old presses leave the ring from its head, so each costs O(1) once.
+   */
+  private ladderFell(rule: Ladder, elapsed: number): boolean {
+    const windowMs = rule.window * 1000;
+    if (elapsed < windowMs) {
+      return false;
+    }
+    const from = elapsed - windowMs;
+    while (
+      this.ringHead < this.ring.length &&
+      this.ring[this.ringHead] <= from
+    ) {
+      this.ringHead += 1;
+    }
+    if (this.ringHead >= RING_COMPACT) {
+      this.ring = this.ring.slice(this.ringHead);
+      this.ringHead = 0;
+    }
+    const count = this.ring.length - this.ringHead;
+    const wpm = count / 5 / (windowMs / 60_000);
+    return wpm < ladderTarget(rule, elapsed);
+  }
+
+  /** The ghost starts with the first press and walks its trace on the clock. */
+  private moveGhost(trace: GhostStep[], elapsed: number): void {
+    let step = this.ghostStep;
+    while (step + 1 < trace.length && trace[step + 1].t <= elapsed) {
+      step += 1;
+    }
+    if (step === this.ghostStep) {
+      return;
+    }
+    this.ghostStep = step;
+    const cursor = trace[step].cursor;
+    if (cursor !== this.ghostCursor) {
+      this.ghostCursor = cursor;
+      (this.view as TextView | null)?.moveGhost(cursor);
     }
   }
 

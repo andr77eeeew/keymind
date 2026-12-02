@@ -14,6 +14,7 @@ use time::format_description::well_known::Rfc3339;
 use super::ProjectorError;
 use super::layout::key_for_char;
 use crate::brain::{letter_of, letter_of_code};
+use crate::ghost::text_key;
 use crate::journal::event::{
     Ignored, KeyKind, Keystroke, RewardGranted, RewardKind, SessionStarted, TextSource,
 };
@@ -50,6 +51,29 @@ struct Checkpoint {
     mode: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     focus: Option<Focus>,
+    /// How far the session came before its first error. Older checkpoints start from nothing.
+    #[serde(default)]
+    clean: Clean,
+}
+
+/// The characters reached before the first error, for the challenges (ADR-0014).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Serialize, Deserialize)]
+struct Clean {
+    reach: u64,
+    broken: bool,
+}
+
+impl Clean {
+    fn push(&mut self, key: &Keystroke) {
+        if self.broken || key.kind != KeyKind::Char || key.ignored.is_some() {
+            return;
+        }
+        if key.correct == Some(false) {
+            self.broken = true;
+        } else if let Some(pos) = key.pos {
+            self.reach = self.reach.max(pos + 1);
+        }
+    }
 }
 
 /// The focus key of an adaptive session and the brain's estimate for it at the start.
@@ -173,6 +197,7 @@ impl<'a> Applier<'a> {
         checkpoint.stats.push(event);
         match &event.body {
             EventBody::Keystroke(key) => {
+                checkpoint.clean.push(key);
                 push_key(checkpoint, key, &mut self.keys, &mut self.bigrams);
             }
             EventBody::SessionPaused(_) | EventBody::SessionResumed(_) => {
@@ -254,11 +279,24 @@ impl<'a> Applier<'a> {
             return Ok(());
         };
         let source = serde_json::to_string(&start.source).map_err(ProjectorError::BadState)?;
+        let challenge = start
+            .challenge
+            .as_ref()
+            .map(serde_json::to_string)
+            .transpose()
+            .map_err(ProjectorError::BadState)?;
+        // A challenge runs under its own rule, so it is no run for a ghost to race.
+        let text_key = start
+            .challenge
+            .is_none()
+            .then(|| text_key(&start.source))
+            .flatten();
         self.connection
             .prepare_cached(
                 "INSERT INTO sessions (sid, device, ts, started_ms, date, mode, layout, source,
-                     duration_ms, chars, correct, judged, judged_correct, backspaces, cpm, wpm)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, 0, 0, 0, 0, 0, 0, 0)",
+                     duration_ms, chars, correct, judged, judged_correct, backspaces, cpm, wpm,
+                     challenge, ghost, text_key)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, 0, 0, 0, 0, 0, 0, 0, ?9, ?10, ?11)",
             )?
             .execute(params![
                 start.sid,
@@ -269,6 +307,9 @@ impl<'a> Applier<'a> {
                 start.mode,
                 start.layout,
                 source,
+                challenge,
+                start.ghost,
+                text_key,
             ])?;
         let mut targets = BTreeMap::new();
         let mut focus = None;
@@ -302,6 +343,7 @@ impl<'a> Applier<'a> {
                     keys,
                     mode: start.mode.clone(),
                     focus,
+                    clean: Clean::default(),
                 }),
                 closed: false,
             },
@@ -316,7 +358,7 @@ impl<'a> Applier<'a> {
             "UPDATE sessions SET reason = ?2, duration_ms = ?3, chars = ?4, correct = ?5,
                  judged = ?6, judged_correct = ?7, backspaces = ?8, cpm = ?9, wpm = ?10,
                  accuracy = ?11, rhythm = ?12, practice_ms = ?13, xp_base = ?14, xp_bonus = ?15,
-                 xp = ?16
+                 xp = ?16, clean_chars = ?17
              WHERE sid = ?1",
         )?;
         let mut target = self.connection.prepare_cached(
@@ -363,6 +405,7 @@ impl<'a> Applier<'a> {
                 xp.base,
                 xp.bonus,
                 xp.total,
+                int(checkpoint.clean.reach),
             ])?;
             // A finished session keeps only its last sequence number, which still catches a
             // repeated batch.

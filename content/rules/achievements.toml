@@ -18,6 +18,9 @@
 #   focus_gain        ms (up to 20, one adaptive session)
 #   keys_under        ms, count (up to 26), accuracy (optional, percent)
 #   pairs_under       ms, count
+#   challenge_best    challenge (no_errors, sudden_death, blind, speed_ladder), value in the unit of
+#                     that kind: characters, accuracy percent or WPM (a failed No errors run counts 0)
+#   ghost_wins        count (races that beat their ghost)
 #
 # Hand-written for Keymind, MIT like the code.
 
@@ -85,6 +88,20 @@ title = "Quest taker"
 text = "Finish your first quest."
 tier = 1
 when = { kind = "quests", count = 1 }
+
+[[achievement]]
+id = "steady-passage"
+title = "Steady passage"
+text = "Pass the No errors challenge."
+tier = 1
+when = { kind = "challenge_best", challenge = "no_errors", value = 10 }
+
+[[achievement]]
+id = "past-self"
+title = "Past self"
+text = "Beat your ghost."
+tier = 1
+when = { kind = "ghost_wins", count = 1 }
 
 # ---- Silver
 
@@ -165,6 +182,27 @@ text = "Finish 20 quests."
 tier = 2
 when = { kind = "quests", count = 20 }
 
+[[achievement]]
+id = "last-man-standing"
+title = "Still standing"
+text = "Type 500 characters in Sudden death."
+tier = 2
+when = { kind = "challenge_best", challenge = "sudden_death", value = 500 }
+
+[[achievement]]
+id = "eyes-closed"
+title = "Eyes closed"
+text = "Finish Blind mode at 95% accuracy."
+tier = 2
+when = { kind = "challenge_best", challenge = "blind", value = 95 }
+
+[[achievement]]
+id = "climber"
+title = "Climber"
+text = "Hold 50 WPM on the speed ladder."
+tier = 2
+when = { kind = "challenge_best", challenge = "speed_ladder", value = 50 }
+
 # ---- Gold
 
 [[achievement]]
@@ -208,6 +246,20 @@ title = "Full gain"
 text = "Bring a focus key 20 ms down in one session."
 tier = 3
 when = { kind = "focus_gain", ms = 20 }
+
+[[achievement]]
+id = "ten-ghosts"
+title = "Ten ghosts"
+text = "Beat your ghost 10 times."
+tier = 3
+when = { kind = "ghost_wins", count = 10 }
+
+[[achievement]]
+id = "high-rung"
+title = "High rung"
+text = "Hold 75 WPM on the speed ladder."
+tier = 3
+when = { kind = "challenge_best", challenge = "speed_ladder", value = 75 }
 
 # ---- Platinum
 

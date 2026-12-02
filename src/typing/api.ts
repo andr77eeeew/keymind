@@ -1,7 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type {
+  ChallengeRule,
+  GhostPlan,
   JournalEvent,
+  Mode,
   SessionSummary,
   Settings,
   TextSource,
@@ -334,7 +337,8 @@ export type AchievementUnit =
   | "chars"
   | "ms"
   | "keys"
-  | "pairs";
+  | "pairs"
+  | "wins";
 
 /** Mirrors `achievements::AchievementView`. A hidden one not yet earned has no title or text. */
 export interface Achievement {
@@ -479,4 +483,105 @@ export function startingTest(seed: number): Promise<TestText> {
 /** The keys of one starting test on their own. Empty until the projector reaches its end. */
 export function sessionKeys(sid: string): Promise<KeyRow[]> {
   return invoke("session_keys", { sid });
+}
+
+// ---- Challenges and the ghost (ADR-0014) --------------------------------------------------------
+
+export type ChallengeKind = ChallengeRule["kind"];
+/** What a challenge result counts. Mirrors `challenges::ChallengeKind::unit`. */
+export type ChallengeUnit = "chars" | "percent" | "wpm";
+
+/** Mirrors `challenges::RunResult`. */
+export interface RunResult {
+  value: number;
+  /** Only No errors passes or fails. */
+  passed: boolean | null;
+}
+
+/** Mirrors `projector::challenges::ChallengeView`. */
+export interface ChallengeView {
+  id: string;
+  title: string;
+  text: string;
+  kind: ChallengeKind | null;
+  unit: ChallengeUnit | null;
+  rule: ChallengeRule;
+  best: RunResult | null;
+  runs: number;
+}
+
+/** Mirrors `commands::GhostItem`: a text with a ghost, for the Challenges tab. */
+export interface GhostItem {
+  sid: string;
+  device: string;
+  ts: string;
+  date: string;
+  mode: Mode;
+  source: TextSource;
+  duration_ms: number;
+  wpm: number;
+  accuracy: number | null;
+  runs: number;
+  last_ts: string;
+  passage_source: string | null;
+}
+
+/** Mirrors `commands::Challenges`. */
+export interface Challenges {
+  /** `null` when the rule file has an error, which `error` names. */
+  board: ChallengeView[] | null;
+  ghosts: GhostItem[];
+  error: string | null;
+}
+
+export function challenges(): Promise<Challenges> {
+  return invoke("challenges");
+}
+
+/** Mirrors `projector::challenges::Race`. */
+export interface Race {
+  ghost: string;
+  ghost_ms: number;
+  duration_ms: number;
+  /** `null` when the race was left with Esc. */
+  won: boolean | null;
+  margin_ms: number;
+}
+
+/** Mirrors `commands::ChallengeOfSession`. */
+export interface SessionChallenge {
+  id: string;
+  title: string | null;
+  kind: ChallengeKind | null;
+  unit: ChallengeUnit | null;
+  /** `null` when the run was left with Esc. */
+  result: RunResult | null;
+  best_before: RunResult | null;
+}
+
+/** Mirrors `commands::SessionPlay`. */
+export interface SessionPlay {
+  challenge: SessionChallenge | null;
+  race: Race | null;
+  /** The run a new race on this text would be against. */
+  ghost: string | null;
+}
+
+/** What a summary shows about challenges and races. Empty until the projector reaches it. */
+export function sessionPlay(sid: string): Promise<SessionPlay> {
+  return invoke("session_play", { sid });
+}
+
+/** Mirrors `commands::GhostRace`. */
+export interface GhostRace {
+  mode: Mode;
+  source: TextSource;
+  text: string;
+  passage_source: string | null;
+  ghost: GhostPlan;
+}
+
+/** A race on the text of `sid`. `null` when that text cannot be built again as it was. */
+export function ghostRace(sid: string): Promise<GhostRace | null> {
+  return invoke("ghost_race", { sid });
 }
