@@ -38,6 +38,14 @@ This file is written by `tools/content/build.py`, except where a section says ot
 | H. G. Wells | The War of the Worlds | 1898 | https://aleph.pglaf.org/cache/epub/36/pg36.txt |
 | H. G. Wells | The Time Machine | 1895 | https://aleph.pglaf.org/cache/epub/35/pg35.txt |
 
+## `code/` (hand-written)
+
+- **Source:** written for Keymind, not taken from any project. Not generated, so this section is kept
+  by hand in `tools/content/build.py`.
+- **License:** MIT, like the code.
+- **Use:** snippets for the Code mode (ADR-0015). `README.md` has the rules for writing one, and a
+  test checks them.
+
 ## `rules/*.toml` (hand-written)
 
 - **Source:** written for Keymind. Not generated, so this section is kept by hand in
