@@ -283,3 +283,122 @@ describe("session store", () => {
     expect(invoke).not.toHaveBeenCalledWith("session_summary", { sid: "s" });
   });
 });
+
+describe("code from the user's folders", () => {
+  const SHOP = { id: "f1", name: "shop", path: "C:/shop", found: true };
+  const BLOG = { id: "f2", name: "blog", path: "C:/blog", found: true };
+  const SNIPPET = { lang: "go", text: "a\nb", indent: 4, file: "a.go" };
+  let answers: Record<string, unknown>;
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    answers = {
+      list_code_folders: [SHOP],
+      code_folder_languages: [{ id: "go", files: 2 }],
+      pick_own_snippet: SNIPPET,
+    };
+    vi.mocked(invoke).mockReset();
+    vi.mocked(invoke).mockImplementation((command) => {
+      const answer = answers[command];
+      return answer instanceof Error
+        ? Promise.reject(answer.message)
+        : Promise.resolve(answer);
+    });
+  });
+
+  it("does not give the same fragment twice in a row", async () => {
+    const store = useSessionStore();
+    await store.refreshFolders();
+    store.mode = "code";
+    store.codeSource = "folder";
+    await store.start();
+    await store.start();
+    const picks = vi
+      .mocked(invoke)
+      .mock.calls.filter(([command]) => command === "pick_own_snippet")
+      .map(([, args]) => (args as { avoid: string | null }).avoid);
+    expect(picks).toEqual([null, "a\nb"]);
+  });
+
+  it("asks for a folder when there is none", async () => {
+    answers.list_code_folders = [];
+    const store = useSessionStore();
+    await store.refreshFolders();
+    store.mode = "code";
+    store.codeSource = "folder";
+    await store.start();
+    expect(store.startError).toBe("Choose a folder first.");
+  });
+
+  it("selects an added folder and changes nothing when the dialog is closed", async () => {
+    const store = useSessionStore();
+    await store.refreshFolders();
+    answers.add_code_folder = null;
+    await store.addFolder();
+    expect(store.folderId).toBe("f1");
+    answers.add_code_folder = BLOG;
+    answers.list_code_folders = [SHOP, BLOG];
+    store.folderLang = "go";
+    await store.addFolder();
+    expect(store.folderId).toBe("f2");
+    expect(store.folderLang).toBeNull();
+    expect(store.addingFolder).toBe(false);
+  });
+
+  it("says why a folder was refused and keeps the list", async () => {
+    const store = useSessionStore();
+    await store.refreshFolders();
+    answers.add_code_folder = new Error("this folder has no code to type");
+    await store.addFolder();
+    expect(store.folderError).toMatch(/^Nothing to type/);
+    expect(store.folders).toEqual([SHOP]);
+    expect(store.addingFolder).toBe(false);
+  });
+
+  it("moves to another folder when the chosen one is removed", async () => {
+    answers.list_code_folders = [SHOP, BLOG];
+    const store = useSessionStore();
+    await store.refreshFolders();
+    answers.list_code_folders = [BLOG];
+    await store.removeFolder("f1");
+    expect(invoke).toHaveBeenCalledWith("remove_code_folder", { id: "f1" });
+    expect(store.folderId).toBe("f2");
+  });
+
+  it("drops a language that the folder no longer has", async () => {
+    const store = useSessionStore();
+    await store.refreshFolders();
+    store.folderLang = "go";
+    await store.loadFolderLangs();
+    expect(store.folderLang).toBe("go");
+    answers.code_folder_languages = [{ id: "rust", files: 1 }];
+    await store.loadFolderLangs();
+    expect(store.folderLang).toBeNull();
+    expect(store.langCounts).toEqual([{ id: "rust", files: 1 }]);
+  });
+
+  it("starts again from a remembered folder", async () => {
+    answers.list_code_folders = [BLOG, SHOP];
+    answers.list_imports = [];
+    answers.stats_status = { state: "idle" };
+    answers.last_setups = [
+      {
+        mode: "code",
+        sid: "s",
+        ts: "2026-12-03T10:00:00Z",
+        source: { kind: "code_folder", id: "f1", typed: "go", lang: "go" },
+        this_device: true,
+      },
+    ];
+    const store = useSessionStore();
+    await store.loadHome();
+    expect(store.home.primary.line).toBe("Go from shop");
+    await store.startChoice(store.home.primary);
+    expect(store.plan?.source).toEqual({
+      kind: "code_folder",
+      id: "f1",
+      typed: "go",
+      lang: "go",
+    });
+  });
+});

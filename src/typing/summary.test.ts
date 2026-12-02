@@ -71,6 +71,12 @@ describe("summaryContent", () => {
     expect(content.note).toContain("Rhythm evenness is how steady");
   });
 
+  it("names the language of the user's own code", () => {
+    const source = { kind: "code_folder", id: "f1", typed: "rust" } as const;
+    const plan = { ...WORDS, mode: "code", source } as const;
+    expect(summaryContent(plan, SUMMARY, 18).sub).toBe("Code, your own Rust");
+  });
+
   it("names what a session was", () => {
     expect(summaryContent(TIMED, SUMMARY, 18).sub).toBe(
       "Words, 60 seconds from the 1,000 most common",

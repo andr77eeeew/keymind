@@ -228,3 +228,65 @@ describe("buildPlan for code", () => {
     expect(plan.source).toEqual({ kind: "code", id: "go/abs" });
   });
 });
+
+describe("buildPlan for the user's own code", () => {
+  const folder = { id: "f1", name: "shop", path: "C:/shop", found: true };
+
+  beforeEach(() => {
+    vi.mocked(invoke).mockReset();
+    vi.mocked(invoke).mockResolvedValue({
+      lang: "go",
+      text: "if x {\n    y\n}",
+      indent: 4,
+      file: "src/a.go",
+    });
+  });
+
+  it("keeps the path out of the journal and shows it under the text", async () => {
+    const plan = await buildPlan(
+      { mode: "code_folder", folder, lang: "go", tabs: true, avoid: "old" },
+      5,
+    );
+    expect(invoke).toHaveBeenCalledWith("pick_own_snippet", {
+      id: "f1",
+      lang: "go",
+      avoid: "old",
+      seed: 5,
+    });
+    expect(plan).toEqual({
+      mode: "code",
+      text: "if x {\n\ty\n}",
+      source: { kind: "code_folder", id: "f1", typed: "go", lang: "go" },
+      detail: "Go, shop",
+      caption: "src/a.go. Your file, read from its folder.",
+      indent: 4,
+      ownSnippet: "if x {\n    y\n}",
+    });
+  });
+
+  it("leaves out the language when any was asked for", async () => {
+    const plan = await buildPlan(
+      { mode: "code_folder", folder, lang: null, tabs: false },
+      5,
+    );
+    expect(plan.source).toEqual({ kind: "code_folder", id: "f1", typed: "go" });
+  });
+
+  it("says what is wrong with the folder", async () => {
+    const failure = async (cause: string, lang: string | null = null) => {
+      vi.mocked(invoke).mockRejectedValue(cause);
+      const setup = { mode: "code_folder", folder, lang, tabs: false } as const;
+      return buildPlan(setup, 5).catch((error: Error) => error.message);
+    };
+    expect(await failure("the folder was not found at C:/shop")).toMatch(
+      /^shop was not found/,
+    );
+    expect(await failure("this folder has no code to type", "go")).toMatch(
+      /^shop has no Go code to type/,
+    );
+    expect(await failure("this folder has no code to type")).toMatch(
+      /^shop has no code to type/,
+    );
+    expect(await failure("disk")).toMatch(/^shop could not be read/);
+  });
+});

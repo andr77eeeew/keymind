@@ -1335,6 +1335,21 @@ html[data-kbd="off"] .app:not(.app--video) .stage > .window--code {
   font-weight: 500;
   color: var(--color-ink);
 }
+/* A folder of code: its path stands under its name, because two folders can share one. */
+.lib__r--folder {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.lib__name {
+  min-width: 0;
+  display: grid;
+}
+.lib__path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
 .lib__note {
   grid-column: 1 / -1;
   font-size: var(--text-xs);

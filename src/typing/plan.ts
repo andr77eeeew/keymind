@@ -4,10 +4,12 @@ import {
   generateWords,
   loadImport,
   nextAdaptive,
+  pickOwnSnippet,
   pickPassage,
   pickSnippet,
   startingTest,
   type ChallengeView,
+  type CodeFolder,
   type GhostRace,
   type ImportedText,
 } from "./api";
@@ -37,6 +39,14 @@ export type SessionSetup =
       /** The user types indents as tabs, so the text has to hold them. */
       tabs: boolean;
       /** The snippet typed last, which should not come twice in a row. */
+      avoid?: string;
+    }
+  | {
+      mode: "code_folder";
+      folder: CodeFolder;
+      lang: string | null;
+      tabs: boolean;
+      /** The text typed last, as the core gave it. */
       avoid?: string;
     }
   | { mode: "zen" };
@@ -173,6 +183,33 @@ export async function buildPlan(
         indent: snippet.indent,
       };
     }
+    case "code_folder": {
+      const { folder, lang } = setup;
+      const snippet = await pickOwnSnippet(
+        folder.id,
+        lang,
+        setup.avoid ?? null,
+        seed,
+      ).catch((cause: unknown) => {
+        throw folderPlanError(String(cause), folder, lang);
+      });
+      return {
+        mode: "code",
+        text: setup.tabs
+          ? withTabs(snippet.text, snippet.indent)
+          : snippet.text,
+        source: {
+          kind: "code_folder",
+          id: folder.id,
+          typed: snippet.lang,
+          ...(lang === null ? {} : { lang }),
+        },
+        detail: `${langLabel(snippet.lang)}, ${folder.name}`,
+        caption: `${snippet.file}. Your file, read from its folder.`,
+        indent: snippet.indent,
+        ownSnippet: snippet.text,
+      };
+    }
     case "zen":
       return {
         mode: "zen",
@@ -181,6 +218,26 @@ export async function buildPlan(
         detail: "",
       };
   }
+}
+
+function folderPlanError(
+  message: string,
+  folder: CodeFolder,
+  lang: string | null,
+): PlanError {
+  if (message.includes("not found at")) {
+    return new PlanError(
+      `${folder.name} was not found. It was moved or deleted, or its drive is not connected.`,
+    );
+  }
+  if (message.includes("no code to type")) {
+    return new PlanError(
+      `${folder.name} has no ${lang === null ? "" : `${langLabel(lang)} `}code to type. Choose another language or folder.`,
+    );
+  }
+  return new PlanError(
+    `${folder.name} could not be read. Nothing was started. Try again or choose another folder.`,
+  );
 }
 
 /** What starting a challenge needs: a row of the Challenges tab, or the session that just ran it. */

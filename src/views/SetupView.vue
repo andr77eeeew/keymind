@@ -7,11 +7,12 @@ import SegControl from "../components/SegControl.vue";
 import { useAppStore } from "../stores/app";
 import { useSessionStore } from "../stores/session";
 import { useSettingsStore } from "../stores/settings";
-import { CODE_LANGS } from "../typing/code";
+import { CODE_LANGS, folderLangs } from "../typing/code";
 import {
   codeLine,
   importLine,
   isFinished,
+  ownCodeLine,
   passageLine,
   readPercent,
   wordsLine,
@@ -60,6 +61,10 @@ const languages: { value: string | null; label: string }[] = [
   { value: null, label: "Any" },
   ...CODE_LANGS.map(({ id, label }) => ({ value: id, label })),
 ];
+const codeSources = [
+  { value: "builtin", label: "Built-in" },
+  { value: "folder", label: "Your code" },
+] as const;
 const PANELS: Record<Mode, { title: string; text: string }> = {
   adaptive: {
     title: "Adaptive",
@@ -100,6 +105,22 @@ const indentNote = computed(() =>
 /** The key the next adaptive session works on, or null while unknown. */
 const nextFocus = ref<string | null>(null);
 
+const ownLangs = computed(() =>
+  folderLangs(session.langCounts ?? [], session.folderLang),
+);
+const folderFoot = computed<{ sum: string; why?: string }>(() => {
+  if (session.foldersState === "loading") {
+    return { sum: "", why: "Reading your list of folders." };
+  }
+  const folder = session.selectedFolder;
+  if (session.foldersState === "error" || folder === null) {
+    return { sum: "", why: "Add a folder to start." };
+  }
+  return folder.found
+    ? { sum: ownCodeLine(folder, session.folderLang) }
+    : { sum: "", why: "Choose a folder that is here to start." };
+});
+
 /** What the foot says, and whether Start can run. A reason takes the place of the summary. */
 const foot = computed<{ sum: string; why?: string; label?: string }>(() => {
   switch (session.mode) {
@@ -111,7 +132,9 @@ const foot = computed<{ sum: string; why?: string; label?: string }>(() => {
             : wordsLine(session.pool, undefined, session.wordSeconds),
       };
     case "code":
-      return { sum: codeLine(session.codeLang) };
+      return session.codeSource === "builtin"
+        ? { sum: codeLine(session.codeLang) }
+        : folderFoot.value;
     case "zen":
       return { sum: "Free typing, for as long as you like" };
     case "adaptive":
@@ -187,10 +210,23 @@ watch(
     session.difficulty,
     session.pool,
     session.codeLang,
+    session.codeSource,
+    session.folderId,
+    session.folderLang,
   ],
   () => {
     session.startError = null;
   },
+);
+
+// Only the open panel needs the languages, since reading them walks through the folder.
+watch(
+  () =>
+    session.mode === "code" && session.codeSource === "folder"
+      ? session.selectedFolder
+      : null,
+  () => void session.loadFolderLangs(),
+  { immediate: true },
 );
 
 onMounted(() => {
@@ -203,6 +239,7 @@ onMounted(() => {
       nextFocus.value = null;
     });
   void session.refreshImports();
+  void session.refreshFolders();
   void session.checkPaste();
   // Arriving to paste puts the cursor in the field. Otherwise Enter starts, as on Home.
   if (session.mode === "texts" && session.textSource === "paste") {
@@ -548,19 +585,143 @@ function confirmDelete(id: string): void {
             </div>
           </template>
 
-          <div v-if="session.mode === 'code'" class="setting">
-            <div>
-              <p class="setting__t">Language</p>
-              <p class="setting__d">{{ indentNote }}</p>
+          <template v-if="session.mode === 'code'">
+            <div class="setting">
+              <div><p class="setting__t">Code</p></div>
+              <div class="setting__c">
+                <SegControl
+                  v-model="session.codeSource"
+                  label="Code source"
+                  :options="codeSources"
+                />
+              </div>
             </div>
-            <div class="setting__c">
-              <SegControl
-                v-model="session.codeLang"
-                label="Language"
-                :options="languages"
-              />
+
+            <div v-if="session.codeSource === 'folder'" class="lib__wrap">
+              <div v-if="session.foldersState === 'loading'" aria-busy="true">
+                <span class="visually-hidden">Loading</span>
+                <div class="sk">
+                  <i style="--w: 92%" />
+                  <i style="--w: 74%" />
+                </div>
+              </div>
+              <div
+                v-else-if="session.foldersState === 'error'"
+                class="state state--error"
+              >
+                <p class="state__h">Your list of folders could not be read</p>
+                <p>
+                  The folders are not touched. Built-in code works as usual.
+                </p>
+                <div class="state__a">
+                  <button
+                    class="btn"
+                    type="button"
+                    @click="session.refreshFolders()"
+                  >
+                    Try again
+                  </button>
+                </div>
+              </div>
+              <template v-else>
+                <div v-if="session.folders.length === 0" class="state">
+                  <p class="state__h">No folders yet</p>
+                  <p>
+                    Add a folder with your code. Each session takes a block of 5
+                    to 15 lines from one of its files.
+                  </p>
+                </div>
+                <ul v-else class="lib">
+                  <li
+                    v-for="folder in session.folders"
+                    :key="folder.id"
+                    class="lib__r lib__r--folder"
+                  >
+                    <label class="lib__pick">
+                      <input
+                        type="radio"
+                        name="folder"
+                        :value="folder.id"
+                        :checked="session.folderId === folder.id"
+                        @change="session.chooseFolder(folder.id)"
+                      />
+                      <span class="lib__name">
+                        <span class="lib__t" :title="folder.name">{{
+                          folder.name
+                        }}</span>
+                        <span class="lib__path" :title="folder.path">{{
+                          folder.path
+                        }}</span>
+                      </span>
+                    </label>
+                    <span v-if="!folder.found" class="tag">Not found</span>
+                    <span v-else />
+                    <button
+                      type="button"
+                      class="btn btn--quiet btn--sm"
+                      :aria-label="`Remove ${folder.name} from the list`"
+                      @click="session.removeFolder(folder.id)"
+                    >
+                      Remove
+                    </button>
+                    <p v-if="!folder.found" class="lib__note">
+                      It was moved or deleted, or its drive is not connected.
+                    </p>
+                  </li>
+                </ul>
+                <p v-if="session.folderError" class="field__error" role="alert">
+                  {{ session.folderError }}
+                </p>
+                <div class="lib__add">
+                  <button
+                    type="button"
+                    class="btn"
+                    :disabled="session.addingFolder"
+                    @click="session.addFolder()"
+                  >
+                    Add a folder
+                  </button>
+                  <p class="field__help" role="status">
+                    {{
+                      session.addingFolder
+                        ? "Waiting for your choice. A large folder takes a moment to read."
+                        : "Only a link is kept, and your files are never copied or changed."
+                    }}
+                  </p>
+                </div>
+                <p class="field__help">
+                  The journal records every key, so the code you type can be
+                  read back from it. Lines that look like passwords or keys are
+                  left out, but do not add a folder you must keep secret.
+                </p>
+              </template>
             </div>
-          </div>
+
+            <div
+              v-if="session.codeSource === 'builtin' || session.selectedFolder"
+              class="setting"
+            >
+              <div>
+                <p class="setting__t">Language</p>
+                <p class="setting__d">{{ indentNote }}</p>
+              </div>
+              <div class="setting__c">
+                <SegControl
+                  v-if="session.codeSource === 'builtin'"
+                  v-model="session.codeLang"
+                  label="Language"
+                  :options="languages"
+                />
+                <SegControl
+                  v-else
+                  v-model="session.folderLang"
+                  label="Language"
+                  :options="ownLangs"
+                  :disabled="!session.selectedFolder?.found"
+                />
+              </div>
+            </div>
+          </template>
 
           <p v-if="session.mode === 'zen'" class="setup__none">
             Zen has nothing to set up. Backspace always works here.

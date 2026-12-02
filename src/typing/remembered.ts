@@ -1,4 +1,4 @@
-import type { ImportedText, LastSetupRow } from "./api";
+import type { CodeFolder, ImportedText, LastSetupRow } from "./api";
 import { langLabel } from "./code";
 import type { Mode, TextSource } from "./types";
 
@@ -107,6 +107,13 @@ export function codeLine(lang: string | null | undefined): string {
   return lang ? `A ${langLabel(lang)} snippet` : "A snippet in any language";
 }
 
+export function ownCodeLine(
+  folder: CodeFolder,
+  lang: string | null | undefined,
+): string {
+  return `${lang ? langLabel(lang) : "Your code"} from ${folder.name}`;
+}
+
 export function isFinished(item: ImportedText): boolean {
   return item.chars > 0 && item.offset >= item.chars;
 }
@@ -174,8 +181,49 @@ function finishedNoRepeat(title: string): NoRepeat {
   };
 }
 
-/** Says what a mode would start. A file is looked up here, since only the library has its title. */
-export function describe(used: Used, imports: readonly ImportedText[]): Choice {
+function folderNoRepeat(
+  thisDevice: boolean,
+  folders: readonly CodeFolder[],
+): NoRepeat {
+  const choose =
+    folders.length > 0
+      ? { primary: "Choose a folder", rowAction: "Choose" }
+      : { primary: "Add a folder", rowAction: "Add a folder" };
+  return thisDevice
+    ? {
+        heading: "Choose a folder with code",
+        why: "The folder from your last session is no longer on your list.",
+        rowText: "The folder is no longer on your list",
+        ...choose,
+      }
+    : {
+        heading: "Your code is on another computer",
+        why: "Folders stay on the computer they were added on.",
+        rowText: "The folder is not on this computer",
+        ...choose,
+      };
+}
+
+function missingNoRepeat(folder: CodeFolder): NoRepeat {
+  const heading = `${folder.name} was not found`;
+  return {
+    heading,
+    why: "The folder was moved or deleted, or its drive is not connected.",
+    primary: "Choose a folder",
+    rowText: heading,
+    rowAction: "Choose",
+  };
+}
+
+/**
+ * Says what a mode would start. A file is looked up here, since only the library has its title.
+ * `folders` is `null` while the list is not known, and then nothing can be said to be missing.
+ */
+export function describe(
+  used: Used,
+  imports: readonly ImportedText[],
+  folders: readonly CodeFolder[] | null = null,
+): Choice {
   const { source } = used;
   const name = NAMES[used.mode];
   const plain = (line: string): Choice => ({
@@ -213,6 +261,18 @@ export function describe(used: Used, imports: readonly ImportedText[]): Choice {
     }
     case "code":
       return plain(codeLine(source.lang));
+    case "code_folder": {
+      if (folders === null) {
+        return plain("Code from your folder");
+      }
+      const folder = folders.find((entry) => entry.id === source.id);
+      if (!folder) {
+        return stuck(folderNoRepeat(used.thisDevice, folders));
+      }
+      return folder.found
+        ? plain(ownCodeLine(folder, source.lang))
+        : stuck(missingNoRepeat(folder));
+    }
     case "zen":
       return plain("No setup and no figures");
     case "adaptive":
@@ -262,6 +322,7 @@ export interface HomeChoices {
 export function homeChoices(
   used: readonly Used[],
   imports: readonly ImportedText[],
+  folders: readonly CodeFolder[] | null = null,
 ): HomeChoices {
   const ordered = [...used];
   for (const mode of MODES) {
@@ -269,13 +330,22 @@ export function homeChoices(
       ordered.push(defaultUsed(mode));
     }
   }
-  const [primary, ...others] = ordered.map((entry) => describe(entry, imports));
+  const [primary, ...others] = ordered.map((entry) =>
+    describe(entry, imports, folders),
+  );
   return { primary, others };
 }
 
 export interface FailedImport {
   head: string;
   text: string;
+}
+
+/** Says why a folder was not added. */
+export function explainFolderError(message: string): string {
+  return message.includes("no code to type")
+    ? "Nothing to type was found in that folder, so it was not added. It needs source files with blocks of 5 to 15 lines."
+    : "That folder could not be added. Your list is unchanged. Try again.";
 }
 
 /** Turns the sentence of a failed import into the row the mockups draw. */

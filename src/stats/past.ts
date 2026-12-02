@@ -2,6 +2,7 @@ import type { SessionRow } from "../typing/api";
 import { wordsLine } from "../typing/remembered";
 import {
   codeSub,
+  ownCodeSub,
   summaryFigures,
   type SummaryContent,
 } from "../typing/summary";
@@ -24,6 +25,8 @@ function whatItWas(row: SessionRow, fileTitle: string | null): string {
       return fileTitle ? `${fileTitle}, your file` : "Your file";
     case "code":
       return codeSub(source.id);
+    case "code_folder":
+      return ownCodeSub(source.typed);
     case "zen":
       return "Zen, free typing";
     case "adaptive":
