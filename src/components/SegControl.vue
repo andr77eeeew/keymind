@@ -2,6 +2,8 @@
 defineProps<{
   label: string;
   options: readonly { value: T; label: string }[];
+  /** For a choice that means nothing under another one. */
+  disabled?: boolean;
 }>();
 
 const model = defineModel<T>({ required: true });
@@ -14,6 +16,7 @@ const model = defineModel<T>({ required: true });
       :key="String(option.value)"
       type="button"
       :aria-pressed="model === option.value"
+      :disabled="disabled"
       @click="model = option.value"
     >
       {{ option.label }}

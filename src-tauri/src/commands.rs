@@ -16,7 +16,7 @@ use crate::brain::model::{PRIOR_SAMPLES, day_number};
 use crate::brain::session::{AdaptiveSession, next_session};
 use crate::brain::{BAR_ERRORS, BAR_MS};
 use crate::generator::starting::{self, StartingTest};
-use crate::generator::{self, ContentError, ContentStore, Passage, adaptive};
+use crate::generator::{self, ContentError, ContentStore, Passage, Snippet, adaptive};
 use crate::ghost::{self, Step};
 use crate::imports::{ImportError, ImportedText, Library, Normalized, normalize_text};
 use crate::journal::event::TextSource;
@@ -60,6 +60,8 @@ pub enum CommandError {
     Read(#[from] JournalError),
     #[error("the built-in content has no passage of that difficulty")]
     NoPassage,
+    #[error("the built-in content has no code in that language")]
+    NoSnippet,
     #[error("the settings are unavailable because an earlier change failed")]
     SettingsLocked,
     #[error("not a local date: {0}")]
@@ -662,6 +664,24 @@ pub async fn pick_passage(
         generator::pick_passage(&passages, difficulty, seed)
             .cloned()
             .ok_or(CommandError::NoPassage)
+    })
+    .await
+}
+
+/// A built-in code snippet. `avoid` is the id of the one typed last.
+#[tauri::command]
+pub async fn pick_snippet(
+    state: State<'_, AppState>,
+    lang: Option<String>,
+    avoid: Option<String>,
+    seed: u32,
+) -> Result<Snippet, CommandError> {
+    let content = state.content.clone();
+    blocking(move || {
+        let snippets = content.snippets()?;
+        generator::pick_snippet(&snippets, lang.as_deref(), avoid.as_deref(), seed)
+            .cloned()
+            .ok_or(CommandError::NoSnippet)
     })
     .await
 }

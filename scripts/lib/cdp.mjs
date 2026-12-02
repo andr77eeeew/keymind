@@ -125,6 +125,12 @@ export async function launchApp({ exe, dataDir, timeoutMs = 60000 }) {
 }
 
 function descriptor(key) {
+  if (key === "\n") {
+    return { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 };
+  }
+  if (key === "\t") {
+    return { key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 };
+  }
   if (key === " ") {
     return { key, code: "Space", windowsVirtualKeyCode: 32 };
   }
@@ -162,7 +168,8 @@ function descriptor(key) {
 /** A full press: the same two events a keyboard gives, handled by the real input pipeline. */
 export async function press(send, key, modifiers = 0) {
   const d = descriptor(key);
-  const text = key.length === 1 ? key : undefined;
+  // Windows sends Enter as a carriage return, and Chromium expects the same.
+  const text = key === "\n" ? "\r" : key.length === 1 ? key : undefined;
   await send("Input.dispatchKeyEvent", {
     type: text ? "keyDown" : "rawKeyDown",
     ...d,

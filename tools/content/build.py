@@ -523,6 +523,14 @@ This file is written by `tools/content/build.py`, except where a section says ot
 | --- | --- | --- | --- |
 {books}
 
+## `code/` (hand-written)
+
+- **Source:** written for Keymind, not taken from any project. Not generated, so this section is kept
+  by hand in `tools/content/build.py`.
+- **License:** MIT, like the code.
+- **Use:** snippets for the Code mode (ADR-0015). `README.md` has the rules for writing one, and a
+  test checks them.
+
 ## `rules/*.toml` (hand-written)
 
 - **Source:** written for Keymind. Not generated, so this section is kept by hand in

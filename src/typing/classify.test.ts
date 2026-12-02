@@ -88,14 +88,16 @@ describe("classifyKey", () => {
     );
   });
 
-  it("blocks Tab, which would move the focus", () => {
+  it("names Tab, which only code with tabs uses, and leaves Alt+Tab alone", () => {
     expect(classifyKey(input({ code: "Tab", key: "Tab" }))).toEqual({
-      action: "none",
-      block: true,
+      action: "tab",
     });
+    expect(
+      classifyKey(input({ code: "Tab", key: "Tab", altKey: true })),
+    ).toEqual({ action: "none", block: false });
   });
 
-  it("names Enter, which only Zen uses, and ignores a held one", () => {
+  it("names Enter, which Zen and code use, and ignores a held one", () => {
     expect(classifyKey(input({ code: "Enter", key: "Enter" }))).toEqual({
       action: "enter",
     });

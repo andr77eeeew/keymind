@@ -256,6 +256,9 @@ export interface SlowTransition {
 const visible = (character: string): string =>
   character === " " ? "␣" : character;
 
+const isLineMove = (character: string): boolean =>
+  character === "\n" || character === "\t";
+
 /** Keeps the case, because a capital needs Shift and is a different movement of the hand. */
 export function slowestTransitions(
   bigrams: readonly BigramRow[],
@@ -263,9 +266,9 @@ export function slowestTransitions(
 ): SlowTransition[] {
   const slow: SlowTransition[] = [];
   for (const row of layoutBigrams(bigrams)) {
-    // Enter only happens in Zen, and a line break has no sign that could be read here.
+    // A pause at a line end is for reading the next line, not for reaching a key.
     const ms = timed(row);
-    if (ms !== null && row.first !== "\n" && row.second !== "\n") {
+    if (ms !== null && !isLineMove(row.first) && !isLineMove(row.second)) {
       slow.push({
         gram: visible(row.first) + visible(row.second),
         ms,

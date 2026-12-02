@@ -196,6 +196,18 @@ fn adaptive_and_test_sources_read_back_and_tolerate_new_fields() {
 }
 
 #[test]
+fn a_code_source_keeps_the_language_asked_for() {
+    for line in [
+        r#"{"kind":"code","id":"rust/flags","lang":"rust"}"#,
+        r#"{"kind":"code","id":"rust/flags"}"#,
+    ] {
+        let source: event::TextSource = serde_json::from_str(line).unwrap();
+        assert!(matches!(&source, event::TextSource::Code { id, .. } if id == "rust/flags"));
+        assert_eq!(serde_json::to_string(&source).unwrap(), line);
+    }
+}
+
+#[test]
 fn a_reward_line_has_the_documented_shape_and_a_later_kind_still_reads() {
     use super::event::{RewardGranted, RewardKind};
     let event = Event::new(EventBody::RewardGranted(RewardGranted {

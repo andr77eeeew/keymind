@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS tasks (
+  id INTEGER PRIMARY KEY,
+  title VARCHAR(120) NOT NULL,
+  priority SMALLINT DEFAULT 3 CHECK (priority BETWEEN 1 AND 5),
+  done BOOLEAN NOT NULL DEFAULT FALSE,
+  project_id INTEGER REFERENCES projects (id) ON DELETE CASCADE,
+  UNIQUE (project_id, title)
+);

@@ -59,6 +59,56 @@ describe("TypingEngine in keep-going mode", () => {
   });
 });
 
+describe("TypingEngine with placed characters", () => {
+  /** `_` marks a placed character, shown as a space. */
+  function engine(marked: string, onError: "continue" | "stop" = "continue") {
+    return new TypingEngine(
+      marked.replace(/_/g, " "),
+      onError,
+      Uint8Array.from(marked, (c) => (c === "_" ? 1 : 0)),
+    );
+  }
+
+  it("jumps over them after a press, right or wrong", () => {
+    const right = engine("a\n__b");
+    right.type("a");
+    expect(right.type("\n")).toEqual({ pos: 1, expected: "\n", correct: true });
+    expect(right.cursor).toBe(4);
+    expect(right.stateAt(2)).toBe(DONE);
+
+    const wrong = engine("a\n__b");
+    wrong.type("a");
+    wrong.type("x");
+    expect(wrong.cursor).toBe(4);
+    expect(wrong.stateAt(1)).toBe(ERROR);
+  });
+
+  it("waits before them in stop mode", () => {
+    const e = engine("a\n__b", "stop");
+    e.type("a");
+    e.type("x");
+    expect(e.cursor).toBe(1);
+    expect(e.stateAt(2)).toBe(UPCOMING);
+  });
+
+  it("jumps back over them with Backspace", () => {
+    const e = engine("a\n__b");
+    e.type("a");
+    e.type("\n");
+    expect(e.backspace()).toBe(1);
+    expect(e.cursor).toBe(1);
+    expect(e.stateAt(2)).toBe(UPCOMING);
+  });
+
+  it("starts past them, and ends when only they are left", () => {
+    const e = engine("_a_");
+    expect(e.cursor).toBe(1);
+    expect(e.backspace()).toBeNull();
+    e.type("a");
+    expect(e.finished).toBe(true);
+  });
+});
+
 describe("TypingEngine in stop mode", () => {
   it("stays on a wrong key until the right one, then marks it fixed", () => {
     const engine = new TypingEngine("ab", "stop");

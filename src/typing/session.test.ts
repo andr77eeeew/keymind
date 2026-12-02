@@ -28,6 +28,10 @@ const SETTINGS: Settings = {
   streak_freeze: true,
   goal_minutes: 15,
   goal_sessions: 5,
+  code_indents: "auto",
+  code_indent_with: "spaces",
+  code_brackets: false,
+  code_symbols: true,
   letters: "gradual",
 };
 
@@ -703,5 +707,69 @@ describe("TypingSession", () => {
       await session.finish("aborted");
       expect((events[0] as SessionStarted).ghost).toBe("old");
     });
+  });
+});
+
+describe("TypingSession in code", () => {
+  const CODE_PLAN: SessionPlan = {
+    mode: "code",
+    text: "a\n  b",
+    source: { kind: "code", id: "python/x" },
+    detail: "",
+  };
+  const enter = (at: number) => key("Enter", at, { code: "Enter" });
+  const tab = (at: number) => key("Tab", at, { code: "Tab" });
+  const chars = (events: JournalEvent[]) =>
+    events.filter(
+      (event): event is KeystrokeEvent => event.type === "keystroke",
+    );
+
+  it("types Enter, and journals nothing for the indent it places", async () => {
+    const { session, events } = setup(CODE_PLAN);
+    session.handleKeyDown(key("a", 10));
+    const press = enter(20);
+    session.handleKeyDown(press);
+    session.handleKeyDown(key("b", 30));
+    await vi.waitFor(() =>
+      expect(events[events.length - 1]?.type).toBe("session_ended"),
+    );
+    expect(press.prevented).toBe(true);
+    expect(
+      chars(events).map(({ key: typed, code, pos, correct }) => [
+        typed,
+        code,
+        pos,
+        correct,
+      ]),
+    ).toEqual([
+      ["a", "KeyA", 0, true],
+      ["\n", "Enter", 1, true],
+      ["b", "KeyB", 4, true],
+    ]);
+  });
+
+  it("takes Tab only where the text has tabs", () => {
+    const typed: Settings = {
+      ...SETTINGS,
+      code_indents: "typed",
+      code_indent_with: "tabs",
+    };
+    const tabs = setup({ ...CODE_PLAN, text: "a\n\tb" }, typed).session;
+    tabs.handleKeyDown(key("a", 10));
+    tabs.handleKeyDown(enter(20));
+    tabs.handleKeyDown(tab(30));
+    expect(tabs.engine.cursor).toBe(3);
+
+    const spaces = setup(CODE_PLAN).session;
+    const press = tab(10);
+    spaces.handleKeyDown(press);
+    expect(press.prevented).toBe(true);
+    expect(spaces.started).toBe(false);
+  });
+
+  it("leaves Enter out of a text of one line", () => {
+    const { session } = setup();
+    session.handleKeyDown(enter(10));
+    expect(session.started).toBe(false);
   });
 });

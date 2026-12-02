@@ -1,0 +1,48 @@
+# projected_files
+device | file | bytes | events | bad_lines | unknown | duplicates | orphans
+dev-a | 2026-12-02.jsonl | 2022 | 14 | 0 | 0 | 0 | 0
+# session_state
+sid | last_seq | state
+c1 | 14 | NULL
+# sessions
+sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | challenge | ghost | text_key | clean_chars
+c1 | dev-a | 2026-12-02T18:00:00+02:00 | 1796227200000 | 2026-12-02 | code | en-qwerty | {"kind":"code","id":"python/if","lang":"python"} | completed | 1270.0 | 10 | 9 | 10 | 9 | 1 | 425.1968503937008 | 85.03937007874016 | 90.0 | 77.83034994090093 | 1270.0 | 0 | 0 | 0 | NULL | NULL | NULL | 5
+# key_stats
+date | layout | code | presses | samples | sum_us | sum_sq_us | errors
+2026-12-02 | en-qwerty | Enter | 3 | 1 | 120000 | 14400000000 | 1
+2026-12-02 | en-qwerty | KeyA | 1 | 1 | 100000 | 10000000000 | 0
+2026-12-02 | en-qwerty | KeyB | 1 | 1 | 180000 | 32400000000 | 0
+2026-12-02 | en-qwerty | KeyC | 1 | 1 | 110000 | 12100000000 | 0
+2026-12-02 | en-qwerty | KeyF | 1 | 1 | 100000 | 10000000000 | 0
+2026-12-02 | en-qwerty | KeyI | 1 | 0 | 0 | 0 | 0
+2026-12-02 | en-qwerty | Semicolon | 1 | 1 | 110000 | 12100000000 | 0
+2026-12-02 | en-qwerty | Space | 1 | 1 | 100000 | 10000000000 | 0
+# bigram_stats
+date | layout | first | second | presses | samples | sum_us | sum_sq_us | errors
+2026-12-02 | en-qwerty | \n | c | 1 | 1 | 110000 | 12100000000 | 0
+2026-12-02 | en-qwerty |   | a | 1 | 1 | 100000 | 10000000000 | 0
+2026-12-02 | en-qwerty | : | \n | 1 | 0 | 0 | 0 | 1
+2026-12-02 | en-qwerty | a | : | 1 | 1 | 110000 | 12100000000 | 0
+2026-12-02 | en-qwerty | b | \n | 1 | 1 | 120000 | 14400000000 | 0
+2026-12-02 | en-qwerty | f |   | 1 | 1 | 100000 | 10000000000 | 0
+2026-12-02 | en-qwerty | i | f | 1 | 1 | 100000 | 10000000000 | 0
+# model_state
+layout | gram | half_life | last_date | samples | sum_ms | sum_sq_ms | presses | errors | mastered | total_samples
+en-qwerty | a | 2.0 | 2026-12-02 | 1.0 | 100.0 | 10000.0 | 1.0 | 0.0 | 0 | 1
+en-qwerty | b | 2.0 | 2026-12-02 | 1.0 | 180.0 | 32400.0 | 1.0 | 0.0 | 0 | 1
+en-qwerty | c | 2.0 | 2026-12-02 | 1.0 | 110.0 | 12100.0 | 1.0 | 0.0 | 0 | 1
+en-qwerty | f | 2.0 | 2026-12-02 | 1.0 | 100.0 | 10000.0 | 1.0 | 0.0 | 0 | 1
+en-qwerty | i | 2.0 | 2026-12-02 | 0.0 | 0.0 | 0.0 | 1.0 | 0.0 | 0 | 0
+en-qwerty | if | 2.0 | 2026-12-02 | 1.0 | 100.0 | 10000.0 | 1.0 | 0.0 | 0 | 1
+# session_targets
+sid | gram | before_ms | presses | samples | sum_us | errors
+# session_keys
+sid | layout | code | presses | samples | sum_us | errors
+# rewards
+id | kind | ts | ts_ms | device | xp
+# daily_stats
+date | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
+2026-12-02 | 1 | 1270.0 | 1270.0 | 9 | 10 | 9 | 778.3034994090093 | 10
+# last_setups
+mode | sid | device | ts | source
+code | c1 | dev-a | 2026-12-02T18:00:00+02:00 | {"kind":"code","id":"python/if","lang":"python"}

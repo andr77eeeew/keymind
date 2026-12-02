@@ -26,11 +26,22 @@ export class TypingEngine {
   /** The wrong characters shown on error glyphs. Few, so a map beats one slot per character. */
   private readonly typedWrong = new Map<number, string>();
   private readonly onError: OnError;
+  /**
+   * Characters the app places by itself, such as the indents of code. The cursor never stands on
+   * one, and no press ever types one (ADR-0015).
+   */
+  private readonly placed: Uint8Array | null;
 
-  constructor(text: string, onError: OnError) {
+  constructor(
+    text: string,
+    onError: OnError,
+    placed: Uint8Array | null = null,
+  ) {
     this.text = text;
     this.onError = onError;
+    this.placed = placed;
     this.states = new Uint8Array(text.length);
+    this.cursor = this.skipPlaced(0);
   }
 
   get finished(): boolean {
@@ -38,6 +49,9 @@ export class TypingEngine {
   }
 
   stateAt(pos: number): number {
+    if (this.placed?.[pos]) {
+      return pos < this.cursor ? DONE : UPCOMING;
+    }
     return this.states[pos] & STATE_MASK;
   }
 
@@ -58,12 +72,12 @@ export class TypingEngine {
     if (correct) {
       this.states[pos] = wasWrong ? FIXED | WAS_WRONG : DONE;
       this.typedWrong.delete(pos);
-      this.cursor = pos + 1;
+      this.cursor = this.skipPlaced(pos + 1);
     } else {
       this.states[pos] = ERROR | WAS_WRONG;
       this.typedWrong.set(pos, key);
       if (this.onError === "continue") {
-        this.cursor = pos + 1;
+        this.cursor = this.skipPlaced(pos + 1);
       }
     }
     return { pos, expected, correct };
@@ -77,11 +91,23 @@ export class TypingEngine {
     if ((this.states[this.cursor] & STATE_MASK) === ERROR) {
       return this.clear(this.cursor);
     }
-    if (this.cursor === 0) {
+    let pos = this.cursor - 1;
+    while (pos >= 0 && this.placed?.[pos]) {
+      pos -= 1;
+    }
+    if (pos < 0) {
       return null;
     }
-    this.cursor -= 1;
-    return this.clear(this.cursor);
+    this.cursor = pos;
+    return this.clear(pos);
+  }
+
+  private skipPlaced(from: number): number {
+    let pos = from;
+    while (this.placed?.[pos]) {
+      pos += 1;
+    }
+    return pos;
   }
 
   private clear(pos: number): number {

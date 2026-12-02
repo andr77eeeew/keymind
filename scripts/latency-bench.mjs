@@ -30,6 +30,7 @@ const GHOST_STEP_MS = 42;
 const NAMES = {
   zen: "Zen",
   adaptive: "Adaptive",
+  code: "Code",
   rewards: "Rewards",
   ghost: "Ghost",
   ladder: "Speed ladder",
@@ -80,7 +81,7 @@ function describe(values) {
 
 /**
  * Types one session and returns the presses sent. `kind` is "text" or a key of `NAMES`. The
- * adaptive text comes from the brain, so it replaces the given one. "rewards" is a plain text with a
+ * adaptive text and the code come from the core, so they replace the given one. "rewards" is a plain text with a
  * reward in the band all the time.
  */
 async function typeSession(app, given, budget, kind) {
@@ -120,6 +121,12 @@ async function typeSession(app, given, budget, kind) {
     }
     await press(app.send, text[cursor]);
     cursor += 1;
+    if (kind === "code" && text[cursor - 1] === "\n") {
+      // Indents place themselves, as the settings are by default.
+      while (text[cursor] === " ") {
+        cursor += 1;
+      }
+    }
     sent += 1;
     await schedule();
   }
@@ -140,7 +147,7 @@ async function checkPageState(app) {
 
 /**
  * Zen has no text to follow, so it types the given text and appends all of it. Adaptive sessions
- * are short, so it takes several of them.
+ * and snippets of code are short, so it takes several of them.
  */
 async function benchLength(app, length, kind = "text") {
   const text = buildText(length);
@@ -321,6 +328,8 @@ try {
   results.push(await benchLength(app, 100_000, "zen"));
   console.error("Typing in Adaptive...");
   results.push(await benchLength(app, 1_000, "adaptive"));
+  console.error("Typing code...");
+  results.push(await benchLength(app, 1_000, "code"));
   for (const kind of ["rewards", "ghost", "ladder"]) {
     console.error(`Typing with ${NAMES[kind]}...`);
     results.push(await benchLength(app, 100_000, kind));

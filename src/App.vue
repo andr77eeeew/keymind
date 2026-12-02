@@ -103,12 +103,12 @@ onMounted(async () => {
     };
     bench.__keymindStart = async (
       text: string,
-      mode?: "zen" | "adaptive" | "ghost" | "ladder",
+      mode?: "zen" | "adaptive" | "code" | "ghost" | "ladder",
       ghostStepMs = 0,
     ): Promise<string> => {
-      // The brain picks the adaptive text, so the bench types whatever it chose.
-      if (mode === "adaptive") {
-        session.mode = "adaptive";
+      // The core picks these texts, so the bench types whatever it got.
+      if (mode === "adaptive" || mode === "code") {
+        session.mode = mode;
         await session.start();
         return session.plan?.text ?? "";
       }

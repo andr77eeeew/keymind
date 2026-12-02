@@ -12,6 +12,8 @@ export default tseslint.config(
       "src-tauri/gen/",
       "design/",
       "tools/content/.venv/",
+      // Snippets to type, not code that runs.
+      "content/",
     ],
   },
   js.configs.recommended,

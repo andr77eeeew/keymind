@@ -18,6 +18,10 @@ const DEFAULTS: Settings = {
   streak_freeze: true,
   goal_minutes: 15,
   goal_sessions: 5,
+  code_indents: "auto",
+  code_indent_with: "spaces",
+  code_brackets: false,
+  code_symbols: true,
 };
 
 export const useSettingsStore = defineStore("settings", () => {
@@ -48,6 +52,7 @@ export const useSettingsStore = defineStore("settings", () => {
     const root = document.documentElement;
     root.dataset.theme = dark ? "dark" : "light";
     root.dataset.figures = settings.value.live_figures ? "on" : "off";
+    root.dataset.symbols = settings.value.code_symbols ? "on" : "off";
     // The clean mode hides everything marked `gam`, as in the mockups.
     root.dataset.gam = settings.value.gamification ? "on" : "off";
     root.dataset.rewardMotion = settings.value.reward_animations ? "on" : "off";

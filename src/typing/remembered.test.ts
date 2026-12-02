@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ImportedText, LastSetupRow } from "./api";
 import {
+  codeLine,
   describe as describeChoice,
   explainImportError,
   homeChoices,
@@ -106,6 +107,11 @@ describe("lines", () => {
     expect(passageLine(3)).toBe("A hard passage");
   });
 
+  it("describes the language of code", () => {
+    expect(codeLine("sql")).toBe("A SQL snippet");
+    expect(codeLine(undefined)).toBe("A snippet in any language");
+  });
+
   it("says where a file continues", () => {
     expect(importLine(WALDEN)).toBe("Walden, continues at 36%");
     expect(importLine({ ...WALDEN, offset: 0 })).toBe(
@@ -191,7 +197,12 @@ describe("homeChoices", () => {
     const { primary, others } = homeChoices([], []);
     expect(primary.name).toBe("Adaptive");
     expect(primary.line).toBe("The brain picks the session");
-    expect(others.map((row) => row.name)).toEqual(["Words", "Texts", "Zen"]);
+    expect(others.map((row) => row.name)).toEqual([
+      "Words",
+      "Texts",
+      "Code",
+      "Zen",
+    ]);
     expect(others[0].line).toBe("25 words from the 1,000 most common");
   });
 
@@ -214,6 +225,7 @@ describe("homeChoices", () => {
       "Words",
       "Adaptive",
       "Texts",
+      "Code",
     ]);
   });
 });

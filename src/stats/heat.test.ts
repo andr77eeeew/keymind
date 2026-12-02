@@ -193,12 +193,13 @@ describe("transitionMatrix", () => {
 });
 
 describe("slowestTransitions", () => {
-  it("keeps the case, shows a space and leaves out line breaks", () => {
+  it("keeps the case, shows a space and leaves out line breaks and tabs", () => {
     const rows = slowestTransitions([
       bigram("T", "h", 300),
       bigram("e", " ", 400),
       bigram("\n", "a", 900),
       bigram("a", "\n", 900),
+      bigram("\t", "a", 900),
       bigram("t", "h", 100),
     ]);
     expect(rows.map((row) => row.gram)).toEqual(["e␣", "Th", "th"]);

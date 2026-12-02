@@ -4,9 +4,9 @@ An offline desktop touch-typing trainer for Windows. It records every keystroke 
 a local journal and uses that data to find your weak keys and transitions, then
 builds training around them. "Keymind" is a working name.
 
-**Status: typing core (roadmap stage 1).** Words, Texts and Zen work, with a journal
-of every keystroke and a session summary. The adaptive training comes in later
-stages. The full plan is in
+**Status: roadmap stage 5 is in progress.** Adaptive training, Words, Texts, Code and
+Zen work, with statistics, levels, quests, achievements, challenges and ghost races.
+Symbol training and events come next. The full plan is in
 [`docs/SPEC.md`](docs/SPEC.md) (in Russian), and architecture decisions are in
 [`docs/adr/`](docs/adr/).
 

@@ -1,4 +1,5 @@
 import type { ImportedText, LastSetupRow } from "./api";
+import { langLabel } from "./code";
 import type { Mode, TextSource } from "./types";
 
 /** What a mode last ran, from the journal or from a session that just ended. */
@@ -31,12 +32,19 @@ export interface Choice {
 }
 
 /** The modes Home offers. Adaptive comes first, so it is the primary on first launch. */
-export const MODES: readonly Mode[] = ["adaptive", "words", "texts", "zen"];
+export const MODES: readonly Mode[] = [
+  "adaptive",
+  "words",
+  "texts",
+  "code",
+  "zen",
+];
 
 const NAMES: Record<Mode, string> = {
   adaptive: "Adaptive",
   words: "Words",
   texts: "Texts",
+  code: "Code",
   zen: "Zen",
   test: "Starting test",
 };
@@ -58,6 +66,7 @@ const DEFAULTS: Record<Mode, TextSource> = {
   // The seed is a placeholder, because a repeat always draws a new one.
   words: { kind: "words", seed: 0, pool: 1000, count: 25 },
   texts: { kind: "passage", id: "" },
+  code: { kind: "code", id: "" },
   zen: { kind: "zen" },
 };
 
@@ -92,6 +101,10 @@ export function passageLine(difficulty: number | null | undefined): string {
       DIFFICULTIES[difficulty]) ||
     "A passage of any difficulty"
   );
+}
+
+export function codeLine(lang: string | null | undefined): string {
+  return lang ? `A ${langLabel(lang)} snippet` : "A snippet in any language";
 }
 
 export function isFinished(item: ImportedText): boolean {
@@ -198,6 +211,8 @@ export function describe(used: Used, imports: readonly ImportedText[]): Choice {
         ? stuck(finishedNoRepeat(item.title))
         : plain(importLine(item));
     }
+    case "code":
+      return plain(codeLine(source.lang));
     case "zen":
       return plain("No setup and no figures");
     case "adaptive":

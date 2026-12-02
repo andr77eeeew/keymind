@@ -225,6 +225,25 @@ export function pickPassage(
   return invoke("pick_passage", { difficulty, seed });
 }
 
+/** Mirrors `generator::Snippet`. */
+export interface Snippet {
+  id: string;
+  lang: string;
+  /** Lines joined with line feeds, indented with spaces. */
+  text: string;
+  /** Spaces in one level of indent. */
+  indent: number;
+}
+
+/** A `null` language is any of them, and `avoid` is the snippet typed last. */
+export function pickSnippet(
+  lang: string | null,
+  avoid: string | null,
+  seed: number,
+): Promise<Snippet> {
+  return invoke("pick_snippet", { lang, avoid, seed });
+}
+
 export function cleanText(text: string): Promise<CleanText> {
   return invoke("clean_text", { text });
 }

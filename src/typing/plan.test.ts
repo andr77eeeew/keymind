@@ -191,3 +191,40 @@ describe("buildPlan for the screens", () => {
     expect(plan.detail).toBe("Book");
   });
 });
+
+describe("buildPlan for code", () => {
+  beforeEach(() => {
+    vi.mocked(invoke).mockReset();
+    vi.mocked(invoke).mockResolvedValue({
+      id: "go/abs",
+      lang: "go",
+      text: "if x {\n    y\n}",
+      indent: 4,
+    });
+  });
+
+  it("asks for a language and journals it with the snippet", async () => {
+    const plan = await buildPlan(
+      { mode: "code", lang: "go", tabs: false, avoid: "go/level" },
+      5,
+    );
+    expect(invoke).toHaveBeenCalledWith("pick_snippet", {
+      lang: "go",
+      avoid: "go/level",
+      seed: 5,
+    });
+    expect(plan).toEqual({
+      mode: "code",
+      text: "if x {\n    y\n}",
+      source: { kind: "code", id: "go/abs", lang: "go" },
+      detail: "Go, built-in snippet",
+      indent: 4,
+    });
+  });
+
+  it("turns the indents into tabs when the user types them so", async () => {
+    const plan = await buildPlan({ mode: "code", lang: null, tabs: true }, 5);
+    expect(plan.text).toBe("if x {\n\ty\n}");
+    expect(plan.source).toEqual({ kind: "code", id: "go/abs" });
+  });
+});

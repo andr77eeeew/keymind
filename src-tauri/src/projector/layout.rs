@@ -67,6 +67,9 @@ fn en_qwerty(c: char) -> Option<&'static str> {
         '.' | '>' => "Period",
         '/' | '?' => "Slash",
         ' ' => "Space",
+        // Line ends and typed indents in code (ADR-0015).
+        '\n' => "Enter",
+        '\t' => "Tab",
         _ => return None,
     })
 }
@@ -98,6 +101,12 @@ mod tests {
                 "no key for {text:?}"
             );
         }
+    }
+
+    #[test]
+    fn line_ends_and_tabs_of_code_have_their_keys() {
+        assert_eq!(key_for_char(EN_QWERTY, "\n"), Some("Enter"));
+        assert_eq!(key_for_char(EN_QWERTY, "\t"), Some("Tab"));
     }
 
     #[test]
