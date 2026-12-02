@@ -1,0 +1,14 @@
+{"v":1,"type":"session_started","sid":"c1","seq":1,"ts":"2026-12-02T18:00:00+02:00","mode":"code","layout":"en-qwerty","source":{"kind":"code","id":"python/if","lang":"python"},"settings":{"on_error":"continue","backspace":"allowed","theme":"system","code_indents":"auto","code_indent_with":"spaces","code_brackets":false,"code_symbols":true},"app":"0.1.0"}
+{"v":1,"type":"keystroke","sid":"c1","seq":2,"t":0.0,"kind":"char","code":"KeyI","key":"i","expected":"i","correct":true,"pos":0}
+{"v":1,"type":"keystroke","sid":"c1","seq":3,"t":100.0,"kind":"char","code":"KeyF","key":"f","expected":"f","correct":true,"pos":1}
+{"v":1,"type":"keystroke","sid":"c1","seq":4,"t":200.0,"kind":"char","code":"Space","key":" ","expected":" ","correct":true,"pos":2}
+{"v":1,"type":"keystroke","sid":"c1","seq":5,"t":300.0,"kind":"char","code":"KeyA","key":"a","expected":"a","correct":true,"pos":3}
+{"v":1,"type":"keystroke","sid":"c1","seq":6,"t":350.0,"kind":"modifier","code":"ShiftLeft"}
+{"v":1,"type":"keystroke","sid":"c1","seq":7,"t":410.0,"kind":"char","code":"Semicolon","key":":","expected":":","correct":true,"pos":4,"mods":["ShiftLeft"]}
+{"v":1,"type":"keystroke","sid":"c1","seq":8,"t":510.0,"kind":"char","code":"Semicolon","key":";","expected":"\n","correct":false,"pos":5}
+{"v":1,"type":"keystroke","sid":"c1","seq":9,"t":710.0,"kind":"backspace","code":"Backspace","pos":5}
+{"v":1,"type":"keystroke","sid":"c1","seq":10,"t":860.0,"kind":"char","code":"Enter","key":"\n","expected":"\n","correct":true,"pos":5}
+{"v":1,"type":"keystroke","sid":"c1","seq":11,"t":1040.0,"kind":"char","code":"KeyB","key":"b","expected":"b","correct":true,"pos":10}
+{"v":1,"type":"keystroke","sid":"c1","seq":12,"t":1160.0,"kind":"char","code":"Enter","key":"\n","expected":"\n","correct":true,"pos":11}
+{"v":1,"type":"keystroke","sid":"c1","seq":13,"t":1270.0,"kind":"char","code":"KeyC","key":"c","expected":"c","correct":true,"pos":12}
+{"v":1,"type":"session_ended","sid":"c1","seq":14,"t":1270.0,"reason":"completed","duration":1270.0}

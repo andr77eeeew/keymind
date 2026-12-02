@@ -264,6 +264,10 @@ mod tests {
         for none in [
             TextSource::Zen,
             TextSource::Paste { chars: 10 },
+            TextSource::Code {
+                id: "rust/flags".to_owned(),
+                lang: None,
+            },
             TextSource::Import {
                 id: "f".to_owned(),
                 offset: 0,

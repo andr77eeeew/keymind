@@ -1,4 +1,4 @@
-//! Built-in word lists and passages, shipped as files next to the app.
+//! Built-in word lists, passages and code snippets, shipped as files next to the app.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -7,6 +7,7 @@ use std::sync::{Arc, OnceLock};
 use serde::{Deserialize, Serialize};
 
 use super::markov::Chain;
+use super::snippets::{self, Snippet};
 
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum ContentError {
@@ -48,6 +49,7 @@ pub struct ContentStore {
     words: OnceLock<Result<WordData, ContentError>>,
     chain: OnceLock<Result<Arc<Chain>, ContentError>>,
     passages: OnceLock<Result<Arc<Vec<Passage>>, ContentError>>,
+    snippets: OnceLock<Result<Arc<Vec<Snippet>>, ContentError>>,
 }
 
 impl ContentStore {
@@ -57,6 +59,7 @@ impl ContentStore {
             words: OnceLock::new(),
             chain: OnceLock::new(),
             passages: OnceLock::new(),
+            snippets: OnceLock::new(),
         }
     }
 
@@ -91,9 +94,15 @@ impl ContentStore {
             })
             .clone()
     }
+
+    pub fn snippets(&self) -> Result<Arc<Vec<Snippet>>, ContentError> {
+        self.snippets
+            .get_or_init(|| snippets::load(&self.dir.join("code")).map(Arc::new))
+            .clone()
+    }
 }
 
-fn read(path: &Path) -> Result<String, ContentError> {
+pub(super) fn read(path: &Path) -> Result<String, ContentError> {
     fs::read_to_string(path).map_err(|error| ContentError::Unreadable {
         path: path.display().to_string(),
         message: error.to_string(),

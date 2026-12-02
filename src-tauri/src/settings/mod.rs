@@ -51,6 +51,25 @@ pub enum LetterPolicy {
     All,
 }
 
+/// Who types the indent of a code line (ADR-0015).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CodeIndents {
+    /// The cursor moves past it after Enter, as in an editor.
+    #[default]
+    Auto,
+    Typed,
+}
+
+/// What a typed indent is made of. It changes nothing while indents are automatic.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CodeIndentWith {
+    #[default]
+    Spaces,
+    Tabs,
+}
+
 /// Missing keys take their default, so old caches and journals keep working.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -80,6 +99,13 @@ pub struct Settings {
     pub goal_minutes: u32,
     /// The weekly goal, in sessions.
     pub goal_sessions: u32,
+    pub code_indents: CodeIndents,
+    pub code_indent_with: CodeIndentWith,
+    /// Typing an opening bracket also places its closing one. Off by default, unlike the other
+    /// policies: closing brackets are what the code mode is there to train (ADR-0015).
+    pub code_brackets: bool,
+    /// Line ends, indent dots and heavier symbols on the typing screen.
+    pub code_symbols: bool,
 }
 
 /// The goals the editor allows, so a typo cannot set a goal of a million minutes.
@@ -102,6 +128,10 @@ impl Default for Settings {
             streak_freeze: true,
             goal_minutes: 15,
             goal_sessions: 5,
+            code_indents: CodeIndents::default(),
+            code_indent_with: CodeIndentWith::default(),
+            code_brackets: false,
+            code_symbols: true,
         }
     }
 }
@@ -287,6 +317,10 @@ mod tests {
         assert!(settings.streaks);
         assert!(settings.streak_freeze);
         assert_eq!((settings.goal_minutes, settings.goal_sessions), (15, 5));
+        assert_eq!(settings.code_indents, CodeIndents::Auto);
+        assert_eq!(settings.code_indent_with, CodeIndentWith::Spaces);
+        assert!(!settings.code_brackets, "the one policy off by default");
+        assert!(settings.code_symbols);
     }
 
     #[test]
@@ -303,6 +337,17 @@ mod tests {
         assert!(settings.with("goal_minutes", &json!(601)).is_none());
         assert!(settings.with("goal_sessions", &json!(-1)).is_none());
         assert!(settings.with("goal_sessions", &json!(2.5)).is_none());
+    }
+
+    #[test]
+    fn the_code_policies_take_their_own_values_only() {
+        let settings = Settings::default();
+        let typed = settings.with("code_indents", &json!("typed")).unwrap();
+        assert_eq!(typed.code_indents, CodeIndents::Typed);
+        let tabs = typed.with("code_indent_with", &json!("tabs")).unwrap();
+        assert_eq!(tabs.code_indent_with, CodeIndentWith::Tabs);
+        assert!(tabs.with("code_indent_with", &json!("both")).is_none());
+        assert!(tabs.with("code_brackets", &json!("on")).is_none());
     }
 
     #[test]

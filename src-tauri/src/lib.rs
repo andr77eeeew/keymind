@@ -198,6 +198,7 @@ pub fn run() -> Result<(), AppError> {
             commands::rebuild_stats,
             commands::generate_words,
             commands::pick_passage,
+            commands::pick_snippet,
             commands::next_adaptive,
             commands::brain_next,
             commands::clean_text,

@@ -143,6 +143,14 @@ pub enum TextSource {
         seed: u32,
         recipe: Recipe,
     },
+    /// A built-in code snippet (ADR-0015). `id` starts with its language, such as
+    /// `rust/rolling-mean`. `lang` is the language asked for, which Home repeats, and missing means
+    /// any. Which characters were placed by themselves follows from `settings` in the same event.
+    Code {
+        id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        lang: Option<String>,
+    },
     /// The starting test: passages in this order, under a time limit.
     Test {
         passages: Vec<String>,

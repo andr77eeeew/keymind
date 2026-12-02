@@ -1,15 +1,17 @@
 //! Exercise text generation: random frequent words, built-in passages, and the brain's adaptive
-//! texts (ADR-0011).
+//! texts (ADR-0011), and the choice of code snippets (ADR-0015).
 
 pub mod adaptive;
 pub mod content;
 pub mod markov;
+pub mod snippets;
 pub mod starting;
 
 use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{Rng, SeedableRng};
 
 pub use content::{ContentError, ContentStore, Passage};
+pub use snippets::{Snippet, pick_snippet};
 
 /// Picks `count` words uniformly from the `pool` most frequent ones, never the same word twice in
 /// a row, and joins them with spaces. The same arguments always give the same text, so a seed in
