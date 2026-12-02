@@ -42,7 +42,8 @@ src-tauri/src/
                          ADR-0011; the starting test, ADR-0012), built-in code snippets
                          (ADR-0015), and loading of content/
   settings/              policies: settings_changed events and their cache
-  imports/               TXT and EPUB import, kept only in the local data folder
+  imports/               TXT and EPUB import, kept only in the local data folder; folders of the
+                         user's own code, read in place and cut into fragments (ADR-0016)
   rules/                 XP, levels, goals, the streak, quests, achievements, challenge rules and
                          the reward ledger, run after each projector pass (ADR-0013, ADR-0014);
                          tips join it at stage 6
