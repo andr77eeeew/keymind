@@ -5,11 +5,13 @@ import {
   loadImport,
   nextAdaptive,
   pickPassage,
+  pickSnippet,
   startingTest,
   type ChallengeView,
   type GhostRace,
   type ImportedText,
 } from "./api";
+import { langLabel, withTabs } from "./code";
 import { poolText } from "./remembered";
 import type { ChallengeRun, SessionPlan } from "./types";
 
@@ -28,6 +30,15 @@ export type SessionSetup =
   | { mode: "passage"; difficulty: number | null }
   | { mode: "paste"; text: string }
   | { mode: "import"; item: ImportedText }
+  | {
+      mode: "code";
+      /** `null` is any language. */
+      lang: string | null;
+      /** The user types indents as tabs, so the text has to hold them. */
+      tabs: boolean;
+      /** The snippet typed last, which should not come twice in a row. */
+      avoid?: string;
+    }
   | { mode: "zen" };
 
 /** Thrown when a setup cannot give a text, with a message the user can act on. */
@@ -145,6 +156,21 @@ export async function buildPlan(
         caption: "Your file. It stays on this computer.",
         importOffset: offset,
         importChars: full.length,
+      };
+    }
+    case "code": {
+      const snippet = await pickSnippet(setup.lang, setup.avoid ?? null, seed);
+      return {
+        mode: "code",
+        text: setup.tabs
+          ? withTabs(snippet.text, snippet.indent)
+          : snippet.text,
+        source:
+          setup.lang === null
+            ? { kind: "code", id: snippet.id }
+            : { kind: "code", id: snippet.id, lang: setup.lang },
+        detail: `${langLabel(snippet.lang)}, built-in snippet`,
+        indent: snippet.indent,
       };
     }
     case "zen":

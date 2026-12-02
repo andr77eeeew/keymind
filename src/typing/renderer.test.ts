@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { placedPositions } from "./code";
 import { TypingEngine } from "./engine";
-import { chunkEnd, TextRenderer } from "./renderer";
+import { chunkEnd, codeChunkEnd, TextRenderer } from "./renderer";
 
 function setup(
   text: string,
@@ -31,6 +32,107 @@ describe("chunkEnd", () => {
   it("cuts anyway when a text has no spaces", () => {
     expect(chunkEnd("a".repeat(5000), 0)).toBe(2048);
     expect(chunkEnd("a".repeat(5000), 4000)).toBe(5000);
+  });
+});
+
+describe("codeChunkEnd", () => {
+  it("cuts just after a line end", () => {
+    const text = `${"a".repeat(2100)}\n${"b".repeat(3000)}`;
+    expect(codeChunkEnd(text, 0)).toBe(2101);
+    expect(codeChunkEnd("a b\nc", 0)).toBe(5);
+  });
+});
+
+describe("TextRenderer for code", () => {
+  /** Lines are counted from the line ends, which is what a browser does with them. */
+  function code(text: string, lines = 10) {
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(
+      function (this: HTMLElement) {
+        let top = 0;
+        for (let el = this.previousElementSibling; el;) {
+          top += el.textContent === "↵" ? 1 : 0;
+          el = el.previousElementSibling;
+        }
+        return top;
+      },
+    );
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      (el) =>
+        new Proxy(real(el), {
+          get: (target, name) =>
+            name === "getPropertyValue"
+              ? () => String(lines)
+              : Reflect.get(target, name),
+        }),
+    );
+    const windowEl = document.createElement("div");
+    const stream = document.createElement("div");
+    windowEl.append(stream);
+    const engine = new TypingEngine(
+      text,
+      "continue",
+      placedPositions(text, { code_indents: "auto", code_brackets: false }),
+    );
+    const renderer = new TextRenderer(windowEl, stream, engine, {
+      code: true,
+    });
+    const glyph = (i: number): HTMLElement =>
+      stream.querySelectorAll<HTMLElement>(".c")[i];
+    const type = (keys: string): void => {
+      for (const key of keys) {
+        engine.type(key);
+        renderer.moveCursor(engine.cursor);
+      }
+    };
+    return { engine, renderer, stream, glyph, type };
+  }
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("draws a line end as a glyph with the real one after it", () => {
+    const { stream, glyph } = code("a:\n  b");
+    expect(stream.textContent).toBe("a:↵\n  b");
+    expect(stream.querySelectorAll(".w")).toHaveLength(0);
+    expect(glyph(1).className).toBe("c sym");
+    expect(glyph(2).className).toBe("c nl");
+    expect(glyph(3).className).toBe("c ind");
+  });
+
+  it("repaints every indent the cursor jumped over, both ways", () => {
+    const { engine, renderer, glyph, type } = code("a\n  b");
+    type("a\n");
+    expect(glyph(1).className).toBe("c done nl");
+    expect(glyph(2).className).toBe("c done ind");
+    expect(glyph(3).className).toBe("c done ind");
+    expect(glyph(4).className).toBe("c cur");
+
+    engine.backspace();
+    renderer.moveCursor(engine.cursor);
+    expect(glyph(1).className).toBe("c cur nl");
+    expect(glyph(2).className).toBe("c ind");
+    expect(glyph(4).className).toBe("c");
+  });
+
+  it("gives a wrong Enter a sign", () => {
+    const { glyph, type } = code("ab\nc");
+    type("\n");
+    expect(glyph(0).dataset.typed).toBe("↵");
+  });
+
+  it("rests the cursor on the fifth line and stops at the last one", () => {
+    const text = Array.from({ length: 10 }, () => "a").join("\n");
+    const { stream, type } = code(text, 6);
+    const shift = () => stream.style.transform;
+    type("a\na\na\na\n");
+    expect(shift()).toBe("translateY(0px)");
+    type("a\n");
+    expect(shift()).toBe("translateY(-1px)");
+    type("a\na\na\n");
+    expect(shift()).toBe("translateY(-4px)");
+    type("a\n");
+    expect(shift()).toBe("translateY(-4px)");
   });
 });
 

@@ -1,3 +1,4 @@
+import { langLabel, snippetLang } from "./code";
 import { bookOf } from "./plan";
 import { readPercent, wordsLine } from "./remembered";
 import type { SessionPlan, SessionSummary } from "./types";
@@ -52,6 +53,11 @@ export function wordsReached(text: string, cursor: number): number {
   return count;
 }
 
+/** What a code session was, for a fresh and a saved summary. */
+export function codeSub(id: string): string {
+  return `Code, a ${langLabel(snippetLang(id))} snippet`;
+}
+
 function subLine(
   plan: SessionPlan,
   early: boolean,
@@ -79,6 +85,8 @@ function subLine(
       return "Your text";
     case "import":
       return `${plan.detail}, your file`;
+    case "code":
+      return codeSub(source.id);
     case "zen":
       return "Zen, free typing";
     case "adaptive":

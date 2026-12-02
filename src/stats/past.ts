@@ -1,6 +1,10 @@
 import type { SessionRow } from "../typing/api";
 import { wordsLine } from "../typing/remembered";
-import { summaryFigures, type SummaryContent } from "../typing/summary";
+import {
+  codeSub,
+  summaryFigures,
+  type SummaryContent,
+} from "../typing/summary";
 import { modeName, whenText } from "./tables";
 
 const CLOSED_NOTE = "The app closed before this session ended.";
@@ -18,6 +22,8 @@ function whatItWas(row: SessionRow, fileTitle: string | null): string {
       return "Your text";
     case "import":
       return fileTitle ? `${fileTitle}, your file` : "Your file";
+    case "code":
+      return codeSub(source.id);
     case "zen":
       return "Zen, free typing";
     case "adaptive":

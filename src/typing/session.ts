@@ -5,6 +5,7 @@ import {
   isAppShortcut,
   type KeyInput,
 } from "./classify";
+import { placedPositions } from "./code";
 import { TypingEngine } from "./engine";
 import { Messages, type MessageKind } from "./messages";
 import { probe } from "./probe";
@@ -125,6 +126,9 @@ export class TypingSession {
   /** No errors and Sudden death end at the first wrong press. */
   private readonly endsOnError: boolean;
   private readonly ladder: Ladder | null;
+  /** Enter and Tab are characters only where the text has them. */
+  private readonly takesEnter: boolean;
+  private readonly takesTab: boolean;
   /** Active times of correct presses, oldest first from `ringHead`, for the ladder's speed. */
   private ring: number[] = [];
   private ringHead = 0;
@@ -147,7 +151,14 @@ export class TypingSession {
     this.now = deps.now ?? (() => performance.now());
     this.newId = deps.newId ?? (() => crypto.randomUUID());
     this.wallClock = deps.wallClock ?? localTimestamp;
-    this.engine = new TypingEngine(deps.plan.text, this.settings.on_error);
+    const { text } = deps.plan;
+    this.takesEnter = this.isZen || text.includes("\n");
+    this.takesTab = text.includes("\t");
+    this.engine = new TypingEngine(
+      text,
+      this.settings.on_error,
+      deps.plan.mode === "code" ? placedPositions(text, this.settings) : null,
+    );
     this.messages = new Messages(deps.callbacks.message);
     this.batcher = new Batcher(deps.send, {
       onHealthChange: (healthy) => this.messages.set("disk", !healthy),
@@ -208,8 +219,14 @@ export class TypingSession {
         break;
       case "enter":
         event.preventDefault();
-        if (this.isZen) {
+        if (this.takesEnter) {
           this.onChar(event, "\n");
+        }
+        break;
+      case "tab":
+        event.preventDefault();
+        if (this.takesTab) {
+          this.onChar(event, "\t");
         }
         break;
       case "modifier":

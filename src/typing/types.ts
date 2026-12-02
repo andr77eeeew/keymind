@@ -6,6 +6,9 @@ export type OnError = "continue" | "stop";
 export type BackspacePolicy = "allowed" | "blocked";
 export type Theme = "light" | "dark" | "system";
 export type LetterPolicy = "gradual" | "all";
+/** Automatic indents are placed after Enter, so they are not typed. */
+export type CodeIndents = "auto" | "typed";
+export type CodeIndentWith = "spaces" | "tabs";
 
 /** Mirrors `settings::Settings`. */
 export interface Settings {
@@ -26,6 +29,13 @@ export interface Settings {
   goal_minutes: number;
   /** Sessions a week, 1 to 100. */
   goal_sessions: number;
+  code_indents: CodeIndents;
+  /** Only means something for typed indents. */
+  code_indent_with: CodeIndentWith;
+  /** Closing brackets place themselves, as in an editor (ADR-0015). */
+  code_brackets: boolean;
+  /** Indents, line ends and symbols stand out in code. */
+  code_symbols: boolean;
 }
 
 /** Mirrors `journal::event::Recipe`. */
@@ -54,6 +64,8 @@ export type TextSource =
   | { kind: "paste"; chars: number }
   | { kind: "import"; id: string; offset: number }
   | { kind: "zen" }
+  /** `lang` is the language asked for, and missing means any. */
+  | { kind: "code"; id: string; lang?: string }
   | { kind: "adaptive"; seed: number; recipe: Recipe }
   | { kind: "test"; passages: string[]; seconds: number };
 
@@ -93,7 +105,7 @@ export interface GhostPlan {
   trace: GhostStep[];
 }
 
-export type Mode = "adaptive" | "words" | "texts" | "zen" | "test";
+export type Mode = "adaptive" | "words" | "texts" | "code" | "zen" | "test";
 export type EndReason = "completed" | "aborted";
 
 interface SessionEvent {
@@ -169,6 +181,8 @@ export interface SessionPlan {
   detail: string;
   /** Letters and transitions in focus, shown beside the mode of an adaptive session. */
   focus?: string[];
+  /** Spaces in one level of indent, for a code session. */
+  indent?: number;
   /** Shown under the text, such as the author of a passage. */
   caption?: string;
   /** Author, title and year of a passage. */

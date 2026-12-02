@@ -12,8 +12,10 @@ export type KeyAction =
   /** A character of the text. */
   | { action: "char"; key: string }
   | { action: "backspace" }
-  /** A new line in Zen. Anywhere else it does nothing, so it cannot press a button. */
+  /** A new line in Zen and in code. Elsewhere it does nothing, so it cannot press a button. */
   | { action: "enter" }
+  /** One level of indent in code that asks for tabs. Elsewhere it does nothing. */
+  | { action: "tab" }
   /** Shift, Ctrl, Alt or Win, kept so later stages can tell a Shift error from a letter error. */
   | { action: "modifier" }
   /** A character of another alphabet, which means the wrong layout is active. */
@@ -63,8 +65,11 @@ export function classifyKey(input: KeyInput): KeyAction {
   if (input.key === "Enter") {
     return { action: "enter" };
   }
+  if (input.key === "Tab") {
+    return { action: "tab" };
+  }
   if (input.key.length !== 1) {
-    // Tab, F-keys and arrows, plus Dead, Process and AltGraph, which never give one
+    // F-keys and arrows, plus Dead, Process and AltGraph, which never give one
     // committed character of their own.
     return { action: "none", block: true };
   }
