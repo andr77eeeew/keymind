@@ -133,8 +133,8 @@ shows the true level.
   earliest one.
 - A reward can arrive up to about 30 s after it was earned during a session. The summary shows the
   exact XP once the projector reaches the end of the session.
-- The input latency bench is run again with rewards forced into the band before the stage is done
-  (ADR-0004).
+- The input latency bench has a row with a reward forced into the band every 3 s, and it holds every
+  target (ADR-0004, "After stage 4").
 
 ## Part 2: goals, the streak and quests
 
