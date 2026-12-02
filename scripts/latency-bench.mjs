@@ -23,6 +23,17 @@ const PRESSES = Number(process.argv[2] ?? 5000);
 const LOAD_JOURNAL = process.argv[3];
 const REBUILD_CHECK_MS = 500;
 const LENGTHS = [1_000, 100_000, 1_000_000];
+/** A reward stays for 2.6 s, so the band is never empty for long. */
+const REWARD_EVERY_MS = 3000;
+/** About the pace of the bench itself, so the ghost stays on the lines that are on the screen. */
+const GHOST_STEP_MS = 42;
+const NAMES = {
+  zen: "Zen",
+  adaptive: "Adaptive",
+  rewards: "Rewards",
+  ghost: "Ghost",
+  ladder: "Speed ladder",
+};
 const EXE = join("src-tauri", "target", "release", "keymind.exe");
 
 /** A plain repeatable word text, so a run can be compared with an earlier one. */
@@ -68,14 +79,15 @@ function describe(values) {
 }
 
 /**
- * Types one session and returns the presses sent. `kind` is "text", "zen" or "adaptive"; the
- * adaptive text comes from the brain, so it replaces the given one.
+ * Types one session and returns the presses sent. `kind` is "text" or a key of `NAMES`. The
+ * adaptive text comes from the brain, so it replaces the given one. "rewards" is a plain text with a
+ * reward in the band all the time.
  */
 async function typeSession(app, given, budget, kind) {
   const text = await app.evaluate(
-    kind === "text"
+    kind === "text" || kind === "rewards"
       ? `window.__keymindStart(${JSON.stringify(given)})`
-      : `window.__keymindStart(${JSON.stringify(given)}, "${kind}")`,
+      : `window.__keymindStart(${JSON.stringify(given)}, "${kind}", ${GHOST_STEP_MS})`,
   );
   await app.evaluate(
     `new Promise((resolve) => {
@@ -121,6 +133,7 @@ async function checkPageState(app) {
        focused: document.hasFocus(),
        paused: document.querySelector("dialog.pause")?.open ?? false,
        stray: document.querySelectorAll(".stream .c").length,
+       ghost: document.querySelector(".stream .c.ghost") !== null,
      })`,
   );
 }
@@ -132,6 +145,14 @@ async function checkPageState(app) {
 async function benchLength(app, length, kind = "text") {
   const text = buildText(length);
   await app.evaluate("window.__keymindProbe.reset()");
+  if (kind === "rewards") {
+    // Counted where they are drawn, since a reward that never shows costs nothing.
+    await app.evaluate(
+      `(window.__benchShown = 0, new MutationObserver((list) => {
+         for (const m of list) for (const n of m.addedNodes) if (n.classList?.contains("reward")) window.__benchShown += 1;
+       }).observe(document.body, { childList: true, subtree: true }), window.__keymindRewards(${REWARD_EVERY_MS}))`,
+    );
+  }
   let sent = 0;
   let maxSpans = 0;
   while (sent < PRESSES) {
@@ -142,6 +163,9 @@ async function benchLength(app, length, kind = "text") {
       throw new Error(
         `Invalid run: visible=${state.visible}, paused=${state.paused}. Keep the window in front.`,
       );
+    }
+    if (kind === "ghost" && !state.ghost) {
+      throw new Error("Invalid run: the ghost is not on the screen.");
     }
     await wait(1200);
     const data = await app.evaluate(
@@ -166,6 +190,14 @@ async function benchLength(app, length, kind = "text") {
     }
   }
   const data = await app.evaluate("window.__keymindProbe.read()");
+  if (kind === "rewards") {
+    const given = await app.evaluate("window.__keymindRewards(null)");
+    const shown = await app.evaluate("window.__benchShown");
+    if (shown < given || given < 1) {
+      throw new Error(`Invalid run: ${shown} of ${given} rewards were shown.`);
+    }
+    console.error(`${shown} rewards shown.`);
+  }
   await press(app.send, "Escape");
   await wait(100);
   await app.evaluate(
@@ -178,12 +210,7 @@ async function benchLength(app, length, kind = "text") {
      })`,
   );
   return {
-    length:
-      kind === "zen"
-        ? "Zen"
-        : kind === "adaptive"
-          ? "Adaptive"
-          : length.toLocaleString("en"),
+    length: NAMES[kind] ?? length.toLocaleString("en"),
     sent,
     maxSpans,
     queue: describe(data.queue),
@@ -294,6 +321,10 @@ try {
   results.push(await benchLength(app, 100_000, "zen"));
   console.error("Typing in Adaptive...");
   results.push(await benchLength(app, 1_000, "adaptive"));
+  for (const kind of ["rewards", "ghost", "ladder"]) {
+    console.error(`Typing with ${NAMES[kind]}...`);
+    results.push(await benchLength(app, 100_000, kind));
+  }
   load?.stop();
   report(results);
   if (load) {

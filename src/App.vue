@@ -79,9 +79,32 @@ onMounted(async () => {
   void session.loadHome();
 
   if (import.meta.env.VITE_LATENCY_PROBE) {
-    (window as unknown as Record<string, unknown>).__keymindStart = async (
+    const bench = window as unknown as Record<string, unknown>;
+    // One reward right after another, which is more than the rules engine ever gives.
+    let rewards: ReturnType<typeof setInterval> | undefined;
+    let given = 0;
+    bench.__keymindRewards = (everyMs: number | null): number => {
+      clearInterval(rewards);
+      if (everyMs !== null) {
+        given = 0;
+        rewards = setInterval(() => {
+          given += 1;
+          const ts = new Date().toISOString();
+          progress.rewardArrived(
+            given % 3 === 0
+              ? { ts, id: `level-${given}`, kind: "level" }
+              : given % 3 === 1
+                ? { ts, id: "bench", kind: "achievement", title: "Bench" }
+                : { ts, id: "bench", kind: "quest", title: "Bench", xp: 20 },
+          );
+        }, everyMs);
+      }
+      return given;
+    };
+    bench.__keymindStart = async (
       text: string,
-      mode?: "zen" | "adaptive",
+      mode?: "zen" | "adaptive" | "ghost" | "ladder",
+      ghostStepMs = 0,
     ): Promise<string> => {
       // The brain picks the adaptive text, so the bench types whatever it chose.
       if (mode === "adaptive") {
@@ -102,6 +125,30 @@ onMounted(async () => {
               text,
               source: { kind: "paste", chars: text.length },
               detail: "Latency bench",
+              ...(mode === "ghost" && {
+                ghost: {
+                  sid: "bench",
+                  ts: "",
+                  wpm: 0,
+                  duration_ms: text.length * ghostStepMs,
+                  trace: Array.from(text, (_, i) => ({
+                    t: i * ghostStepMs,
+                    cursor: i + 1,
+                  })),
+                },
+              }),
+              ...(mode === "ladder" && {
+                challengeTitle: "Speed ladder",
+                challenge: {
+                  id: "speed-ladder",
+                  kind: "speed_ladder" as const,
+                  pool: 1000,
+                  start: 30,
+                  step: 5,
+                  every: 30,
+                  window: 10,
+                },
+              }),
             },
       );
       return text;
