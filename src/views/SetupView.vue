@@ -6,7 +6,10 @@ import AppShell from "../components/AppShell.vue";
 import SegControl from "../components/SegControl.vue";
 import { useAppStore } from "../stores/app";
 import { useSessionStore } from "../stores/session";
+import { useSettingsStore } from "../stores/settings";
+import { CODE_LANGS } from "../typing/code";
 import {
+  codeLine,
   importLine,
   isFinished,
   passageLine,
@@ -17,11 +20,13 @@ import type { Mode } from "../typing/types";
 
 const app = useAppStore();
 const session = useSessionStore();
+const settings = useSettingsStore();
 
 const rail: { mode: Mode; label: string }[] = [
   { mode: "adaptive", label: "Adaptive" },
   { mode: "words", label: "Words" },
   { mode: "texts", label: "Texts" },
+  { mode: "code", label: "Code" },
   { mode: "zen", label: "Zen" },
 ];
 const wordsBy = [
@@ -51,6 +56,10 @@ const difficulties = [
   { value: 2, label: "Medium" },
   { value: 3, label: "Hard" },
 ];
+const languages: { value: string | null; label: string }[] = [
+  { value: null, label: "Any" },
+  ...CODE_LANGS.map(({ id, label }) => ({ value: id, label })),
+];
 const PANELS: Record<Mode, { title: string; text: string }> = {
   adaptive: {
     title: "Adaptive",
@@ -65,6 +74,10 @@ const PANELS: Record<Mode, { title: string; text: string }> = {
     text: "Common English words in random order.",
   },
   texts: { title: "Texts", text: "Books, your own words or your own files." },
+  code: {
+    title: "Code",
+    text: "A short snippet of code, typed line by line with Enter.",
+  },
   zen: {
     title: "Zen",
     text: "Type anything. There is no text to follow, and no figures on the screen.",
@@ -79,6 +92,11 @@ const keep = useTemplateRef<HTMLButtonElement[]>("keep");
 const confirming = ref<string | null>(null);
 
 const panel = computed(() => PANELS[session.mode]);
+const indentNote = computed(() =>
+  settings.settings.code_indents === "auto"
+    ? "Enter moves you past the indent. Settings can make you type it."
+    : "You type the indents too. Settings can place them for you.",
+);
 /** The key the next adaptive session works on, or null while unknown. */
 const nextFocus = ref<string | null>(null);
 
@@ -92,6 +110,8 @@ const foot = computed<{ sum: string; why?: string; label?: string }>(() => {
             ? wordsLine(session.pool, session.wordCount)
             : wordsLine(session.pool, undefined, session.wordSeconds),
       };
+    case "code":
+      return { sum: codeLine(session.codeLang) };
     case "zen":
       return { sum: "Free typing, for as long as you like" };
     case "adaptive":
@@ -161,7 +181,13 @@ watch(
 
 // A choice that changes what will start clears the failure of the previous one.
 watch(
-  () => [session.mode, session.textSource, session.difficulty, session.pool],
+  () => [
+    session.mode,
+    session.textSource,
+    session.difficulty,
+    session.pool,
+    session.codeLang,
+  ],
   () => {
     session.startError = null;
   },
@@ -521,6 +547,20 @@ function confirmDelete(id: string): void {
               </template>
             </div>
           </template>
+
+          <div v-if="session.mode === 'code'" class="setting">
+            <div>
+              <p class="setting__t">Language</p>
+              <p class="setting__d">{{ indentNote }}</p>
+            </div>
+            <div class="setting__c">
+              <SegControl
+                v-model="session.codeLang"
+                label="Language"
+                :options="languages"
+              />
+            </div>
+          </div>
 
           <p v-if="session.mode === 'zen'" class="setup__none">
             Zen has nothing to set up. Backspace always works here.

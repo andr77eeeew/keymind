@@ -36,12 +36,14 @@ progress.clearBand();
 // `store.plan` is cleared when the session ends, while this view is still on its way out.
 const plan = store.plan as SessionPlan;
 const isZen = plan.mode === "zen";
+const isCode = plan.mode === "code";
 const isTimed = plan.seconds !== undefined;
 
 const MODE_NAMES: Record<SessionPlan["mode"], string> = {
   adaptive: "Adaptive",
   words: "Words",
   texts: "Text",
+  code: "Code",
   zen: "Zen",
   test: "Starting test",
 };
@@ -66,12 +68,31 @@ const tags = isZen
   : [
       challenge ? "Challenge" : null,
       plan.ghost ? "Racing your ghost" : null,
-      settings.settings.backspace === "blocked" ? "Backspace off" : null,
+      // Only Adaptive blocks corrections.
+      settings.settings.backspace === "blocked" && plan.mode === "adaptive"
+        ? "Backspace off"
+        : null,
+      isCode && settings.settings.code_brackets ? "Auto-close brackets" : null,
       // A challenge has its own rule for errors.
       settings.settings.on_error === "stop" && !challenge
         ? "Stops on errors"
         : null,
     ].filter((tag) => tag !== null);
+/** How the indents of this snippet are typed, or nothing outside code. */
+function indentText(): string | null {
+  if (!isCode) {
+    return null;
+  }
+  const { code_indents, code_indent_with } = settings.settings;
+  const spaces = `${plan.indent ?? 4} spaces`;
+  if (code_indents === "auto") {
+    return `Auto-indent, ${spaces}`;
+  }
+  return code_indent_with === "tabs"
+    ? "Type indents, Tab"
+    : `Type indents, ${spaces}`;
+}
+const indents = indentText();
 const runLabel = isTimed
   ? "Time left"
   : plan.mode === "words"
@@ -161,6 +182,7 @@ function open(): void {
       ? new ZenRenderer(stream)
       : new TextRenderer(windowEl.value as HTMLElement, stream, next.engine, {
           blind: isBlind,
+          code: isCode,
         }),
   );
   session = next;
@@ -262,7 +284,12 @@ function endSession(): void {
 onMounted(async () => {
   // Wrapping is measured, so it has to happen with the real font.
   try {
-    await document.fonts.load('400 30px "Golos Text"');
+    await (isCode
+      ? Promise.all([
+          document.fonts.load('400 21px "JetBrains Mono"'),
+          document.fonts.load('600 21px "JetBrains Mono"'),
+        ])
+      : document.fonts.load('400 30px "Golos Text"'));
   } catch {
     // The fallback font still works, and a resize would remeasure anyway.
   }
@@ -310,6 +337,7 @@ onBeforeUnmount(() => {
         <span v-for="tag in tags" :key="tag" class="tag">{{ tag }}</span>
       </div>
       <div class="bar__group">
+        <span v-if="indents" class="bar__indents">{{ indents }}</span>
         <template v-if="!isZen">
           <span v-if="isTimed" class="stat">
             <b ref="timeEl" :data-limit="plan.seconds" />
@@ -341,7 +369,11 @@ onBeforeUnmount(() => {
       >
         <i ref="barEl" />
       </div>
-      <div ref="windowEl" class="window" :class="{ 'window--zen': isZen }">
+      <div
+        ref="windowEl"
+        class="window"
+        :class="{ 'window--zen': isZen, 'window--code': isCode }"
+      >
         <div ref="streamEl" class="stream" />
       </div>
       <div class="slot">

@@ -23,6 +23,10 @@ const onError = bound("on_error");
 const theme = bound("theme");
 const liveFigures = bound("live_figures");
 const letters = bound("letters");
+const codeIndents = bound("code_indents");
+const codeIndentWith = bound("code_indent_with");
+const codeBrackets = bound("code_brackets");
+const codeSymbols = bound("code_symbols");
 const gamification = bound("gamification");
 const rewardAnimations = bound("reward_animations");
 const streaks = bound("streaks");
@@ -91,6 +95,14 @@ const lettersOptions = [
   { value: "gradual", label: "By frequency" },
   { value: "all", label: "All at once" },
 ] as const;
+const indentsOptions = [
+  { value: "auto", label: "Automatic" },
+  { value: "typed", label: "Type them" },
+] as const;
+const indentWithOptions = [
+  { value: "spaces", label: "Spaces" },
+  { value: "tabs", label: "Tabs" },
+] as const;
 const onErrorOptions = [
   { value: "continue", label: "Keep going" },
   { value: "stop", label: "Stop until correct" },
@@ -114,8 +126,8 @@ const themeOptions = [
           <div>
             <p class="setting__t">Backspace</p>
             <p class="setting__d">
-              When blocked, a correction does nothing in Adaptive. Words, Texts
-              and Zen always allow it. The original error is always counted.
+              When blocked, a correction does nothing in Adaptive. The other
+              modes always allow it. The original error is always counted.
             </p>
           </div>
           <div class="setting__c">
@@ -172,6 +184,75 @@ const themeOptions = [
                 liveFigures ? "On" : "Off"
               }}</span>
               <span class="visually-hidden">Live figures</span>
+            </label>
+          </div>
+        </div>
+      </section>
+      <section class="sec">
+        <header class="sec__h"><h2>Code</h2></header>
+        <div class="setting">
+          <div>
+            <p class="setting__t">Indents</p>
+            <p class="setting__d">
+              Automatic moves you past the indent after Enter.
+            </p>
+          </div>
+          <div class="setting__c">
+            <SegControl
+              v-model="codeIndents"
+              label="Indents"
+              :options="indentsOptions"
+            />
+          </div>
+        </div>
+        <div class="setting setting--dep">
+          <div>
+            <p class="setting__t">Indent with</p>
+            <p class="setting__d">
+              For indents you type. One Tab is one level.
+            </p>
+          </div>
+          <div class="setting__c">
+            <SegControl
+              v-model="codeIndentWith"
+              label="Indent with"
+              :options="indentWithOptions"
+              :disabled="codeIndents === 'auto'"
+            />
+          </div>
+        </div>
+        <div class="setting">
+          <div>
+            <p class="setting__t">Auto-close brackets</p>
+            <p class="setting__d">
+              Typing { also places }, and the cursor jumps over it. You get no
+              practice on closing brackets then.
+            </p>
+          </div>
+          <div class="setting__c">
+            <label class="switch">
+              <input v-model="codeBrackets" type="checkbox" role="switch" />
+              <span class="switch__t" />
+              <span class="switch__state">{{
+                codeBrackets ? "On" : "Off"
+              }}</span>
+              <span class="visually-hidden">Auto-close brackets</span>
+            </label>
+          </div>
+        </div>
+        <div class="setting">
+          <div>
+            <p class="setting__t">Show special symbols</p>
+            <p class="setting__d">Line ends, indent dots and bolder symbols.</p>
+          </div>
+          <div class="setting__c">
+            <label class="switch">
+              <input v-model="codeSymbols" type="checkbox" role="switch" />
+              <span class="switch__t" />
+              <span class="switch__state">{{
+                codeSymbols ? "On" : "Off"
+              }}</span>
+              <span class="visually-hidden">Show special symbols</span>
             </label>
           </div>
         </div>

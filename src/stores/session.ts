@@ -13,6 +13,7 @@ import {
   type LastSetupRow,
   type StatsStatus,
 } from "../typing/api";
+import { CODE_LANGS } from "../typing/code";
 import {
   buildChallengePlan,
   buildPlan,
@@ -64,6 +65,8 @@ export const useSessionStore = defineStore("session", () => {
   const pool = ref(1000);
   const textSource = ref<TextSourceChoice>("passage");
   const difficulty = ref<number | null>(null);
+  /** The language of code snippets, or `null` for any. */
+  const codeLang = ref<string | null>(null);
   const pasted = ref("");
   const pasteCheck = ref<{ chars: number; removed: number } | null>(null);
   const imports = ref<ImportedText[]>([]);
@@ -143,6 +146,18 @@ export const useSessionStore = defineStore("session", () => {
               seconds: wordSeconds.value,
               pool: pool.value,
             };
+      case "code": {
+        const { settings } = useSettingsStore();
+        const last = used.value.find((entry) => entry.mode === "code")?.source;
+        return {
+          mode: "code",
+          lang: codeLang.value,
+          tabs:
+            settings.code_indents === "typed" &&
+            settings.code_indent_with === "tabs",
+          avoid: last?.kind === "code" ? last.id : undefined,
+        };
+      }
       case "zen":
         return { mode: "zen" };
       case "texts":
@@ -184,6 +199,11 @@ export const useSessionStore = defineStore("session", () => {
         if (imports.value.some((item) => item.id === source.id)) {
           importId.value = source.id;
         }
+        break;
+      case "code":
+        // A language this version does not list has no button, so it falls back to any.
+        codeLang.value =
+          CODE_LANGS.find((lang) => lang.id === source.lang)?.id ?? null;
         break;
       case "zen":
       case "adaptive":
@@ -278,7 +298,12 @@ export const useSessionStore = defineStore("session", () => {
     try {
       begin(await buildPlan(setup));
     } catch (cause) {
-      const what = setup.mode === "passage" ? "The passage" : "The text";
+      let what = "The text";
+      if (setup.mode === "passage") {
+        what = "The passage";
+      } else if (setup.mode === "code") {
+        what = "The snippet";
+      }
       startError.value =
         cause instanceof PlanError
           ? cause.message
@@ -542,6 +567,7 @@ export const useSessionStore = defineStore("session", () => {
     pool,
     textSource,
     difficulty,
+    codeLang,
     pasted,
     pasteCheck,
     imports,

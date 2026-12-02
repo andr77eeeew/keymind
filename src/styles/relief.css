@@ -787,6 +787,20 @@ input {
   white-space: pre-wrap;
   transition: transform var(--dur-short) var(--ease-out);
 }
+/* Code keeps its own lines. One too long for the column wraps, because scrolling sideways would move
+   the whole text under the eyes. */
+.window--code {
+  width: min(100%, 72ch);
+  height: calc(var(--lines, 10) * 1.75em);
+  font-family: var(--font-code);
+  font-size: var(--code-size);
+  line-height: 1.75;
+  letter-spacing: 0;
+  tab-size: 4;
+}
+.window--code .stream {
+  overflow-wrap: anywhere;
+}
 /* Session line: written by the live timer, never by a press. Only its transform changes. */
 .run {
   position: relative;
@@ -838,6 +852,12 @@ html[data-figures="off"] .run:not(.run--limit) i {
 }
 .bar .tag {
   flex: none;
+}
+/* The figures matter more than a setting that does not change during a session. */
+@media (max-width: 60rem) {
+  .bar__indents {
+    display: none;
+  }
 }
 /* Message slot: one line, always reserved, under the text. A message replaces the source line. */
 .slot {
@@ -988,6 +1008,36 @@ html[data-kbd="off"] .app.app--zen:not(.app--video) .stage > .window--zen {
   text-decoration: underline dotted var(--color-error-mark) 2px;
   text-underline-offset: 0.22em;
 }
+/* Code: an indent is a dot for each space or an arrow for a tab, and a line end has its own glyph. */
+.c.ind:not(.err)::after {
+  content: "\00b7";
+  position: absolute;
+  inset: 0;
+  text-align: center;
+}
+.c.ind--tab:not(.err)::after {
+  content: "\2192";
+}
+.c.nl:not(.cur, .err) {
+  color: var(--color-muted);
+}
+.c.ind:not(.cur, .err),
+.c.nl.done {
+  color: color-mix(in oklab, var(--color-muted) 42%, transparent);
+}
+.c.sym:not(.done, .cur, .err, .fixed) {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+/* Hidden symbols keep their place, so the cursor still has a line end to stand on. */
+html[data-symbols="off"] .c.nl:not(.err),
+html[data-symbols="off"] .c.ind:not(.err) {
+  color: transparent;
+}
+html[data-symbols="off"] .c.sym:not(.done, .cur, .err, .fixed) {
+  color: var(--color-upcoming);
+  font-weight: inherit;
+}
 /* Without a keyboard the panel, the text and the message slot form one column, a little above the
    middle. The last row keeps room for rewards at every window size. */
 html[data-kbd="off"] .app:not(.app--video) {
@@ -1004,6 +1054,8 @@ html[data-kbd="off"] .app:not(.app--video) .bar {
 html[data-kbd="off"] .app:not(.app--video) .stage {
   grid-row: 3;
   display: grid;
+  /* Short lines of code must not shrink the column. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-xs);
   justify-items: stretch;
   padding-inline: 0;
@@ -1011,6 +1063,14 @@ html[data-kbd="off"] .app:not(.app--video) .stage {
 html[data-kbd="off"] .app:not(.app--video) .stage > .window {
   width: 100%;
   --lines: var(--typing-lines);
+}
+html[data-kbd="off"] .app:not(.app--video) .stage > .window--code {
+  --lines: 10;
+}
+@media (max-height: 660px) {
+  html[data-kbd="off"] .app:not(.app--video) .stage > .window--code {
+    --lines: 6;
+  }
 }
 /* Pause */
 .pause {
