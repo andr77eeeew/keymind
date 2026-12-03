@@ -118,7 +118,7 @@ const folderFoot = computed<{ sum: string; why?: string }>(() => {
   }
   return folder.found
     ? { sum: ownCodeLine(folder, session.folderLang) }
-    : { sum: "", why: "Choose a folder that is here to start." };
+    : { sum: "", why: `${folder.name} was not found. Choose another folder.` };
 });
 
 /** What the foot says, and whether Start can run. A reason takes the place of the summary. */
@@ -587,7 +587,7 @@ function confirmDelete(id: string): void {
 
           <template v-if="session.mode === 'code'">
             <div class="setting">
-              <div><p class="setting__t">Code</p></div>
+              <div><p class="setting__t">Source</p></div>
               <div class="setting__c">
                 <SegControl
                   v-model="session.codeSource"
