@@ -767,6 +767,31 @@ describe("TypingSession in code", () => {
     expect(spaces.started).toBe(false);
   });
 
+  it("reports the symbol that cost the most time after it", () => {
+    vi.useFakeTimers();
+    const text = "ab{abcde".repeat(3);
+    // One more letter, so the session is still running when the timer reports.
+    const { session, live } = setup({ ...CODE_PLAN, text: `${text}a` });
+    let t = 0;
+    [...text].forEach((ch, index) => {
+      // The four presses after each brace come 150 ms apart, the rest 100.
+      t += index % 8 >= 3 && index % 8 <= 6 ? 150 : 100;
+      session.handleKeyDown(key(ch, t));
+    });
+    expect(live[0].recovery).toBeNull();
+    vi.advanceTimersByTime(500);
+    const last = live[live.length - 1].recovery;
+    expect(last?.symbol).toBe("{");
+    expect(last?.ms).toBeCloseTo(200);
+    vi.useRealTimers();
+  });
+
+  it("leaves the recovery figure to code", () => {
+    const { session, live } = setup();
+    session.handleKeyDown(key("a", 1));
+    expect(live[0].recovery).toBeUndefined();
+  });
+
   it("leaves Enter out of a text of one line", () => {
     const { session } = setup();
     session.handleKeyDown(enter(10));

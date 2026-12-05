@@ -105,6 +105,8 @@ const timeEl = ref<HTMLElement>();
 const wpmEl = ref<HTMLElement>();
 const accuracyEl = ref<HTMLElement>();
 const targetEl = ref<HTMLElement>();
+const recoveryEl = ref<HTMLElement>();
+const recoverySymbolEl = ref<HTMLElement>();
 const runEl = ref<HTMLElement>();
 const barEl = ref<HTMLElement>();
 const noticeEl = ref<HTMLElement>();
@@ -140,6 +142,14 @@ function showLive(stats: LiveStats): void {
   if (accuracyEl.value) {
     accuracyEl.value.textContent =
       stats.accuracy === null ? "—" : `${Math.round(stats.accuracy)}%`;
+  }
+  if (recoveryEl.value && recoverySymbolEl.value) {
+    // A symbol that cost nothing reads 0 ms rather than a gain.
+    const slowest = stats.recovery ?? null;
+    recoveryEl.value.textContent =
+      slowest === null ? "—" : `${Math.max(0, Math.round(slowest.ms))} ms`;
+    recoverySymbolEl.value.textContent =
+      slowest === null ? "symbols" : slowest.symbol;
   }
   if (targetEl.value && stats.target !== undefined) {
     targetEl.value.textContent = String(stats.target);
@@ -349,6 +359,13 @@ onBeforeUnmount(() => {
           >
           <!-- Blind mode hides how it is going until the end. -->
           <template v-if="!isBlind">
+            <span
+              v-if="isCode"
+              class="stat stat--live"
+              title="Time lost in the four presses after a symbol, against the rest of this session"
+              ><b ref="recoveryEl" /> recovery after
+              <span ref="recoverySymbolEl" class="stat__sym"
+            /></span>
             <span class="stat stat--live"><b ref="wpmEl" /> WPM</span>
             <span class="stat stat--live"><b ref="accuracyEl" /> accuracy</span>
           </template>

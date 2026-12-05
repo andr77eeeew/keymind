@@ -9,6 +9,7 @@ import { placedPositions } from "./code";
 import { TypingEngine } from "./engine";
 import { Messages, type MessageKind } from "./messages";
 import { probe } from "./probe";
+import { RecoveryMeter, type Slowest } from "./recovery";
 import type { TextView } from "./renderer";
 import {
   SCHEMA_VERSION,
@@ -48,6 +49,8 @@ export interface LiveStats {
   progress: number;
   /** The target WPM of the speed ladder now. */
   target?: number;
+  /** In code: the symbol that cost the most time after it, once it has enough windows. */
+  recovery?: Slowest | null;
 }
 
 type Ladder = Extract<ChallengeRule, { kind: "speed_ladder" }>;
@@ -135,6 +138,8 @@ export class TypingSession {
   /** The step of the ghost's trace shown now, and the position its marker stands on. */
   private ghostStep = -1;
   private ghostCursor = 0;
+  /** Only code shows the recovery figure, so other modes do not pay for it. */
+  private readonly recovery: RecoveryMeter | null;
 
   constructor(deps: SessionDeps) {
     this.plan = deps.plan;
@@ -159,6 +164,7 @@ export class TypingSession {
       this.settings.on_error,
       deps.plan.mode === "code" ? placedPositions(text, this.settings) : null,
     );
+    this.recovery = deps.plan.mode === "code" ? new RecoveryMeter() : null;
     this.messages = new Messages(deps.callbacks.message);
     this.batcher = new Batcher(deps.send, {
       onHealthChange: (healthy) => this.messages.set("disk", !healthy),
@@ -284,6 +290,7 @@ export class TypingSession {
     const at = this.now();
     this.pausedAt = at;
     this.stopTimers();
+    this.recovery?.breakOff();
     if (this.started) {
       this.push({
         v: SCHEMA_VERSION,
@@ -389,6 +396,7 @@ export class TypingSession {
       }, STOP_MESSAGE_DELAY_MS);
     }
     (this.view as TextView | null)?.moveCursor(this.engine.cursor);
+    this.recovery?.press(base.t, result.expected, result.correct);
     this.push({
       ...base,
       key,
@@ -433,6 +441,7 @@ export class TypingSession {
     }
     this.notePress(base.t);
     this.clearStopMessage();
+    this.recovery?.breakOff();
     (this.view as TextView | null)?.moveCursor(this.engine.cursor);
     this.push({ ...base, pos: cleared });
   }
@@ -560,6 +569,7 @@ export class TypingSession {
           ? null
           : (this.correct / this.chars) * 100,
       target: this.ladder ? ladderTarget(this.ladder, elapsed) : undefined,
+      recovery: this.recovery?.slowest(),
     });
   }
 
