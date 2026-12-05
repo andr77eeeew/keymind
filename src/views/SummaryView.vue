@@ -223,6 +223,7 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </section>
+      <ErrorDetails v-if="details" :details="details" />
       <section v-if="challenge" class="sec gam">
         <header class="sec__h">
           <h2>{{ challenge.title ?? "Challenge" }}</h2>
@@ -282,7 +283,6 @@ onBeforeUnmount(() => {
           </li>
         </ul>
       </section>
-      <ErrorDetails v-if="details" :details="details" />
       <section v-if="adaptive" class="sec">
         <header class="sec__h"><h2>Targets</h2></header>
         <div v-if="brain.endedState === 'error'" class="state state--error">

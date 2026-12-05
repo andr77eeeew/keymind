@@ -19,10 +19,11 @@ const lines = computed(() => detailLines(props.details));
       <tbody>
         <tr v-for="line in lines" :key="line.label">
           <td>
-            {{ line.label
-            }}<template v-if="line.symbol">
-              <span class="code-char">{{ line.symbol }}</span></template
-            >
+            <!-- The space is written out: the template drops the one between the two. -->
+            {{ line.symbol ? `${line.label} ` : line.label
+            }}<span v-if="line.symbol" class="code-char">{{
+              line.symbol
+            }}</span>
           </td>
           <td class="n">{{ line.value }}</td>
         </tr>
