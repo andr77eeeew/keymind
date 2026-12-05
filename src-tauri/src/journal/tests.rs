@@ -220,6 +220,32 @@ fn code_from_a_folder_keeps_no_path() {
 }
 
 #[test]
+fn a_symbols_source_reads_back_and_a_later_set_still_reads() {
+    for line in [
+        r#"{"kind":"symbols","seed":7,"set":"brackets","focus":"{","before":412.5,"count":25}"#,
+        r#"{"kind":"symbols","seed":7,"set":"digits","focus":"7","seconds":60}"#,
+    ] {
+        let source: event::TextSource = serde_json::from_str(line).unwrap();
+        assert!(matches!(
+            &source,
+            event::TextSource::Symbols { seed: 7, .. }
+        ));
+        assert_eq!(serde_json::to_string(&source).unwrap(), line);
+    }
+    let later: event::TextSource = serde_json::from_str(
+        r#"{"kind":"symbols","seed":1,"set":"arrows","focus":"→","count":10,"extra":true}"#,
+    )
+    .unwrap();
+    assert!(matches!(
+        later,
+        event::TextSource::Symbols {
+            set: event::SymbolSet::Unknown,
+            ..
+        }
+    ));
+}
+
+#[test]
 fn a_reward_line_has_the_documented_shape_and_a_later_kind_still_reads() {
     use super::event::{RewardGranted, RewardKind};
     let event = Event::new(EventBody::RewardGranted(RewardGranted {

@@ -165,8 +165,66 @@ pub enum TextSource {
         passages: Vec<String>,
         seconds: u32,
     },
+    /// Pieces that look like code, with the symbol the brain chose in focus (ADR-0018). The seed,
+    /// the set, the focus, the length and the word list give the text again. `before` is the brain's
+    /// estimate of the focus at the start, in ms, missing when it knew too little.
+    Symbols {
+        seed: u32,
+        set: SymbolSet,
+        focus: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        before: Option<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        count: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        seconds: Option<u32>,
+    },
     #[serde(other)]
     Unknown,
+}
+
+/// Which symbols a session trains. The order inside a set is the order of the screens, and a tie
+/// for the focus goes to the symbol that comes first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SymbolSet {
+    All,
+    Brackets,
+    Operators,
+    Punctuation,
+    Digits,
+    /// Everything typed with Shift.
+    Shift,
+    /// A set from a later version. It trains nothing here.
+    #[serde(other)]
+    Unknown,
+}
+
+impl SymbolSet {
+    pub const KNOWN: [SymbolSet; 6] = [
+        SymbolSet::All,
+        SymbolSet::Brackets,
+        SymbolSet::Operators,
+        SymbolSet::Punctuation,
+        SymbolSet::Digits,
+        SymbolSet::Shift,
+    ];
+
+    pub fn symbols(self) -> &'static str {
+        match self {
+            SymbolSet::All => concat!("()[]{}<>", "+-*/=!&|%^~", ".,;:'\"?`@#$_\\", "0123456789"),
+            SymbolSet::Brackets => "()[]{}<>",
+            SymbolSet::Operators => "+-*/=<>!&|%^~",
+            SymbolSet::Punctuation => ".,;:'\"?`@#$_\\",
+            SymbolSet::Digits => "0123456789",
+            SymbolSet::Shift => "!@#$%^&*()_+{}|:\"<>?~",
+            SymbolSet::Unknown => "",
+        }
+    }
+
+    pub fn contains(self, symbol: char) -> bool {
+        self.symbols().contains(symbol)
+    }
 }
 
 /// What the brain chose for an adaptive session. Every field has a default, so a recipe written by

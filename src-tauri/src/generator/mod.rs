@@ -1,11 +1,13 @@
 //! Exercise text generation: random frequent words, built-in passages, and the brain's adaptive
-//! texts (ADR-0011), and the choice of code snippets (ADR-0015).
+//! texts (ADR-0011), the choice of code snippets (ADR-0015) and the pieces of a Symbols session
+//! (ADR-0018).
 
 pub mod adaptive;
 pub mod content;
 pub mod markov;
 pub mod snippets;
 pub mod starting;
+pub mod symbols;
 
 use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{Rng, SeedableRng};
