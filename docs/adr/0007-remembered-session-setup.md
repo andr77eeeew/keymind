@@ -56,3 +56,6 @@ Option 1. The last `session_started` of a mode, by `ts` across all devices, defi
 - With clocks that disagree between devices, "last" can pick the older session. The cost is one wrong
   suggestion on Home, and the setup screen is one action away.
 - A future mode with a setup only has to record it in its text source to be remembered too.
+- A source written by a later version reads as `unknown`, which nothing can start again. The view
+  skips it, so Home offers the last setup of that mode that this version understands (added at stage
+  5).
