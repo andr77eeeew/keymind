@@ -364,7 +364,7 @@ onBeforeUnmount(() => {
               class="stat stat--live"
               title="Time lost in the four presses after a symbol, against the rest of this session"
               ><b ref="recoveryEl" /> recovery after
-              <span ref="recoverySymbolEl" class="stat__sym"
+              <span ref="recoverySymbolEl" class="code-char"
             /></span>
             <span class="stat stat--live"><b ref="wpmEl" /> WPM</span>
             <span class="stat stat--live"><b ref="accuracyEl" /> accuracy</span>

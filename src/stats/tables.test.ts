@@ -20,6 +20,7 @@ function row(more: Partial<SessionRow> = {}): SessionRow {
     rhythm: 84,
     source: { kind: "words", seed: 1, pool: 1000, count: 25 },
     targets: [],
+    details: null,
     ...more,
   };
 }
@@ -88,14 +89,32 @@ describe("sessionLine", () => {
 
 describe("recordLines", () => {
   it("has a line only for a record that exists", () => {
-    expect(recordLines({ best_wpm: null, best_accuracy: null })).toEqual([]);
+    expect(
+      recordLines({
+        best_wpm: null,
+        best_accuracy: null,
+        fastest_recovery: null,
+      }),
+    ).toEqual([]);
     const lines = recordLines({
       best_wpm: { value: 66.6, sid: "a", date: "2026-10-29" },
       best_accuracy: { value: 99.14, sid: "b", date: "2026-10-17" },
+      fastest_recovery: {
+        value: 312.4,
+        sid: "c",
+        date: "2026-11-03",
+        symbol: "{",
+      },
     });
     expect(lines).toEqual([
       { label: "Best speed", value: "67 WPM", date: "Oct 29", sid: "a" },
       { label: "Best accuracy", value: "99.1%", date: "Oct 17", sid: "b" },
+      {
+        label: "Fastest recovery after {",
+        value: "312 ms",
+        date: "Nov 3",
+        sid: "c",
+      },
     ]);
   });
 
@@ -103,6 +122,7 @@ describe("recordLines", () => {
     const lines = recordLines({
       best_wpm: null,
       best_accuracy: { value: 100, sid: "b", date: "2026-10-17" },
+      fastest_recovery: null,
     });
     expect(lines[0].value).toBe("100%");
   });

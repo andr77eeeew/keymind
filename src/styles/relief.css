@@ -755,8 +755,8 @@ input {
   gap: var(--space-2xs);
   white-space: nowrap;
 }
-/* The symbol after "recovery after", in the font of the text it came from. */
-.stat__sym {
+/* A symbol named in a sentence, such as "recovery after {", in the font of the code it came from. */
+.code-char {
   font-family: var(--font-code);
   color: var(--color-ink);
 }
@@ -1774,6 +1774,37 @@ details.tv summary {
   color: var(--color-ink);
   padding-inline: var(--space-2xs);
   box-shadow: inset 0 -2px 0 var(--color-target);
+}
+/* The Text and Code switch above the three trends. */
+.trends-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+/* Kinds of errors on the summary and the statistics. */
+.bars {
+  display: grid;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+}
+.bars > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 4ch;
+  gap: var(--space-sm);
+  align-items: center;
+}
+.bar-h {
+  height: 10px;
+  background: var(--color-ink);
+  transform-origin: left;
+  transform: scaleX(var(--v));
+  border-radius: 0 var(--radius-glyph) var(--radius-glyph) 0;
+}
+.bars b {
+  font-family: var(--font-code);
+  font-weight: 500;
+  text-align: right;
 }
 /* Summary and Brain. */
 .delta {

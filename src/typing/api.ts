@@ -72,6 +72,8 @@ export interface BigramRow {
 /** Mirrors `queries::DayRow`. */
 export interface DayRow {
   date: string;
+  /** Code sessions have rows of their own, so the trends show text or code. */
+  code: boolean;
   sessions: number;
   duration_ms: number;
   wpm: number | null;
@@ -85,9 +87,60 @@ export interface StatsRecord {
   date: string;
 }
 
+/** Speed and accuracy records count text only, since code is slower by nature. */
 export interface Records {
   best_wpm: StatsRecord | null;
   best_accuracy: StatsRecord | null;
+  /** The best completed session after the symbol with the most windows of all time. */
+  fastest_recovery: RecoveryRecord | null;
+}
+
+export interface RecoveryRecord extends StatsRecord {
+  symbol: string;
+}
+
+/** Mirrors `queries::Recovery`: the symbol that cost a session the most time after it. */
+export interface Recovery {
+  symbol: string;
+  ms: number;
+  windows: number;
+}
+
+export interface ErrorKinds {
+  substitutions: number;
+  omissions: number;
+  transpositions: number;
+}
+
+/** Mirrors `queries::SessionDetails` (ADR-0017). */
+export interface SessionDetails extends ErrorKinds {
+  /** The right key with the wrong Shift. */
+  shift_errors: number;
+  /** `null` without a symbol of enough windows. */
+  recovery: Recovery | null;
+}
+
+/** Mirrors `queries::SymbolRow`: a symbol over the period. */
+export interface SymbolRow {
+  symbol: string;
+  presses: number;
+  samples: number;
+  mean_ms: number | null;
+  errors: number;
+  shift_errors: number;
+  windows: number;
+  /** `null` below the windows a period needs. */
+  recovery_ms: number | null;
+  /** Slower than the plain character of its key, for a character that needs Shift. */
+  shift_cost_ms: number | null;
+}
+
+/** Mirrors `queries::MinuteRow`. The UI decides how many sessions are enough. */
+export interface MinuteRow {
+  /** From 1. */
+  minute: number;
+  sessions: number;
+  accuracy: number;
 }
 
 /** Mirrors `queries::SessionTarget`: what an adaptive session measured on one target. */
@@ -109,6 +162,8 @@ export interface SessionRow extends SessionSummary {
   source: TextSource | null;
   /** Adaptive sessions only, the focus key first. */
   targets: SessionTarget[];
+  /** Only for a single session read for its summary. */
+  details: SessionDetails | null;
 }
 
 export interface Skipped {
@@ -126,6 +181,9 @@ export interface StatsOverview {
   records: Records;
   recent: SessionRow[];
   skipped: Skipped;
+  error_kinds: ErrorKinds;
+  symbols: SymbolRow[];
+  fatigue: MinuteRow[];
 }
 
 export function appendEvents(events: JournalEvent[]): Promise<void> {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from "vue";
 import AppShell from "../components/AppShell.vue";
+import ErrorDetails from "../components/ErrorDetails.vue";
 import SummaryFigures from "../components/SummaryFigures.vue";
 import TargetsTable from "../components/TargetsTable.vue";
 import { targetHeading } from "../brain/view";
@@ -42,6 +43,10 @@ const race = computed(() => {
   return shown ? raceLine(shown) : null;
 });
 const ghost = computed(() => stats.pastPlay?.ghost ?? null);
+
+const details = computed(() =>
+  stats.past?.mode === "zen" ? null : (stats.past?.details ?? null),
+);
 
 const backLabel = computed(() =>
   app.pastFrom === "statistics" ? "Back to statistics" : "Back to home",
@@ -100,6 +105,7 @@ onMounted(() => back.value?.focus());
           <b>{{ race }}</b>
         </p>
       </section>
+      <ErrorDetails v-if="details" :details="details" />
       <section v-if="targets.length > 0" class="sec">
         <header class="sec__h"><h2>Targets</h2></header>
         <TargetsTable :targets="targets" />

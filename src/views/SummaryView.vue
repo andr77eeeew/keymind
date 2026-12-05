@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 import AppShell from "../components/AppShell.vue";
+import ErrorDetails from "../components/ErrorDetails.vue";
 import ProgressMeter from "../components/ProgressMeter.vue";
 import SummaryFigures from "../components/SummaryFigures.vue";
 import TierMark from "../components/TierMark.vue";
@@ -71,6 +72,13 @@ const xp = computed(() =>
   unsaved.value || progress.endedXp === null ? null : progress.endedXp,
 );
 const rows = computed(() => (xp.value ? xpRows(xp.value) : []));
+
+/** Zen judges no press, so it has no errors to sort. */
+const details = computed(() =>
+  xp.value === null || session.endedSession?.plan.mode === "zen"
+    ? null
+    : progress.endedDetails,
+);
 
 /** The challenge and the race of this session, read with its XP. */
 const play = computed(() => (xp.value === null ? null : progress.endedPlay));
@@ -274,6 +282,7 @@ onBeforeUnmount(() => {
           </li>
         </ul>
       </section>
+      <ErrorDetails v-if="details" :details="details" />
       <section v-if="adaptive" class="sec">
         <header class="sec__h"><h2>Targets</h2></header>
         <div v-if="brain.endedState === 'error'" class="state state--error">

@@ -28,7 +28,13 @@ const props = defineProps<{
   suffix: string;
   trend: Trend;
   ceiling?: number;
+  /** How a point of the x axis is written. Dates by default; the fatigue curve has minutes. */
+  label?: (date: string) => string;
+  /** The heading of the first column of the table. */
+  column?: string;
 }>();
+
+const labelOf = (date: string) => (props.label ?? shortDate)(date);
 
 const plot = useTemplateRef<HTMLElement>("plot");
 const reading = ref("");
@@ -37,7 +43,7 @@ const rows = computed(() => {
   props.trend.values.forEach((value, index) => {
     if (value !== null) {
       found.push({
-        date: shortDate(props.trend.dates[index]),
+        date: labelOf(props.trend.dates[index]),
         value: text(value),
       });
     }
@@ -127,7 +133,7 @@ function readCursor(u: uPlot): void {
     return;
   }
   const value = props.trend.values[index] as number;
-  const date = shortDate(props.trend.dates[index]);
+  const date = labelOf(props.trend.dates[index]);
   const box = u.over.getBoundingClientRect();
   showTip(
     `${date}\n${text(value)} ${props.name}`,
@@ -181,7 +187,7 @@ function build(element: HTMLElement): uPlot {
           ticks: { show: false },
           splits: () => [0, props.trend.dates.length - 1],
           values: (_, splits) =>
-            splits.map((index) => shortDate(props.trend.dates[index])),
+            splits.map((index) => labelOf(props.trend.dates[index])),
         },
         {
           stroke: () => palette.muted,
@@ -301,7 +307,7 @@ onBeforeUnmount(() => {
         <table class="tbl">
           <thead>
             <tr>
-              <th>Date</th>
+              <th>{{ column ?? "Date" }}</th>
               <th class="n">{{ name }}</th>
             </tr>
           </thead>

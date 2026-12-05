@@ -7,9 +7,11 @@ import {
   progressOverview,
   sessionPlay,
   sessionXp,
+  statsSession,
   statsStatus,
   type Achievements,
   type Challenges,
+  type SessionDetails,
   type SessionPlay,
   type Level,
   type Progress,
@@ -52,6 +54,8 @@ export const useProgressStore = defineStore("progress", () => {
   const endedXp = shallowRef<SessionXp | null>(null);
   /** The challenge result and the race of the ended session, read with its XP. */
   const endedPlay = shallowRef<SessionPlay | null>(null);
+  /** The kinds of errors and the slowest recovery, read with the XP from the same pass. */
+  const endedDetails = shallowRef<SessionDetails | null>(null);
   const endedState = ref<ReadState>("loading");
   let endedToken = 0;
 
@@ -292,13 +296,15 @@ export const useProgressStore = defineStore("progress", () => {
       if (status.state !== "idle") {
         return;
       }
-      const [found, play] = await Promise.all([
+      const [found, play, row] = await Promise.all([
         sessionXp(sid),
         sessionPlay(sid),
+        statsSession(sid),
       ]);
       if (token === endedToken && found !== null && found.reason !== null) {
         endedXp.value = found;
         endedPlay.value = play;
+        endedDetails.value = row?.details ?? null;
         endedState.value = "ready";
       }
     } catch {
@@ -313,6 +319,7 @@ export const useProgressStore = defineStore("progress", () => {
     endedSid.value = sid;
     endedXp.value = null;
     endedPlay.value = null;
+    endedDetails.value = null;
     endedState.value = "loading";
     levelStale = true;
     overviewStale = true;
@@ -413,6 +420,7 @@ export const useProgressStore = defineStore("progress", () => {
     endedSid,
     endedXp,
     endedPlay,
+    endedDetails,
     endedState,
     challengeList,
     challengesState,
