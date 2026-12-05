@@ -38,14 +38,16 @@ en-qwerty | fo | 2.0 | 2026-12-04 | 0.0 | 0.0 | 0.0 | 1.0 | 1.0 | 0 | 0
 en-qwerty | m | 2.0 | 2026-12-04 | 0.0 | 0.0 | 0.0 | 1.0 | 0.0 | 0 | 0
 en-qwerty | o | 2.0 | 2026-12-04 | 0.0 | 0.0 | 0.0 | 1.0 | 1.0 | 0 | 0
 en-qwerty | r | 2.0 | 2026-12-04 | 0.0 | 0.0 | 0.0 | 1.0 | 1.0 | 0 | 0
+en-qwerty | { | 2.0 | 2026-12-04 | 3.0 | 506.25 | 85429.6875 | 5.0 | 1.0 | 0 | 3
+en-qwerty | } | 2.0 | 2026-12-04 | 1.0 | 100.0 | 10000.0 | 1.0 | 0.0 | 0 | 1
 # session_targets
 sid | gram | before_ms | presses | samples | sum_us | errors
 # session_keys
 sid | layout | code | presses | samples | sum_us | errors
 # session_symbols
-sid | symbol | presses | samples | sum_us | errors | shift_errors | windows | gaps | gap_sum_us | excess_us | window_errors
-y1 | { | 5 | 3 | 300000 | 1 | 1 | 4 | 13 | 1900000 | 275000 | 2
-y1 | } | 1 | 1 | 100000 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+sid | symbol | presses | samples | sum_us | sum_sq_us | errors | shift_errors | windows | gaps | gap_sum_us | excess_us | window_errors
+y1 | { | 5 | 3 | 300000 | 30000000000 | 1 | 1 | 4 | 13 | 1900000 | 275000 | 2
+y1 | } | 1 | 1 | 100000 | 10000000000 | 0 | 0 | 0 | 0 | 0 | 0 | 0
 # session_minutes
 sid | minute | judged | correct
 y1 | 0 | 30 | 27

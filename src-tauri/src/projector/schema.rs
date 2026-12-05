@@ -13,7 +13,7 @@ use rusqlite::{Connection, OpenFlags};
 
 use super::ProjectorError;
 
-pub const SCHEMA_VERSION: i64 = 8;
+pub const SCHEMA_VERSION: i64 = 9;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -108,7 +108,8 @@ CREATE TABLE bigram_stats (
     PRIMARY KEY (date, layout, first, second)
 ) WITHOUT ROWID;
 
--- The student model, folded from the two tables above (ADR-0010). A gram is a letter or two.
+-- The student model, folded from the two tables above (ADR-0010), and from session_symbols for
+-- symbols (ADR-0018). A gram is a letter, two letters or a symbol.
 -- Sums are decayed to last_date, so the table does not depend on when it was computed.
 CREATE TABLE model_state (
     layout        TEXT NOT NULL,
@@ -154,13 +155,15 @@ CREATE TABLE session_keys (
 
 -- Each symbol of each session (ADR-0017): its own time and errors like a key, and its recovery
 -- window. excess_us is how far the gaps of its windows lie above the base of that session, so
--- sessions add up; NULL when the session had no base.
+-- sessions add up; NULL when the session had no base. The student model folds these rows by day
+-- (ADR-0018), so they keep the squares of the gaps too.
 CREATE TABLE session_symbols (
     sid           TEXT NOT NULL,
     symbol        TEXT NOT NULL,
     presses       INTEGER NOT NULL,
     samples       INTEGER NOT NULL,
     sum_us        INTEGER NOT NULL,
+    sum_sq_us     INTEGER NOT NULL,
     errors        INTEGER NOT NULL,
     shift_errors  INTEGER NOT NULL,
     windows       INTEGER NOT NULL,
@@ -194,11 +197,12 @@ CREATE TABLE rewards (
 
 -- Views, because a second stored copy of the same numbers could drift from the first.
 -- Zen has no text to measure against, so speed, accuracy and rhythm leave it out. Code is slower
--- than prose, so its days are apart and the trends show one or the other (ADR-0017).
+-- than prose, so its days are apart and the trends show one or the other (ADR-0017). Symbols
+-- sessions type pieces of code, so they count as code (ADR-0018).
 CREATE VIEW daily_stats AS
 SELECT
     date,
-    mode = 'code' AS code,
+    mode IN ('code', 'symbols') AS code,
     COUNT(*) AS sessions,
     SUM(duration_ms) AS duration_ms,
     SUM(CASE WHEN mode <> 'zen' THEN duration_ms ELSE 0 END) AS typed_ms,
@@ -210,7 +214,7 @@ SELECT
     SUM(CASE WHEN mode <> 'zen' AND rhythm IS NOT NULL THEN chars ELSE 0 END) AS rhythm_chars
 FROM sessions
 WHERE chars > 0
-GROUP BY date, mode = 'code';
+GROUP BY date, mode IN ('code', 'symbols');
 
 -- A challenge has its own Start on the Challenges tab, so it never becomes the setup Home repeats.
 CREATE VIEW last_setups AS

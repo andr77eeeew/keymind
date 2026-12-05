@@ -2,7 +2,8 @@
 //!
 //! It is computed again from `key_stats` and `bigram_stats` after every catch-up, so it can never
 //! drift from them, and it does not depend on the time it was computed, so a rebuild gives the same
-//! bytes. Only letters a to z take part: the adaptive mode types nothing else yet.
+//! bytes. Letters a to z and their pairs come from `key_stats` and `bigram_stats`, and symbols
+//! from `session_symbols` with the time lost after them (ADR-0018).
 
 use std::collections::BTreeMap;
 
@@ -12,6 +13,7 @@ use super::ProjectorError;
 use crate::brain::heuristic::{Knowledge, opened_letters};
 use crate::brain::model::{Day, Trace, date_text, day_number, fold};
 use crate::brain::{letter_of, letter_of_code};
+use crate::stats::symbols::{is_symbol, recovery_share_us};
 
 /// Days of each layout and key or transition, in date order.
 type Days = BTreeMap<(String, String), Vec<Day>>;
@@ -58,6 +60,30 @@ fn read_days(connection: &Connection) -> Result<Days, ProjectorError> {
             days.entry((row.get(0)?, format!("{a}{b}")))
                 .or_default()
                 .push(day);
+        }
+    }
+
+    // Symbols are not keys: `{` and `[` share one. Their days come from the sessions.
+    let mut symbols = connection.prepare_cached(
+        "SELECT s.layout, y.symbol, s.date, SUM(y.presses), SUM(y.samples), SUM(y.sum_us),
+             SUM(y.sum_sq_us), SUM(y.errors),
+             SUM(CASE WHEN y.excess_us IS NOT NULL THEN y.windows ELSE 0 END),
+             COALESCE(SUM(y.excess_us), 0)
+         FROM session_symbols AS y JOIN sessions AS s ON s.sid = y.sid
+         GROUP BY s.layout, y.symbol, s.date
+         ORDER BY s.layout, y.symbol, s.date",
+    )?;
+    let mut rows = symbols.query([])?;
+    while let Some(row) = rows.next()? {
+        let symbol: String = row.get(1)?;
+        if !is_symbol(&symbol) {
+            continue;
+        }
+        if let Some(day) = day_from(row, 2)? {
+            let share = recovery_share_us(row.get(8)?, row.get(9)?);
+            days.entry((row.get(0)?, symbol))
+                .or_default()
+                .push(day.with_recovery(share));
         }
     }
     Ok(days)
@@ -122,6 +148,9 @@ pub fn knowledge(connection: &Connection, layout: &str) -> Result<Knowledge, Pro
         };
         let mut letters = gram.chars();
         match (letters.next(), letters.next(), letters.next()) {
+            (Some(a), None, None) if is_symbol(&gram) => {
+                knowledge.symbols.insert(a, trace);
+            }
             (Some(a), None, None) => {
                 knowledge.keys.insert(a, trace);
             }

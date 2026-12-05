@@ -4,9 +4,10 @@
 use serde::Serialize;
 
 use super::heuristic::{Choice, Knowledge, choose};
-use crate::generator::adaptive;
+use super::symbols::{SymbolChoice, choose_symbol};
 use crate::generator::markov::Chain;
-use crate::journal::event::{Recipe, TextSource};
+use crate::generator::{adaptive, symbols};
+use crate::journal::event::{Recipe, SymbolSet, TextSource};
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct AdaptiveSession {
@@ -35,6 +36,67 @@ pub fn next_session(
         source: TextSource::Adaptive { seed, recipe },
         choice,
     }
+}
+
+/// How long a Symbols session is: a number of pieces, or a time limit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Length {
+    Pieces(u32),
+    Seconds(u32),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SymbolsSession {
+    pub text: String,
+    pub source: TextSource,
+    pub choice: SymbolChoice,
+}
+
+/// Builds the next Symbols session (ADR-0018). `None` for a set with no symbols.
+pub fn next_symbols(
+    set: SymbolSet,
+    length: Length,
+    knowledge: &Knowledge,
+    today: i32,
+    words: &[String],
+    seed: u32,
+) -> Option<SymbolsSession> {
+    let choice = choose_symbol(set, knowledge, today)?;
+    let (count, seconds) = match length {
+        Length::Pieces(n) => (Some(n), None),
+        Length::Seconds(s) => (None, Some(s)),
+    };
+    let pieces = count.unwrap_or(symbols::TIMED_PIECES);
+    let text = symbols::generate(words, set, choice.focus, pieces, seed);
+    Some(SymbolsSession {
+        text,
+        source: TextSource::Symbols {
+            seed,
+            set,
+            focus: choice.focus.to_string(),
+            before: choice.before(),
+            count,
+            seconds,
+        },
+        choice,
+    })
+}
+
+/// The text of a journaled Symbols session, for checks.
+pub fn replay_symbols(source: &TextSource, words: &[String]) -> Option<String> {
+    let TextSource::Symbols {
+        seed,
+        set,
+        focus,
+        count,
+        ..
+    } = source
+    else {
+        return None;
+    };
+    let focus = focus.chars().next()?;
+    let pieces = count.unwrap_or(symbols::TIMED_PIECES);
+    Some(symbols::generate(words, *set, focus, pieces, *seed))
 }
 
 /// The text of a journaled recipe, for checks and for a summary that needs the text again.
@@ -78,5 +140,42 @@ mod tests {
         // A beginner at 100 characters a minute gets the shortest length that fits three minutes.
         assert_eq!(session.text.split(' ').count(), recipe.words as usize);
         assert!(recipe.words >= adaptive::MIN_WORDS);
+    }
+
+    #[test]
+    fn a_journaled_symbols_session_gives_the_same_text_again() {
+        let store = ContentStore::new(Path::new(env!("CARGO_MANIFEST_DIR")).join("../content"));
+        let words = store.words().unwrap();
+        for length in [Length::Pieces(25), Length::Seconds(60)] {
+            let session = next_symbols(
+                SymbolSet::Brackets,
+                length,
+                &Knowledge::default(),
+                0,
+                &words,
+                5,
+            )
+            .unwrap();
+            let line = serde_json::to_string(&session.source).unwrap();
+            let source: TextSource = serde_json::from_str(&line).unwrap();
+            assert_eq!(replay_symbols(&source, &words).unwrap(), session.text);
+            assert!(session.text.contains('('), "{}", session.text);
+        }
+        let timed = next_symbols(
+            SymbolSet::All,
+            Length::Seconds(30),
+            &Knowledge::default(),
+            0,
+            &words,
+            5,
+        )
+        .unwrap();
+        assert!(line_has(&timed.source, "\"seconds\":30"));
+        assert!(!line_has(&timed.source, "count"));
+        assert!(!line_has(&timed.source, "before"));
+    }
+
+    fn line_has(source: &TextSource, part: &str) -> bool {
+        serde_json::to_string(source).unwrap().contains(part)
     }
 }

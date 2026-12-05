@@ -17,7 +17,7 @@ const RECENT_SESSIONS: i64 = 20;
 /// A Shift cost needs this many timed presses of both characters of a key.
 const SHIFT_MIN_SAMPLES: i64 = 5;
 /// Code is slower than prose, so records of speed and accuracy leave it out with Zen (ADR-0017).
-const RECORD_MODES: &str = "mode NOT IN ('zen', 'code')";
+const RECORD_MODES: &str = "mode NOT IN ('zen', 'code', 'symbols')";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct KeyRow {

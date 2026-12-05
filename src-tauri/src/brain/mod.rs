@@ -1,10 +1,12 @@
 //! The brain: what the student knows and what to train next. Stage 3 has the Bayesian student
 //! model and the heuristic. The ML decision model of stage 8 will sit next to the heuristic, which
-//! always stays as the fallback. See ADR-0010.
+//! always stays as the fallback. See ADR-0010. The focus of a Symbols session uses the same student
+//! model (ADR-0018).
 
 pub mod heuristic;
 pub mod model;
 pub mod session;
+pub mod symbols;
 pub mod unlock;
 
 /// The bar for "this key is learned": 35 WPM, five characters a word. `model_state` is folded

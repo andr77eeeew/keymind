@@ -41,6 +41,9 @@ pub struct SymbolCounters {
     /// Timed gaps into the symbol, as for a key.
     pub samples: i64,
     pub sum_us: i64,
+    /// Squares of the same gaps, for the spread of the student model (ADR-0018).
+    #[serde(default)]
+    pub sum_sq_us: i64,
     pub errors: i64,
     /// The right key with the wrong Shift: `[` for `{`.
     pub shift_errors: i64,
@@ -72,6 +75,25 @@ impl SymbolCounters {
         let rounded = (2 * expected + i128::from(base.samples)) / (2 * i128::from(base.samples));
         i64::try_from(i128::from(self.gap_sum_us) - rounded).ok()
     }
+}
+
+/// The time a symbol costs after it, per window, in µs: how far its windows lie above the base,
+/// shared out over them. A symbol typed faster after itself costs nothing, as recovery shows 0.
+pub fn recovery_share_us(windows: i64, excess_us: i64) -> i64 {
+    if windows <= 0 || excess_us <= 0 {
+        return 0;
+    }
+    (2 * excess_us + windows) / (2 * windows)
+}
+
+/// What a symbol cost in one session, as the student model counts it (ADR-0018): its own time and
+/// the time lost in the window after it, on every timed sample.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Cost {
+    pub presses: i64,
+    pub samples: i64,
+    pub sum_us: i64,
+    pub errors: i64,
 }
 
 /// Gaps of ordinary typing: no symbol, no window, no line end.
@@ -229,6 +251,7 @@ impl SymbolStats {
             if let Some(us) = interval_us {
                 counters.samples += 1;
                 counters.sum_us += us;
+                counters.sum_sq_us += us * us;
             }
         }
 
@@ -335,6 +358,20 @@ impl SymbolStats {
 
     pub fn minutes(&self) -> &BTreeMap<u32, Minute> {
         &self.minutes
+    }
+
+    /// What the symbol cost in this session. Nothing when it was not typed.
+    pub fn cost(&self, symbol: &str) -> Option<Cost> {
+        let counters = self.symbols.get(symbol)?;
+        let share = counters
+            .excess_us(self.base)
+            .map_or(0, |excess| recovery_share_us(counters.windows, excess));
+        Some(Cost {
+            presses: counters.presses,
+            samples: counters.samples,
+            sum_us: counters.sum_us + counters.samples * share,
+            errors: counters.errors,
+        })
     }
 
     /// The symbol that cost the most time in this session, with enough windows to say so.
@@ -624,5 +661,28 @@ mod tests {
         // 3 gaps of 200 ms against a base of 133.33 ms.
         assert_eq!(counters.excess_us(base), Some(200_000));
         assert_eq!(counters.excess_us(Base::default()), None);
+    }
+
+    #[test]
+    fn the_time_lost_after_a_symbol_is_shared_over_its_windows() {
+        assert_eq!(recovery_share_us(4, 1_000_000), 250_000);
+        assert_eq!(recovery_share_us(3, 1_000_000), 333_333);
+        // Faster after it, or never measured, costs nothing.
+        assert_eq!(recovery_share_us(4, -50_000), 0);
+        assert_eq!(recovery_share_us(0, 50_000), 0);
+    }
+
+    #[test]
+    fn the_cost_of_a_symbol_holds_the_time_after_it() {
+        // Base 100 ms. `{` takes 200 ms itself, and its window of 4 gaps runs 150 ms each.
+        let stats = run(&[
+            "0 a", "100 b", "200 c", "300 d", "500 {", "650 e", "800 f", "950 g", "1100 h",
+        ]);
+        let cost = stats.cost("{").unwrap();
+        assert_eq!((cost.presses, cost.samples, cost.errors), (1, 1, 0));
+        // 200 ms of its own and 4 × 50 ms lost after it.
+        assert_eq!(cost.sum_us, 400_000);
+        assert_eq!(stats.symbols()["{"].sum_sq_us, 200_000 * 200_000);
+        assert!(stats.cost("}").is_none());
     }
 }
