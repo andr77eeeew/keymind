@@ -39,10 +39,11 @@ src-tauri/src/
   stats/                 session metrics, shared by the summary and the projector; symbols.rs
                          counts recovery, Shift, error kinds and fatigue (ADR-0017)
   brain/                 student model, letter unlocking, the heuristic and the adaptive session
-                         (ADR-0010); the ML decision model joins it at stage 8
+                         (ADR-0010), the symbol in focus of a Symbols session (ADR-0018); the ML
+                         decision model joins it at stage 8
   generator/             exercise text generation (words, adaptive recipes, Markov pseudowords,
                          ADR-0011; the starting test, ADR-0012), built-in code snippets
-                         (ADR-0015), and loading of content/
+                         (ADR-0015), pieces of the Symbols mode (ADR-0018), and loading of content/
   settings/              policies: settings_changed events and their cache
   imports/               TXT and EPUB import, kept only in the local data folder; folders of the
                          user's own code, read in place and cut into fragments (ADR-0016)
@@ -52,7 +53,8 @@ src-tauri/src/
   ghost.rs               the ghost: which texts can be raced, rebuilding them, the trace (ADR-0014)
   sync/                  folder and Git sync of journals
   integrations/          LRCLIB, Windows media controls, yt-dlp
-src-tauri/testdata/      examples shared by the Rust and the TypeScript tests (recovery.json)
+src-tauri/testdata/      examples shared by the Rust and the TypeScript tests (recovery.json,
+                         symbol_sets.json)
 content/                 word lists, passages, LICENSES.md; rules/*.toml (rule files) and code/ (snippets)
                          are hand-written
 tools/content/           Python pipeline that builds content/ from sources
