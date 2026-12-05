@@ -13,6 +13,7 @@ import {
 function day(date: string, wpm: number | null): DayRow {
   return {
     date,
+    code: false,
     sessions: 1,
     duration_ms: 1000,
     wpm,

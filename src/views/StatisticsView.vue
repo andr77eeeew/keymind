@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from "vue";
 import AppShell from "../components/AppShell.vue";
+import BarList from "../components/BarList.vue";
 import KeyCaps, { type KeyMark } from "../components/KeyCaps.vue";
 import RecentSessions from "../components/RecentSessions.vue";
 import SegControl from "../components/SegControl.vue";
@@ -16,6 +17,12 @@ import {
   type Metric,
 } from "../stats/heat";
 import { KEY_CAPS, type Finger } from "../stats/keyboard";
+import {
+  fatigueTrend,
+  kindBars,
+  minuteLabel,
+  symbolLines,
+} from "../stats/symbols";
 import { recordLines } from "../stats/tables";
 import {
   hasValues,
@@ -47,6 +54,10 @@ const groupOptions = [
   { value: "keys", label: "Keys" },
   { value: "fingers", label: "Fingers" },
 ] as const;
+const kindOptions = [
+  { value: "text", label: "Text" },
+  { value: "code", label: "Code" },
+] as const;
 const metricOptions = [
   { value: "speed", label: "Speed" },
   { value: "errors", label: "Errors" },
@@ -59,6 +70,8 @@ const period = computed<Period>({
 const group = ref<"keys" | "fingers">("keys");
 const keyMetric = ref<Metric>("speed");
 const matrixMetric = ref<Metric>("speed");
+/** Code is slower by nature, so the trends show text or code and never mix them. */
+const trendKind = ref<"text" | "code">("text");
 
 const overview = computed(() => stats.screenData);
 /** Recent sessions ignore the period, so this means nothing was ever typed. */
@@ -78,6 +91,21 @@ const matrix = computed(() => transitionMatrix(bigrams.value));
 const slowest = computed(() => slowestTransitions(bigrams.value));
 const records = computed(() =>
   overview.value ? recordLines(overview.value.records) : [],
+);
+const errorBars = computed(() =>
+  overview.value ? kindBars(overview.value.error_kinds, true) : null,
+);
+const symbolRows = computed(() => symbolLines(overview.value?.symbols ?? []));
+const fatigue = computed(() => fatigueTrend(overview.value?.fatigue ?? []));
+const hasCode = computed(
+  () =>
+    trendKind.value === "code" ||
+    (overview.value?.days ?? []).some((day) => day.code),
+);
+const noTrend = computed(() =>
+  trendKind.value === "code"
+    ? "No Code session in this period."
+    : "No Words or Texts session in this period.",
 );
 const recent = computed(() =>
   (overview.value?.recent ?? []).slice(0, RECENT_ROWS),
@@ -120,8 +148,9 @@ const marks = computed<ReadonlyMap<string, KeyMark>>(() => {
 function trend(field: TrendField) {
   return computed(() => {
     const today = stats.today();
+    const code = trendKind.value === "code";
     return trendOf(
-      overview.value?.days ?? [],
+      (overview.value?.days ?? []).filter((day) => day.code === code),
       field,
       periodStart(stats.period, today),
       today,
@@ -309,6 +338,14 @@ onMounted(() => stats.showStatistics());
           </p>
         </section>
 
+        <div v-if="hasCode" class="s12 trends-head">
+          <h2>Trends</h2>
+          <SegControl
+            v-model="trendKind"
+            label="Trends of"
+            :options="kindOptions"
+          />
+        </div>
         <section class="sec s4">
           <TrendChart
             v-if="hasValues(wpmTrend)"
@@ -319,7 +356,7 @@ onMounted(() => stats.showStatistics());
           />
           <template v-else>
             <p class="chart__t">Speed, WPM</p>
-            <p class="sec__note">No Words or Texts session in this period.</p>
+            <p class="sec__note">{{ noTrend }}</p>
           </template>
         </section>
         <section class="sec s4">
@@ -333,7 +370,7 @@ onMounted(() => stats.showStatistics());
           />
           <template v-else>
             <p class="chart__t">Accuracy, %</p>
-            <p class="sec__note">No Words or Texts session in this period.</p>
+            <p class="sec__note">{{ noTrend }}</p>
           </template>
         </section>
         <section class="sec s4">
@@ -347,7 +384,7 @@ onMounted(() => stats.showStatistics());
           />
           <template v-else>
             <p class="chart__t">Rhythm evenness, %</p>
-            <p class="sec__note">No Words or Texts session in this period.</p>
+            <p class="sec__note">{{ noTrend }}</p>
           </template>
         </section>
 
@@ -372,11 +409,76 @@ onMounted(() => stats.showStatistics());
           <p v-else class="sec__note">
             Finish a session of 100 correct characters to set the first record.
           </p>
+          <p v-if="hasCode" class="sec__note">
+            Speed and accuracy records count text, not code.
+          </p>
         </section>
 
         <section class="sec s8">
           <header class="sec__h"><h2>Recent sessions</h2></header>
           <RecentSessions :rows="recent" from="statistics" />
+        </section>
+
+        <section class="sec s8">
+          <header class="sec__h"><h2>Symbols</h2></header>
+          <table v-if="symbolRows.length > 0" class="tbl">
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th class="n">Time</th>
+                <th class="n">Errors</th>
+                <th class="n">Recovery</th>
+                <th class="n">Shift cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="row in symbolRows"
+                :key="row.symbol"
+                :data-tip="row.tip"
+              >
+                <td>
+                  <span class="code-char">{{ row.symbol }}</span>
+                </td>
+                <td class="n">{{ row.time }}</td>
+                <td class="n">{{ row.errors }}</td>
+                <td class="n">{{ row.recovery }}</td>
+                <td class="n">{{ row.shiftCost }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="sec__note">
+            {{
+              symbolRows.length > 0
+                ? "Recovery is the time lost in the four presses after a symbol. Shift cost compares a character with the plain one on its key, such as { with [."
+                : "No symbols or digits were typed in this period."
+            }}
+          </p>
+        </section>
+
+        <section class="sec s4">
+          <header class="sec__h"><h2>Errors by type</h2></header>
+          <BarList v-if="errorBars" :bars="errorBars" />
+          <p v-else class="sec__note">No errors in this period.</p>
+        </section>
+
+        <section class="sec s12">
+          <TrendChart
+            v-if="hasValues(fatigue)"
+            title="Fatigue: accuracy by minute in session"
+            name="Accuracy"
+            suffix="%"
+            column="Minute"
+            :ceiling="100"
+            :label="minuteLabel"
+            :trend="fatigue"
+          />
+          <template v-else>
+            <p class="chart__t">Fatigue: accuracy by minute in session</p>
+            <p class="sec__note">
+              A minute shows up once 5 sessions have reached it.
+            </p>
+          </template>
         </section>
       </div>
     </div>

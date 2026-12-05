@@ -59,6 +59,7 @@ describe("the starting test figures", () => {
       mode: "test",
       source: null,
       targets: [],
+      details: null,
     } satisfies SessionRow;
     expect(testFigures(row)).toEqual([
       { value: "40", label: "WPM" },

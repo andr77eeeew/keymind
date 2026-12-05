@@ -74,6 +74,41 @@ fn en_qwerty(c: char) -> Option<&'static str> {
     })
 }
 
+/// The character on the same key without Shift, for a character that needs Shift. `{` gives `[`.
+/// Capital letters are left out: they are letters, not symbols.
+pub fn unshifted(layout: &str, text: &str) -> Option<&'static str> {
+    if layout != EN_QWERTY {
+        return None;
+    }
+    const PAIRS: [(&str, &str); 21] = [
+        ("!", "1"),
+        ("@", "2"),
+        ("#", "3"),
+        ("$", "4"),
+        ("%", "5"),
+        ("^", "6"),
+        ("&", "7"),
+        ("*", "8"),
+        ("(", "9"),
+        (")", "0"),
+        ("~", "`"),
+        ("_", "-"),
+        ("+", "="),
+        ("{", "["),
+        ("}", "]"),
+        ("|", "\\"),
+        (":", ";"),
+        ("\"", "'"),
+        ("<", ","),
+        (">", "."),
+        ("?", "/"),
+    ];
+    PAIRS
+        .iter()
+        .find(|(shifted, _)| *shifted == text)
+        .map(|(_, plain)| *plain)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,6 +136,22 @@ mod tests {
                 "no key for {text:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_shifted_symbol_shares_its_key_with_the_plain_one() {
+        for code in 0x21u8..0x7f {
+            let text = char::from(code).to_string();
+            if let Some(plain) = unshifted(EN_QWERTY, &text) {
+                assert_eq!(
+                    key_for_char(EN_QWERTY, plain),
+                    key_for_char(EN_QWERTY, &text)
+                );
+                assert_eq!(unshifted(EN_QWERTY, plain), None, "{plain}");
+            }
+        }
+        assert_eq!(unshifted(EN_QWERTY, "{"), Some("["));
+        assert_eq!(unshifted(EN_QWERTY, "A"), None);
     }
 
     #[test]

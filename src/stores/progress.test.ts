@@ -11,6 +11,14 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn() }));
 
 const LEVEL = { level: 3, total: 1300, into: 100, need: 900 };
 
+const DETAILS = {
+  substitutions: 2,
+  omissions: 1,
+  transpositions: 0,
+  shift_errors: 1,
+  recovery: null,
+};
+
 /** Answers the core the way the projector would: its status and the session row as it stands. */
 function core(state: { status: string; reason: string | null }) {
   vi.mocked(invoke).mockImplementation(async (command: string) => {
@@ -31,6 +39,9 @@ function core(state: { status: string; reason: string | null }) {
     }
     if (command === "challenges") {
       return { board: [], ghosts: [], error: null };
+    }
+    if (command === "stats_session") {
+      return { details: DETAILS };
     }
     if (command === "session_xp") {
       return {
@@ -148,6 +159,7 @@ describe("progress store", () => {
       ghost: null,
     });
     expect(calls("session_play")).toBe(1);
+    expect(progress.endedDetails).toEqual(DETAILS);
   });
 
   it("reads the Challenges tab when it opens and after a failure", async () => {

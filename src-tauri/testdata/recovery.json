@@ -1,0 +1,110 @@
+[
+  {
+    "name": "a symbol slows the presses after it",
+    "presses": [
+      "0 a",
+      "100 a",
+      "200 a",
+      "300 {",
+      "500 a",
+      "700 a",
+      "900 a",
+      "1100 a",
+      "1200 a",
+      "1300 a"
+    ],
+    "base_ms": 100.0,
+    "recovery": { "{": { "windows": 1, "ms": 400.0 } },
+    "slowest": null
+  },
+  {
+    "name": "three windows are enough to name the slowest symbol",
+    "presses": [
+      "0 a",
+      "100 a",
+      "200 {",
+      "350 a",
+      "500 a",
+      "650 a",
+      "800 a",
+      "900 a",
+      "1000 {",
+      "1150 a",
+      "1300 a",
+      "1450 a",
+      "1600 a",
+      "1700 a",
+      "1800 {",
+      "1950 a",
+      "2100 a",
+      "2250 a",
+      "2400 a",
+      "2500 a"
+    ],
+    "base_ms": 100.0,
+    "recovery": { "{": { "windows": 3, "ms": 200.0 } },
+    "slowest": "{"
+  },
+  {
+    "name": "a window ends at the next symbol and at a break",
+    "presses": [
+      "0 a",
+      "100 a",
+      "200 (",
+      "300 a",
+      "400 )",
+      "500 a",
+      "600 a",
+      "3000 a",
+      "3100 a"
+    ],
+    "base_ms": 100.0,
+    "recovery": {
+      "(": { "windows": 1, "ms": 0.0 },
+      ")": { "windows": 1, "ms": 0.0 }
+    },
+    "slowest": null
+  },
+  {
+    "name": "a window ends at a Backspace and at a line end",
+    "presses": [
+      "0 a",
+      "100 a",
+      "200 {",
+      "400 a",
+      "500 <bs>",
+      "600 a",
+      "700 a",
+      "800 ;",
+      "1000 <nl>",
+      "1500 a",
+      "1600 a"
+    ],
+    "base_ms": 100.0,
+    "recovery": { "{": { "windows": 1, "ms": 400.0 } },
+    "slowest": null
+  },
+  {
+    "name": "an error inside a window is counted, and the time after it is not",
+    "presses": [
+      "0 a",
+      "100 a",
+      "200 {",
+      "300 x a",
+      "400 a",
+      "500 a",
+      "600 a",
+      "700 a"
+    ],
+    "base_ms": 100.0,
+    "recovery": { "{": { "windows": 1, "ms": 0.0, "window_errors": 1 } },
+    "slowest": null
+  },
+  {
+    "name": "without ordinary typing there is nothing to compare with",
+    "presses": ["0 {", "100 a"],
+    "base_ms": null,
+    "recovery": { "{": { "windows": 1, "ms": null } },
+    "slowest": null
+  }
+]

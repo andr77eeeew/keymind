@@ -1,6 +1,7 @@
 import { targetGain, type TargetGain } from "../brain/view";
 import type { Records, SessionRow } from "../typing/api";
 import { clockText } from "../typing/summary";
+import { lostText } from "./symbols";
 import { localDate, shortDate } from "./trends";
 
 const DASH = "—";
@@ -92,6 +93,15 @@ export function recordLines(records: Records): RecordLine[] {
     lines.push({
       label: "Best accuracy",
       value: value === 100 ? "100%" : `${value.toFixed(1)}%`,
+      date: shortDate(date),
+      sid,
+    });
+  }
+  if (records.fastest_recovery) {
+    const { value, date, sid, symbol } = records.fastest_recovery;
+    lines.push({
+      label: `Fastest recovery after ${symbol}`,
+      value: lostText(value),
       date: shortDate(date),
       sid,
     });
