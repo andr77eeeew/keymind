@@ -289,8 +289,13 @@ export function describe(
   }
 }
 
+/** The core reads a source of a later version as this kind, which nothing here can repeat. */
+const LATER_SOURCE = "unknown";
+
 function asUsed(row: LastSetupRow): Used | null {
-  return MODES.includes(row.mode as Mode) && row.source !== null
+  return MODES.includes(row.mode as Mode) &&
+    row.source !== null &&
+    (row.source.kind as string) !== LATER_SOURCE
     ? {
         mode: row.mode as Mode,
         source: row.source,
