@@ -28,14 +28,16 @@ Read the relevant SPEC sections before starting any task.
 ```
 src/                     Vue UI; src/typing/ is the non-reactive input path (ADR-0004),
                          src/relief/ draws the contour ground, src/stats/ is the pure logic
-                         of the statistics screen (heat scales, relief hills, trends, tables),
+                         of the statistics screen (heat scales, relief hills, trends, tables,
+                         symbols, error kinds and fatigue),
                          src/brain/ words what the brain chose and what a session did to its targets,
                          src/progress/ words XP, rewards, the streak, goals, quests, challenges
                          and ghost races
 src-tauri/src/
   journal/               append-only event journal
   projector/             journal -> SQLite derived tables
-  stats/                 session metrics, shared by the summary and the projector
+  stats/                 session metrics, shared by the summary and the projector; symbols.rs
+                         counts recovery, Shift, error kinds and fatigue (ADR-0017)
   brain/                 student model, letter unlocking, the heuristic and the adaptive session
                          (ADR-0010); the ML decision model joins it at stage 8
   generator/             exercise text generation (words, adaptive recipes, Markov pseudowords,
@@ -50,6 +52,7 @@ src-tauri/src/
   ghost.rs               the ghost: which texts can be raced, rebuilding them, the trace (ADR-0014)
   sync/                  folder and Git sync of journals
   integrations/          LRCLIB, Windows media controls, yt-dlp
+src-tauri/testdata/      examples shared by the Rust and the TypeScript tests (recovery.json)
 content/                 word lists, passages, LICENSES.md; rules/*.toml (rule files) and code/ (snippets)
                          are hand-written
 tools/content/           Python pipeline that builds content/ from sources
