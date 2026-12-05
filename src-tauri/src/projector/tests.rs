@@ -404,6 +404,23 @@ fn an_adaptive_session_measures_its_targets_like_the_daily_tables() {
 }
 
 #[test]
+fn a_symbols_session_reads_back_its_focus_with_the_time_after_it() {
+    let stats = golden_overview("symbols_mode");
+    let focus = |sid: &str| {
+        let row = stats.recent.iter().find(|row| row.sid == sid).unwrap();
+        assert_eq!(row.targets.len(), 1, "{sid}");
+        let t = &row.targets[0];
+        (t.gram.clone(), t.before_ms, t.samples, t.ms)
+    };
+    // 250 ms of its own and 160 ms lost after it, in each of six samples.
+    assert_eq!(focus("m2"), ("(".to_owned(), Some(512.3), 6, Some(410.0)));
+    assert_eq!(focus("m1"), ("(".to_owned(), None, 6, Some(500.0)));
+    // Symbols are slower by nature, so they set no record of speed or accuracy.
+    assert!(stats.records.best_wpm.is_none());
+    assert!(stats.records.best_accuracy.is_none());
+}
+
+#[test]
 fn what_this_version_cannot_use_changes_no_number() {
     let stats = golden_overview("unknown_lines");
     assert_eq!(stats.skipped.unknown, 1);

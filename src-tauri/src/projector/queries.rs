@@ -148,13 +148,15 @@ pub struct SessionRow {
     pub rhythm: Option<f64>,
     /// What the session typed, so a saved summary can say so.
     pub source: Value,
-    /// The targets of an adaptive session, focus first. Empty for every other mode.
+    /// The targets of an adaptive session, focus first, or the focus of a Symbols session. Empty for
+    /// every other mode.
     pub targets: Vec<SessionTarget>,
     /// Only for a single session read for its summary.
     pub details: Option<SessionDetails>,
 }
 
-/// One target of an adaptive session: the estimate at the start and what the session measured.
+/// One target of an adaptive or a Symbols session: the estimate at the start and what the session
+/// measured.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SessionTarget {
     pub gram: String,
@@ -538,7 +540,10 @@ fn add_targets(connection: &Connection, rows: &mut [SessionRow]) -> Result<(), P
         "SELECT gram, before_ms, presses, samples, sum_us, errors FROM session_targets
          WHERE sid = ?1",
     )?;
-    for row in rows.iter_mut().filter(|row| row.mode == "adaptive") {
+    for row in rows
+        .iter_mut()
+        .filter(|row| row.mode == "adaptive" || row.mode == "symbols")
+    {
         let mut found: Vec<SessionTarget> = statement
             .query_map([&row.sid], |r| {
                 let samples: i64 = r.get(3)?;
