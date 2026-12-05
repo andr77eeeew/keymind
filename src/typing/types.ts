@@ -66,6 +66,8 @@ export type TextSource =
   | { kind: "zen" }
   /** `lang` is the language asked for, and missing means any. */
   | { kind: "code"; id: string; lang?: string }
+  /** A part of a file in one of the user's folders. `typed` is its language (ADR-0016). */
+  | { kind: "code_folder"; id: string; typed: string; lang?: string }
   | { kind: "adaptive"; seed: number; recipe: Recipe }
   | { kind: "test"; passages: string[]; seconds: number };
 
@@ -183,6 +185,8 @@ export interface SessionPlan {
   focus?: string[];
   /** Spaces in one level of indent, for a code session. */
   indent?: number;
+  /** The user's own code as the core gave it, so that it does not come twice in a row. */
+  ownSnippet?: string;
   /** Shown under the text, such as the author of a passage. */
   caption?: string;
   /** Author, title and year of a passage. */

@@ -1,15 +1,21 @@
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef, watch } from "vue";
 import {
+  addCodeFolder,
   cleanText,
+  codeFolderLanguages,
   deleteImport,
   ghostRace,
   importFile,
   lastSetups,
+  listCodeFolders,
   listImports,
+  removeCodeFolder,
   sessionSummary,
   statsStatus,
+  type CodeFolder,
   type ImportedText,
+  type LangCount,
   type LastSetupRow,
   type StatsStatus,
 } from "../typing/api";
@@ -23,6 +29,7 @@ import {
   type SessionSetup,
 } from "../typing/plan";
 import {
+  explainFolderError,
   explainImportError,
   homeChoices,
   mergeUsed,
@@ -39,6 +46,7 @@ import { useTestStore } from "./test";
 
 export type WordsBy = "count" | "time";
 export type TextSourceChoice = "passage" | "paste" | "import";
+export type CodeSourceChoice = "builtin" | "folder";
 
 /** What a summary needs after the plan is gone. */
 export interface EndedSession {
@@ -67,6 +75,19 @@ export const useSessionStore = defineStore("session", () => {
   const difficulty = ref<number | null>(null);
   /** The language of code snippets, or `null` for any. */
   const codeLang = ref<string | null>(null);
+  const codeSource = ref<CodeSourceChoice>("builtin");
+  const folders = ref<CodeFolder[]>([]);
+  const foldersState = ref<"loading" | "ready" | "error">("loading");
+  const folderId = ref<string | null>(null);
+  /** The language of the user's own code, or `null` for any. */
+  const folderLang = ref<string | null>(null);
+  /** What the chosen folder has, or `null` while it is read. */
+  const langCounts = ref<LangCount[] | null>(null);
+  /** From the press of "Add a folder" until the folder is read, with the dialog in between. */
+  const addingFolder = ref(false);
+  const folderError = ref<string | null>(null);
+  /** The fragment typed last. The journal does not name it, so it lasts as long as the app runs. */
+  let lastOwnSnippet: string | undefined;
   const pasted = ref("");
   const pasteCheck = ref<{ chars: number; removed: number } | null>(null);
   const imports = ref<ImportedText[]>([]);
@@ -114,6 +135,7 @@ export const useSessionStore = defineStore("session", () => {
         ? used.value
         : [],
       imports.value,
+      foldersState.value === "ready" ? folders.value : null,
     ),
   );
   /** Nothing typed yet, as opposed to not read yet. */
@@ -123,6 +145,10 @@ export const useSessionStore = defineStore("session", () => {
 
   const selectedImport = computed(
     () => imports.value.find((item) => item.id === importId.value) ?? null,
+  );
+
+  const selectedFolder = computed(
+    () => folders.value.find((folder) => folder.id === folderId.value) ?? null,
   );
 
   function currentSetup(): SessionSetup | null {
@@ -148,13 +174,25 @@ export const useSessionStore = defineStore("session", () => {
             };
       case "code": {
         const { settings } = useSettingsStore();
+        const tabs =
+          settings.code_indents === "typed" &&
+          settings.code_indent_with === "tabs";
+        if (codeSource.value === "folder") {
+          return selectedFolder.value
+            ? {
+                mode: "code_folder",
+                folder: selectedFolder.value,
+                lang: folderLang.value,
+                tabs,
+                avoid: lastOwnSnippet,
+              }
+            : null;
+        }
         const last = used.value.find((entry) => entry.mode === "code")?.source;
         return {
           mode: "code",
           lang: codeLang.value,
-          tabs:
-            settings.code_indents === "typed" &&
-            settings.code_indent_with === "tabs",
+          tabs,
           avoid: last?.kind === "code" ? last.id : undefined,
         };
       }
@@ -201,9 +239,20 @@ export const useSessionStore = defineStore("session", () => {
         }
         break;
       case "code":
+        codeSource.value = "builtin";
         // A language this version does not list has no button, so it falls back to any.
         codeLang.value =
           CODE_LANGS.find((lang) => lang.id === source.lang)?.id ?? null;
+        break;
+      case "code_folder":
+        codeSource.value = "folder";
+        if (
+          foldersState.value !== "ready" ||
+          folders.value.some((folder) => folder.id === source.id)
+        ) {
+          folderId.value = source.id;
+          folderLang.value = source.lang ?? null;
+        }
         break;
       case "zen":
       case "adaptive":
@@ -246,7 +295,7 @@ export const useSessionStore = defineStore("session", () => {
 
   /** The first read of Home. While the tables start from nothing they would only mislead. */
   async function loadHome(): Promise<void> {
-    await refreshImports();
+    await Promise.all([refreshImports(), refreshFolders()]);
     try {
       const status = await statsStatus();
       if (status.state === "rebuilding" && !idleSeen) {
@@ -289,7 +338,10 @@ export const useSessionStore = defineStore("session", () => {
   async function start(): Promise<void> {
     const setup = currentSetup();
     if (setup === null) {
-      startError.value = "Choose a file first.";
+      startError.value =
+        mode.value === "code"
+          ? "Choose a folder first."
+          : "Choose a file first.";
       app.go("setup");
       return;
     }
@@ -378,6 +430,7 @@ export const useSessionStore = defineStore("session", () => {
 
   function begin(next: SessionPlan): void {
     plan.value = next;
+    lastOwnSnippet = next.ownSnippet ?? lastOwnSnippet;
     summary.value = null;
     summaryFailed.value = false;
     playError.value = null;
@@ -483,6 +536,77 @@ export const useSessionStore = defineStore("session", () => {
     }
   }
 
+  async function refreshFolders(): Promise<void> {
+    try {
+      folders.value = await listCodeFolders();
+      foldersState.value = "ready";
+      if (selectedFolder.value === null) {
+        chooseFolder(
+          (folders.value.find((folder) => folder.found) ?? folders.value[0])
+            ?.id ?? null,
+        );
+      }
+    } catch {
+      foldersState.value = "error";
+    }
+  }
+
+  function chooseFolder(id: string | null): void {
+    folderId.value = id;
+    folderLang.value = null;
+  }
+
+  /** Reads the languages of the chosen folder, for the setup screen only. */
+  let langToken = 0;
+  async function loadFolderLangs(): Promise<void> {
+    langToken += 1;
+    const token = langToken;
+    langCounts.value = null;
+    const folder = selectedFolder.value;
+    if (!folder?.found) {
+      return;
+    }
+    let counts: LangCount[] = [];
+    try {
+      counts = await codeFolderLanguages(folder.id);
+    } catch {
+      // Any language is still there, and starting says what is wrong.
+    }
+    if (token !== langToken) {
+      return;
+    }
+    langCounts.value = counts;
+    if (!counts.some((count) => count.id === folderLang.value)) {
+      folderLang.value = null;
+    }
+  }
+
+  async function addFolder(): Promise<void> {
+    addingFolder.value = true;
+    folderError.value = null;
+    try {
+      const added = await addCodeFolder();
+      if (added !== null) {
+        await refreshFolders();
+        chooseFolder(added.id);
+      }
+    } catch (cause) {
+      folderError.value = explainFolderError(String(cause));
+    } finally {
+      addingFolder.value = false;
+    }
+  }
+
+  async function removeFolder(id: string): Promise<void> {
+    folderError.value = null;
+    try {
+      await removeCodeFolder(id);
+    } catch {
+      folderError.value = "This folder could not be removed from the list.";
+    }
+    await refreshFolders();
+  }
+
   /** Files are read one at a time, because each import rewrites the list of texts. */
   let pump: Promise<void> | null = null;
   let failureId = 0;
@@ -568,6 +692,15 @@ export const useSessionStore = defineStore("session", () => {
     textSource,
     difficulty,
     codeLang,
+    codeSource,
+    folders,
+    foldersState,
+    folderId,
+    folderLang,
+    langCounts,
+    addingFolder,
+    folderError,
+    selectedFolder,
     pasted,
     pasteCheck,
     imports,
@@ -600,6 +733,11 @@ export const useSessionStore = defineStore("session", () => {
     begin,
     ended,
     refreshImports,
+    refreshFolders,
+    chooseFolder,
+    loadFolderLangs,
+    addFolder,
+    removeFolder,
     addImports,
     dismissFailure,
     removeImport,

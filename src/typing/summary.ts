@@ -58,6 +58,11 @@ export function codeSub(id: string): string {
   return `Code, a ${langLabel(snippetLang(id))} snippet`;
 }
 
+/** The same for code from the user's folder. */
+export function ownCodeSub(typed: string): string {
+  return `Code, your own ${langLabel(typed)}`;
+}
+
 function subLine(
   plan: SessionPlan,
   early: boolean,
@@ -87,6 +92,8 @@ function subLine(
       return `${plan.detail}, your file`;
     case "code":
       return codeSub(source.id);
+    case "code_folder":
+      return ownCodeSub(source.typed);
     case "zen":
       return "Zen, free typing";
     case "adaptive":

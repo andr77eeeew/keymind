@@ -125,6 +125,7 @@ onMounted(() => {
   // Enter starts. The button is the same element in every state, so the focus survives the data.
   primaryButton.value?.focus();
   void session.refreshImports();
+  void session.refreshFolders();
   stats.showHome();
   brain.showNext();
 });

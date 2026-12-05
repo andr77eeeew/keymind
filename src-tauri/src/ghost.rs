@@ -268,6 +268,11 @@ mod tests {
                 id: "rust/flags".to_owned(),
                 lang: None,
             },
+            TextSource::CodeFolder {
+                id: "f".to_owned(),
+                typed: "rust".to_owned(),
+                lang: None,
+            },
             TextSource::Import {
                 id: "f".to_owned(),
                 offset: 0,

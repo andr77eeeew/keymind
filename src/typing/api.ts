@@ -244,6 +244,58 @@ export function pickSnippet(
   return invoke("pick_snippet", { lang, avoid, seed });
 }
 
+/** Mirrors `imports::code::FolderView`. */
+export interface CodeFolder {
+  id: string;
+  name: string;
+  path: string;
+  /** False when it was moved or deleted, or its drive is not there. */
+  found: boolean;
+}
+
+export interface LangCount {
+  id: string;
+  files: number;
+}
+
+/** Mirrors `imports::code::OwnSnippet`. */
+export interface OwnSnippet {
+  lang: string;
+  text: string;
+  indent: number;
+  /** The path inside the folder, for the screen only. */
+  file: string;
+}
+
+export function listCodeFolders(): Promise<CodeFolder[]> {
+  return invoke("list_code_folders");
+}
+
+/** The core opens the system dialog. `null` means the user closed it. */
+export function addCodeFolder(): Promise<CodeFolder | null> {
+  return invoke("add_code_folder");
+}
+
+/** Forgets the folder. Its files are not touched. */
+export function removeCodeFolder(id: string): Promise<void> {
+  return invoke("remove_code_folder", { id });
+}
+
+/** The most common language first. It walks through the whole folder. */
+export function codeFolderLanguages(id: string): Promise<LangCount[]> {
+  return invoke("code_folder_languages", { id });
+}
+
+/** `avoid` is the text typed last, as the core gave it. */
+export function pickOwnSnippet(
+  id: string,
+  lang: string | null,
+  avoid: string | null,
+  seed: number,
+): Promise<OwnSnippet> {
+  return invoke("pick_own_snippet", { id, lang, avoid, seed });
+}
+
 export function cleanText(text: string): Promise<CleanText> {
   return invoke("clean_text", { text });
 }

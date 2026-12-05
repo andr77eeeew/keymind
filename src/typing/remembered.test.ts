@@ -3,6 +3,7 @@ import type { ImportedText, LastSetupRow } from "./api";
 import {
   codeLine,
   describe as describeChoice,
+  explainFolderError,
   explainImportError,
   homeChoices,
   importLine,
@@ -189,6 +190,55 @@ describe("what a setup can do", () => {
       heading: "You finished Walden",
       primary: "Choose a text",
     });
+  });
+});
+
+describe("code from a folder", () => {
+  const SHOP = { id: "f1", name: "shop", path: "C:/shop", found: true };
+  const own = (lang?: string, thisDevice = true): Used => ({
+    mode: "code",
+    source: { kind: "code_folder", id: "f1", typed: "go", lang },
+    thisDevice,
+  });
+
+  it("repeats with the language that was asked for", () => {
+    expect(describeChoice(own("go"), [], [SHOP])).toMatchObject({
+      line: "Go from shop",
+      noRepeat: null,
+    });
+    expect(describeChoice(own(), [], [SHOP]).line).toBe("Your code from shop");
+  });
+
+  it("claims nothing while the list is not known", () => {
+    expect(describeChoice(own(), [])).toMatchObject({
+      line: "Code from your folder",
+      noRepeat: null,
+    });
+  });
+
+  it("tells a moved, a removed and a distant folder apart", () => {
+    const heading = (used: Used, folders = [SHOP]) =>
+      describeChoice(used, [], folders).noRepeat?.heading;
+    expect(heading(own(), [{ ...SHOP, found: false }])).toBe(
+      "shop was not found",
+    );
+    expect(heading(own(), [])).toBe("Choose a folder with code");
+    expect(heading(own("go", false), [])).toBe(
+      "Your code is on another computer",
+    );
+    expect(describeChoice(own(), [], []).noRepeat?.primary).toBe(
+      "Add a folder",
+    );
+    expect(
+      describeChoice(own(), [], [{ ...SHOP, id: "f2" }]).noRepeat?.primary,
+    ).toBe("Choose a folder");
+  });
+
+  it("says why a folder was not added", () => {
+    expect(explainFolderError("this folder has no code to type")).toMatch(
+      /^Nothing to type/,
+    );
+    expect(explainFolderError("disk")).toMatch(/could not be added/);
   });
 });
 

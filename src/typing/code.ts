@@ -1,5 +1,7 @@
 import type { Settings } from "./types";
 
+const MAX_LANG_BUTTONS = 6;
+
 /** The languages of the built-in snippets, as folders of `content/code/`. */
 export const CODE_LANGS = [
   { id: "python", label: "Python" },
@@ -10,9 +12,44 @@ export const CODE_LANGS = [
   { id: "go", label: "Go" },
 ] as const;
 
+/** Languages that only the user's own folders can have. The core knows their files. */
+const OWN_LANGS: Record<string, string> = {
+  javascript: "JavaScript",
+  svelte: "Svelte",
+  html: "HTML",
+  css: "CSS",
+  c: "C",
+  cpp: "C++",
+  csharp: "C#",
+  java: "Java",
+  kotlin: "Kotlin",
+  swift: "Swift",
+  dart: "Dart",
+  php: "PHP",
+  ruby: "Ruby",
+  shell: "Shell",
+  lua: "Lua",
+};
+
 /** The name of a language, or its id for one a later version added. */
 export function langLabel(id: string): string {
-  return CODE_LANGS.find((lang) => lang.id === id)?.label ?? id;
+  return (
+    CODE_LANGS.find((lang) => lang.id === id)?.label ?? OWN_LANGS[id] ?? id
+  );
+}
+
+/** Buttons for the languages of a folder: the most common ones, and the chosen one in any case. */
+export function folderLangs(
+  counts: readonly { id: string }[],
+  chosen: string | null,
+): { value: string | null; label: string }[] {
+  const shown = counts
+    .map(({ id }) => id)
+    .filter((id, index) => index < MAX_LANG_BUTTONS || id === chosen);
+  return [
+    { value: null, label: "Any" },
+    ...shown.map((id) => ({ value: id, label: langLabel(id) })),
+  ];
 }
 
 /** The language of a snippet is the first part of its id: `rust/rolling-mean`. */

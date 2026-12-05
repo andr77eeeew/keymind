@@ -56,6 +56,16 @@ describe("pastSummaryContent", () => {
     );
   });
 
+  it("names the language of the user's own code", () => {
+    const source = { kind: "code_folder", id: "f1", typed: "cpp" } as const;
+    const content = pastSummaryContent(
+      row({ mode: "code", source }),
+      null,
+      NOW,
+    );
+    expect(content.sub).toBe("Code, your own C++. Today, 12:04.");
+  });
+
   it("has no accuracy in Zen", () => {
     const content = pastSummaryContent(
       row({ mode: "zen", accuracy: null, source: { kind: "zen" } }),

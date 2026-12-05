@@ -38,6 +38,11 @@ quick-xml = "0.42"
 unicode-normalization = "0.1"
 # Quests, achievements and challenges are rule files in `content/rules/*.toml` (CLAUDE.md, rule 7).
 toml = { version = "1.2.3", default-features = false, features = ["parse", "serde"] }
+# The system dialog that picks a folder of the user's code (ADR-0016). `~2.8`: later versions need a
+# newer Tauri, and that update deserves its own latency bench.
+tauri-plugin-dialog = "~2.8"
+# Walks such a folder by the rules of `.gitignore`, as ripgrep does.
+ignore = "0.4"
 
 [lints.clippy]
 # Project rule: no unwrap or expect outside tests (allowed there by clippy.toml).

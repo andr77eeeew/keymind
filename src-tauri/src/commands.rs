@@ -7,8 +7,9 @@ use std::time::Duration;
 
 use serde::{Serialize, Serializer};
 use serde_json::Value;
-use tauri::State;
 use tauri::ipc::{InvokeBody, Request};
+use tauri::{State, WebviewWindow};
+use tauri_plugin_dialog::{DialogExt, FilePath};
 use time::OffsetDateTime;
 
 use crate::brain::heuristic::{Choice, Knowledge, choose};
@@ -18,6 +19,7 @@ use crate::brain::{BAR_ERRORS, BAR_MS};
 use crate::generator::starting::{self, StartingTest};
 use crate::generator::{self, ContentError, ContentStore, Passage, Snippet, adaptive};
 use crate::ghost::{self, Step};
+use crate::imports::code::{CodeFolders, FolderError, FolderView, LangCount, OwnSnippet};
 use crate::imports::{ImportError, ImportedText, Library, Normalized, normalize_text};
 use crate::journal::event::TextSource;
 use crate::journal::{Event, EventBody, JournalError, JournalService, ServiceError};
@@ -52,6 +54,8 @@ pub enum CommandError {
     Content(#[from] ContentError),
     #[error(transparent)]
     Import(#[from] ImportError),
+    #[error(transparent)]
+    Folder(#[from] FolderError),
     #[error(transparent)]
     Settings(#[from] SettingsError),
     #[error(transparent)]
@@ -684,6 +688,72 @@ pub async fn pick_snippet(
             .ok_or(CommandError::NoSnippet)
     })
     .await
+}
+
+#[tauri::command]
+pub async fn list_code_folders(
+    state: State<'_, AppState>,
+) -> Result<Vec<FolderView>, CommandError> {
+    let folders = CodeFolders::new(&state.paths.code_folders);
+    blocking(move || Ok(folders.list()?)).await
+}
+
+/// Asks for a folder with the system dialog and adds it, or returns nothing when the user closed the
+/// dialog. The core opens it, and the page never sends a path, so a page cannot read files that the
+/// user did not choose (ADR-0016).
+#[tauri::command]
+pub async fn add_code_folder(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> Result<Option<FolderView>, CommandError> {
+    let folders = CodeFolders::new(&state.paths.code_folders);
+    blocking(move || {
+        let chosen = window
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title("Choose a folder with code")
+            .blocking_pick_folder();
+        match chosen.map(FilePath::into_path) {
+            None => Ok(None),
+            Some(Ok(path)) => Ok(Some(folders.add(&path)?)),
+            Some(Err(_)) => Err(CommandError::BadRequest("the choice is not a folder")),
+        }
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn remove_code_folder(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<(), CommandError> {
+    let folders = CodeFolders::new(&state.paths.code_folders);
+    blocking(move || Ok(folders.remove(&id)?)).await
+}
+
+/// The languages of a folder. It walks through the whole folder, so the screen asks for it later
+/// than for the list.
+#[tauri::command]
+pub async fn code_folder_languages(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<Vec<LangCount>, CommandError> {
+    let folders = CodeFolders::new(&state.paths.code_folders);
+    blocking(move || Ok(folders.languages(&id)?)).await
+}
+
+/// A fragment of the user's code. `avoid` is the text typed last.
+#[tauri::command]
+pub async fn pick_own_snippet(
+    state: State<'_, AppState>,
+    id: String,
+    lang: Option<String>,
+    avoid: Option<String>,
+    seed: u32,
+) -> Result<OwnSnippet, CommandError> {
+    let folders = CodeFolders::new(&state.paths.code_folders);
+    blocking(move || Ok(folders.pick(&id, lang.as_deref(), avoid.as_deref(), seed)?)).await
 }
 
 /// The text of the starting test, and the passages it is made of for the journal.

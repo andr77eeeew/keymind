@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   codeKinds,
+  folderLangs,
   langLabel,
   placedPositions,
   snippetLang,
@@ -24,6 +25,20 @@ describe("languages", () => {
   it("reads the language of a snippet from its id", () => {
     expect(langLabel(snippetLang("typescript/clamp"))).toBe("TypeScript");
     expect(langLabel("cobol")).toBe("cobol");
+    expect(langLabel("csharp")).toBe("C#");
+  });
+
+  it("offers the common languages of a folder and always the chosen one", () => {
+    const counts = ["rust", "css", "html", "sql", "go", "c", "lua", "php"].map(
+      (id) => ({ id }),
+    );
+    const labels = (chosen: string | null) =>
+      folderLangs(counts, chosen).map(({ label }) => label);
+    const common = ["Any", "Rust", "CSS", "HTML", "SQL", "Go", "C"];
+    expect(labels(null)).toEqual(common);
+    expect(labels("rust")).toEqual(common);
+    expect(labels("php")).toEqual([...common, "PHP"]);
+    expect(folderLangs([], null)).toEqual([{ value: null, label: "Any" }]);
   });
 });
 
