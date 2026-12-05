@@ -179,6 +179,9 @@ pub enum TextSource {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         seconds: Option<u32>,
     },
+    /// A kind from a later version. The session still counts, but its text cannot be told or
+    /// started again. A new kind raises `SCHEMA_VERSION`, so a database that stored it as unknown is
+    /// rebuilt once the app learns it.
     #[serde(other)]
     Unknown,
 }

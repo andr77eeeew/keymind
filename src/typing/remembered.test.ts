@@ -67,6 +67,21 @@ describe("mergeUsed", () => {
     expect(merged).toEqual([]);
   });
 
+  it("leaves out a source of a kind this version does not know", () => {
+    // The core reads a kind from a later version as `unknown`, and the session still counts.
+    const later = { kind: "unknown" } as unknown as LastSetupRow["source"];
+    const rows = [
+      row("words", "2026-11-04T12:00:00+02:00", later),
+      row("zen", "2026-11-04T11:00:00+02:00", { kind: "zen" }),
+    ];
+    expect(mergeUsed(rows, []).map((entry) => entry.mode)).toEqual(["zen"]);
+    const { primary, others } = homeChoices(mergeUsed(rows, []), []);
+    expect(primary.name).toBe("Zen");
+    expect(others.find((choice) => choice.name === "Words")?.line).toBe(
+      "25 words from the 1,000 most common",
+    );
+  });
+
   it("puts a session that just ended first and keeps one entry per mode", () => {
     const merged = mergeUsed(
       [
