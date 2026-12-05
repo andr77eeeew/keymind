@@ -116,7 +116,5 @@ figure on the typing screen. There is no mockup, so the UI uses the existing com
   which only matters for checks, because the ghost does not race Symbols.
 - The adaptive mode stays on letters until the bandit of stage 8 can weigh both kinds of targets.
 - `SCHEMA_VERSION` 9 rebuilds the database. The journal gains only the new source kind.
-- `TextSource` has no fallback for a kind it does not know, so a version older than this one counts
-  the `session_started` line of a Symbols session as damaged and leaves the session out. The code
-  kinds of ADR-0015 and ADR-0016 behave the same, although those records say otherwise. It matters
-  once journals are synced between devices with different versions (stage 7).
+- An older version reads the new source as `unknown` and still counts the session, as with the code
+  kinds of ADR-0015 and ADR-0016.
