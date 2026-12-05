@@ -5,13 +5,19 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::ProjectorError;
+use super::layout::unshifted;
 use crate::journal::event::Recipe;
 use crate::rules::levels::{Level, level_of};
 use crate::rules::rewards::{Standing, level_of_id};
+use crate::stats::symbols::{PERIOD_MIN_WINDOWS, SESSION_MIN_WINDOWS, WINDOW};
 
 /// A session below this many correct characters is too short to be a record.
 const RECORD_MIN_CORRECT: i64 = 100;
 const RECENT_SESSIONS: i64 = 20;
+/// A Shift cost needs this many timed presses of both characters of a key.
+const SHIFT_MIN_SAMPLES: i64 = 5;
+/// Code is slower than prose, so records of speed and accuracy leave it out with Zen (ADR-0017).
+const RECORD_MODES: &str = "mode NOT IN ('zen', 'code')";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct KeyRow {
@@ -39,6 +45,8 @@ pub struct BigramRow {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct DayRow {
     pub date: String,
+    /// Code sessions have rows of their own, so the trends show text or code.
+    pub code: bool,
     pub sessions: i64,
     /// All typing of the day, Zen included.
     pub duration_ms: f64,
@@ -60,6 +68,67 @@ pub struct Record {
 pub struct Records {
     pub best_wpm: Option<Record>,
     pub best_accuracy: Option<Record>,
+    pub fastest_recovery: Option<RecoveryRecord>,
+}
+
+/// The lowest recovery of one session after the symbol with the most windows of all time.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct RecoveryRecord {
+    pub symbol: String,
+    pub value: f64,
+    pub sid: String,
+    pub date: String,
+}
+
+/// The symbol that cost a session the most time after it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Recovery {
+    pub symbol: String,
+    pub ms: f64,
+    pub windows: i64,
+}
+
+/// What a summary says about errors and symbols (ADR-0017).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SessionDetails {
+    pub substitutions: i64,
+    pub omissions: i64,
+    pub transpositions: i64,
+    pub shift_errors: i64,
+    /// `None` without a symbol of enough windows.
+    pub recovery: Option<Recovery>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct ErrorKinds {
+    pub substitutions: i64,
+    pub omissions: i64,
+    pub transpositions: i64,
+}
+
+/// A symbol over a period.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SymbolRow {
+    pub symbol: String,
+    pub presses: i64,
+    pub samples: i64,
+    pub mean_ms: Option<f64>,
+    pub errors: i64,
+    pub shift_errors: i64,
+    pub windows: i64,
+    /// `None` below the windows a period needs.
+    pub recovery_ms: Option<f64>,
+    /// How much slower than the plain character of its key, for a character that needs Shift.
+    pub shift_cost_ms: Option<f64>,
+}
+
+/// Accuracy in one minute of practice time, across the sessions that reached it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct MinuteRow {
+    /// Counted from 1, as the chart labels it.
+    pub minute: i64,
+    pub sessions: i64,
+    pub accuracy: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -81,6 +150,8 @@ pub struct SessionRow {
     pub source: Value,
     /// The targets of an adaptive session, focus first. Empty for every other mode.
     pub targets: Vec<SessionTarget>,
+    /// Only for a single session read for its summary.
+    pub details: Option<SessionDetails>,
 }
 
 /// One target of an adaptive session: the estimate at the start and what the session measured.
@@ -113,6 +184,9 @@ pub struct StatsOverview {
     pub records: Records,
     pub recent: Vec<SessionRow>,
     pub skipped: Skipped,
+    pub error_kinds: ErrorKinds,
+    pub symbols: Vec<SymbolRow>,
+    pub fatigue: Vec<MinuteRow>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -138,9 +212,13 @@ pub fn overview(
         records: Records {
             best_wpm: record(connection, "wpm")?,
             best_accuracy: record(connection, "accuracy")?,
+            fastest_recovery: fastest_recovery(connection)?,
         },
         recent: recent(connection)?,
         skipped: skipped(connection)?,
+        error_kinds: error_kinds(connection, from_date)?,
+        symbols: symbols(connection, from_date)?,
+        fatigue: fatigue(connection, from_date)?,
     })
 }
 
@@ -201,10 +279,10 @@ fn bigrams(
 fn days(connection: &Connection, from_date: Option<&str>) -> Result<Vec<DayRow>, ProjectorError> {
     let mut statement = connection.prepare_cached(
         "SELECT date, sessions, duration_ms, typed_ms, correct, judged, judged_correct,
-             rhythm_weighted, rhythm_chars
+             rhythm_weighted, rhythm_chars, code
          FROM daily_stats
          WHERE ?1 IS NULL OR date >= ?1
-         ORDER BY date",
+         ORDER BY date, code",
     )?;
     let rows = statement.query_map(params![from_date], |row| {
         let typed_ms: f64 = row.get(3)?;
@@ -215,6 +293,7 @@ fn days(connection: &Connection, from_date: Option<&str>) -> Result<Vec<DayRow>,
         let rhythm_chars: i64 = row.get(8)?;
         Ok(DayRow {
             date: row.get(0)?,
+            code: row.get(9)?,
             sessions: row.get(1)?,
             duration_ms: row.get(2)?,
             wpm: (typed_ms > 0.0).then(|| correct as f64 / (typed_ms / 60_000.0) / 5.0),
@@ -229,7 +308,8 @@ fn days(connection: &Connection, from_date: Option<&str>) -> Result<Vec<DayRow>,
 fn record(connection: &Connection, column: &str) -> Result<Option<Record>, ProjectorError> {
     let sql = format!(
         "SELECT {column}, sid, date FROM sessions
-         WHERE mode <> 'zen' AND reason = 'completed' AND correct >= ?1 AND {column} IS NOT NULL
+         WHERE {RECORD_MODES} AND reason = 'completed' AND correct >= ?1
+             AND {column} IS NOT NULL
          ORDER BY {column} DESC, started_ms DESC
          LIMIT 1"
     );
@@ -244,6 +324,190 @@ fn record(connection: &Connection, column: &str) -> Result<Option<Record>, Proje
         })
         .optional()?;
     Ok(found)
+}
+
+/// Recovery in ms from the sums of the tables: the mean excess of a window gap, over a window.
+const RECOVERY_SQL: &str =
+    "4.0 * SUM(excess_us) / SUM(CASE WHEN excess_us IS NULL THEN 0 ELSE gaps END) / 1000.0";
+
+fn fastest_recovery(connection: &Connection) -> Result<Option<RecoveryRecord>, ProjectorError> {
+    let found = connection
+        .prepare_cached(&format!(
+            "WITH common AS (
+                 SELECT symbol FROM session_symbols
+                 GROUP BY symbol
+                 HAVING SUM(windows) > 0
+                 ORDER BY SUM(windows) DESC, symbol
+                 LIMIT 1
+             )
+             SELECT y.symbol, {RECOVERY_SQL} AS ms, s.sid, s.date
+             FROM session_symbols AS y
+             JOIN common USING (symbol)
+             JOIN sessions AS s USING (sid)
+             WHERE s.reason = 'completed' AND y.excess_us IS NOT NULL
+             GROUP BY s.sid
+             HAVING SUM(y.windows) >= ?1
+             ORDER BY ms, s.started_ms DESC
+             LIMIT 1"
+        ))?
+        .query_row([PERIOD_MIN_WINDOWS], |row| {
+            Ok(RecoveryRecord {
+                symbol: row.get(0)?,
+                value: row.get(1)?,
+                sid: row.get(2)?,
+                date: row.get(3)?,
+            })
+        })
+        .optional()?;
+    Ok(found)
+}
+
+fn error_kinds(
+    connection: &Connection,
+    from_date: Option<&str>,
+) -> Result<ErrorKinds, ProjectorError> {
+    let found = connection
+        .prepare_cached(
+            "SELECT COALESCE(SUM(substitutions), 0), COALESCE(SUM(omissions), 0),
+                 COALESCE(SUM(transpositions), 0)
+             FROM sessions
+             WHERE ?1 IS NULL OR date >= ?1",
+        )?
+        .query_row(params![from_date], |row| {
+            Ok(ErrorKinds {
+                substitutions: row.get(0)?,
+                omissions: row.get(1)?,
+                transpositions: row.get(2)?,
+            })
+        })?;
+    Ok(found)
+}
+
+fn symbols(
+    connection: &Connection,
+    from_date: Option<&str>,
+) -> Result<Vec<SymbolRow>, ProjectorError> {
+    let mut statement = connection.prepare_cached(&format!(
+        "SELECT y.symbol, SUM(y.presses), SUM(y.samples), SUM(y.sum_us), SUM(y.errors),
+             SUM(y.shift_errors), SUM(y.windows), {RECOVERY_SQL},
+             SUM(CASE WHEN y.excess_us IS NULL THEN 0 ELSE y.windows END)
+         FROM session_symbols AS y
+         JOIN sessions AS s USING (sid)
+         WHERE ?1 IS NULL OR s.date >= ?1
+         GROUP BY y.symbol
+         ORDER BY SUM(y.presses) DESC, y.symbol"
+    ))?;
+    let mut rows: Vec<SymbolRow> = statement
+        .query_map(params![from_date], |row| {
+            let samples: i64 = row.get(2)?;
+            let windows: i64 = row.get(6)?;
+            let recovery: Option<f64> = row.get(7)?;
+            // Windows of a session without a base cannot be measured, so they do not count here.
+            let measured: i64 = row.get(8)?;
+            Ok(SymbolRow {
+                symbol: row.get(0)?,
+                presses: row.get(1)?,
+                samples,
+                mean_ms: mean_ms(row.get(3)?, samples),
+                errors: row.get(4)?,
+                shift_errors: row.get(5)?,
+                windows,
+                recovery_ms: recovery.filter(|_| measured >= PERIOD_MIN_WINDOWS),
+                shift_cost_ms: None,
+            })
+        })?
+        .collect::<Result<_, _>>()?;
+    let means: Vec<(String, i64, Option<f64>)> = rows
+        .iter()
+        .map(|row| (row.symbol.clone(), row.samples, row.mean_ms))
+        .collect();
+    let timed = |symbol: &str| {
+        means
+            .iter()
+            .find(|(other, samples, _)| other == symbol && *samples >= SHIFT_MIN_SAMPLES)
+            .and_then(|(_, _, mean)| *mean)
+    };
+    for row in &mut rows {
+        // Symbols come from every layout, but only en-qwerty is typed so far.
+        if let Some(plain) = unshifted(super::layout::EN_QWERTY, &row.symbol) {
+            row.shift_cost_ms = timed(&row.symbol)
+                .zip(timed(plain))
+                .map(|(shifted, plain)| shifted - plain);
+        }
+    }
+    Ok(rows)
+}
+
+fn fatigue(
+    connection: &Connection,
+    from_date: Option<&str>,
+) -> Result<Vec<MinuteRow>, ProjectorError> {
+    let mut statement = connection.prepare_cached(
+        "SELECT m.minute, COUNT(*), SUM(m.judged), SUM(m.correct)
+         FROM session_minutes AS m
+         JOIN sessions AS s USING (sid)
+         WHERE (?1 IS NULL OR s.date >= ?1) AND m.judged > 0
+         GROUP BY m.minute
+         ORDER BY m.minute",
+    )?;
+    let rows = statement.query_map(params![from_date], |row| {
+        let minute: i64 = row.get(0)?;
+        let judged: i64 = row.get(2)?;
+        let correct: i64 = row.get(3)?;
+        Ok(MinuteRow {
+            minute: minute + 1,
+            sessions: row.get(1)?,
+            accuracy: 100.0 * correct as f64 / judged as f64,
+        })
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+fn details(connection: &Connection, sid: &str) -> Result<Option<SessionDetails>, ProjectorError> {
+    let found = connection
+        .prepare_cached(
+            "SELECT substitutions, omissions, transpositions, shift_errors, base_samples,
+                 base_sum_us
+             FROM sessions WHERE sid = ?1",
+        )?
+        .query_row([sid], |row| {
+            Ok((
+                SessionDetails {
+                    substitutions: row.get(0)?,
+                    omissions: row.get(1)?,
+                    transpositions: row.get(2)?,
+                    shift_errors: row.get(3)?,
+                    recovery: None,
+                },
+                row.get::<_, i64>(4)?,
+                row.get::<_, i64>(5)?,
+            ))
+        })
+        .optional()?;
+    let Some((mut details, base_samples, base_sum_us)) = found else {
+        return Ok(None);
+    };
+    if base_samples > 0 {
+        let base_ms = base_sum_us as f64 / base_samples as f64 / 1000.0;
+        let mut statement = connection.prepare_cached(
+            "SELECT symbol, windows, gaps, gap_sum_us FROM session_symbols
+             WHERE sid = ?1 AND windows >= ?2 AND gaps > 0",
+        )?;
+        details.recovery = statement
+            .query_map(params![sid, SESSION_MIN_WINDOWS], |row| {
+                let gaps: i64 = row.get(2)?;
+                let gap_sum_us: i64 = row.get(3)?;
+                Ok(Recovery {
+                    symbol: row.get(0)?,
+                    ms: f64::from(WINDOW) * (gap_sum_us as f64 / gaps as f64 / 1000.0 - base_ms),
+                    windows: row.get(1)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?
+            .into_iter()
+            .max_by(|a, b| a.ms.total_cmp(&b.ms).then_with(|| b.symbol.cmp(&a.symbol)));
+    }
+    Ok(Some(details))
 }
 
 fn session_row(row: &Row<'_>) -> rusqlite::Result<SessionRow> {
@@ -264,6 +528,7 @@ fn session_row(row: &Row<'_>) -> rusqlite::Result<SessionRow> {
         // Written by the projector, so this only fails on a damaged database.
         source: serde_json::from_str(&source).unwrap_or(Value::Null),
         targets: Vec::new(),
+        details: None,
     })
 }
 
@@ -318,6 +583,9 @@ pub fn session(connection: &Connection, sid: &str) -> Result<Option<SessionRow>,
         .optional()?;
     let mut rows: Vec<SessionRow> = found.into_iter().collect();
     add_targets(connection, &mut rows)?;
+    for row in &mut rows {
+        row.details = details(connection, sid)?;
+    }
     Ok(rows.pop())
 }
 
@@ -522,8 +790,10 @@ pub fn dump(connection: &Connection) -> String {
         ("model_state", "1, 2"),
         ("session_targets", "1, 2"),
         ("session_keys", "1, 2, 3"),
+        ("session_symbols", "1, 2"),
+        ("session_minutes", "1, 2"),
         ("rewards", "1"),
-        ("daily_stats", "1"),
+        ("daily_stats", "1, 2"),
         ("last_setups", "1"),
     ] {
         writeln!(out, "# {table}").unwrap();

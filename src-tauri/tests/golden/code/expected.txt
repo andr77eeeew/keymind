@@ -5,8 +5,8 @@ dev-a | 2026-12-02.jsonl | 2022 | 14 | 0 | 0 | 0 | 0
 sid | last_seq | state
 c1 | 14 | NULL
 # sessions
-sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | challenge | ghost | text_key | clean_chars
-c1 | dev-a | 2026-12-02T18:00:00+02:00 | 1796227200000 | 2026-12-02 | code | en-qwerty | {"kind":"code","id":"python/if","lang":"python"} | completed | 1270.0 | 10 | 9 | 10 | 9 | 1 | 425.1968503937008 | 85.03937007874016 | 90.0 | 77.83034994090093 | 1270.0 | 0 | 0 | 0 | NULL | NULL | NULL | 5
+sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | challenge | ghost | text_key | clean_chars | base_samples | base_sum_us | substitutions | omissions | transpositions | shift_errors
+c1 | dev-a | 2026-12-02T18:00:00+02:00 | 1796227200000 | 2026-12-02 | code | en-qwerty | {"kind":"code","id":"python/if","lang":"python"} | completed | 1270.0 | 10 | 9 | 10 | 9 | 1 | 425.1968503937008 | 85.03937007874016 | 90.0 | 77.83034994090093 | 1270.0 | 0 | 0 | 0 | NULL | NULL | NULL | 5 | 3 | 300000 | 1 | 0 | 0 | 0
 # key_stats
 date | layout | code | presses | samples | sum_us | sum_sq_us | errors
 2026-12-02 | en-qwerty | Enter | 3 | 1 | 120000 | 14400000000 | 1
@@ -38,11 +38,17 @@ en-qwerty | if | 2.0 | 2026-12-02 | 1.0 | 100.0 | 10000.0 | 1.0 | 0.0 | 0 | 1
 sid | gram | before_ms | presses | samples | sum_us | errors
 # session_keys
 sid | layout | code | presses | samples | sum_us | errors
+# session_symbols
+sid | symbol | presses | samples | sum_us | errors | shift_errors | windows | gaps | gap_sum_us | excess_us | window_errors
+c1 | : | 1 | 1 | 110000 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+# session_minutes
+sid | minute | judged | correct
+c1 | 0 | 10 | 9
 # rewards
 id | kind | ts | ts_ms | device | xp
 # daily_stats
-date | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
-2026-12-02 | 1 | 1270.0 | 1270.0 | 9 | 10 | 9 | 778.3034994090093 | 10
+date | code | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
+2026-12-02 | 1 | 1 | 1270.0 | 1270.0 | 9 | 10 | 9 | 778.3034994090093 | 10
 # last_setups
 mode | sid | device | ts | source
 code | c1 | dev-a | 2026-12-02T18:00:00+02:00 | {"kind":"code","id":"python/if","lang":"python"}

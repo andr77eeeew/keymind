@@ -13,7 +13,7 @@ use rusqlite::{Connection, OpenFlags};
 
 use super::ProjectorError;
 
-pub const SCHEMA_VERSION: i64 = 7;
+pub const SCHEMA_VERSION: i64 = 8;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -68,7 +68,16 @@ CREATE TABLE sessions (
     challenge      TEXT,
     ghost          TEXT,
     text_key       TEXT,
-    clean_chars    INTEGER NOT NULL DEFAULT 0
+    clean_chars    INTEGER NOT NULL DEFAULT 0,
+    -- Symbols and errors (ADR-0017): the gaps of ordinary typing that recovery is measured
+    -- against, the first error of each run by kind, and presses of the right key with the wrong
+    -- Shift.
+    base_samples   INTEGER NOT NULL DEFAULT 0,
+    base_sum_us    INTEGER NOT NULL DEFAULT 0,
+    substitutions  INTEGER NOT NULL DEFAULT 0,
+    omissions      INTEGER NOT NULL DEFAULT 0,
+    transpositions INTEGER NOT NULL DEFAULT 0,
+    shift_errors   INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 CREATE INDEX sessions_by_date ON sessions (date);
 CREATE INDEX sessions_by_start ON sessions (started_ms);
@@ -143,6 +152,34 @@ CREATE TABLE session_keys (
     PRIMARY KEY (sid, layout, code)
 ) WITHOUT ROWID;
 
+-- Each symbol of each session (ADR-0017): its own time and errors like a key, and its recovery
+-- window. excess_us is how far the gaps of its windows lie above the base of that session, so
+-- sessions add up; NULL when the session had no base.
+CREATE TABLE session_symbols (
+    sid           TEXT NOT NULL,
+    symbol        TEXT NOT NULL,
+    presses       INTEGER NOT NULL,
+    samples       INTEGER NOT NULL,
+    sum_us        INTEGER NOT NULL,
+    errors        INTEGER NOT NULL,
+    shift_errors  INTEGER NOT NULL,
+    windows       INTEGER NOT NULL,
+    gaps          INTEGER NOT NULL,
+    gap_sum_us    INTEGER NOT NULL,
+    excess_us     INTEGER,
+    window_errors INTEGER NOT NULL,
+    PRIMARY KEY (sid, symbol)
+) WITHOUT ROWID;
+
+-- Judged presses by minute of practice time, for the fatigue curve (ADR-0017).
+CREATE TABLE session_minutes (
+    sid     TEXT NOT NULL,
+    minute  INTEGER NOT NULL,
+    judged  INTEGER NOT NULL,
+    correct INTEGER NOT NULL,
+    PRIMARY KEY (sid, minute)
+) WITHOUT ROWID;
+
 -- Rewards from reward_granted events (ADR-0013). A reward written by two devices keeps the earliest
 -- line, so every device shows the same date. ts_ms is the same moment as a number, to put the XP of
 -- a quest in time order with sessions; NULL when the time cannot be read.
@@ -156,10 +193,12 @@ CREATE TABLE rewards (
 ) WITHOUT ROWID;
 
 -- Views, because a second stored copy of the same numbers could drift from the first.
--- Zen has no text to measure against, so speed, accuracy and rhythm leave it out.
+-- Zen has no text to measure against, so speed, accuracy and rhythm leave it out. Code is slower
+-- than prose, so its days are apart and the trends show one or the other (ADR-0017).
 CREATE VIEW daily_stats AS
 SELECT
     date,
+    mode = 'code' AS code,
     COUNT(*) AS sessions,
     SUM(duration_ms) AS duration_ms,
     SUM(CASE WHEN mode <> 'zen' THEN duration_ms ELSE 0 END) AS typed_ms,
@@ -171,7 +210,7 @@ SELECT
     SUM(CASE WHEN mode <> 'zen' AND rhythm IS NOT NULL THEN chars ELSE 0 END) AS rhythm_chars
 FROM sessions
 WHERE chars > 0
-GROUP BY date;
+GROUP BY date, mode = 'code';
 
 -- A challenge has its own Start on the Challenges tab, so it never becomes the setup Home repeats.
 CREATE VIEW last_setups AS

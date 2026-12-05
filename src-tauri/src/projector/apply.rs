@@ -20,6 +20,7 @@ use crate::journal::event::{
 };
 use crate::journal::{Event, EventBody};
 use crate::rules::xp::{XpInput, focus_gain, session_xp};
+use crate::stats::symbols::SymbolStats;
 use crate::stats::{GAP_LIMIT_MS, SessionStats};
 
 /// The last counted press of a session, needed to time the next one.
@@ -54,6 +55,9 @@ struct Checkpoint {
     /// How far the session came before its first error. Older checkpoints start from nothing.
     #[serde(default)]
     clean: Clean,
+    /// Symbols, Shift, the kinds of errors and fatigue (ADR-0017).
+    #[serde(default)]
+    symbols: SymbolStats,
 }
 
 /// The characters reached before the first error, for the challenges (ADR-0014).
@@ -195,6 +199,7 @@ impl<'a> Applier<'a> {
 
         slot.last_seq = seq;
         checkpoint.stats.push(event);
+        checkpoint.symbols.push(event);
         match &event.body {
             EventBody::Keystroke(key) => {
                 checkpoint.clean.push(key);
@@ -330,6 +335,7 @@ impl<'a> Applier<'a> {
         let keys = matches!(start.source, TextSource::Test { .. }).then(BTreeMap::new);
         let mut stats = SessionStats::new(&start.sid);
         stats.push(event);
+        let symbols = SymbolStats::new(&start.layout);
         self.sessions.insert(
             start.sid.clone(),
             Slot {
@@ -344,6 +350,7 @@ impl<'a> Applier<'a> {
                     mode: start.mode.clone(),
                     focus,
                     clean: Clean::default(),
+                    symbols,
                 }),
                 closed: false,
             },
@@ -358,8 +365,31 @@ impl<'a> Applier<'a> {
             "UPDATE sessions SET reason = ?2, duration_ms = ?3, chars = ?4, correct = ?5,
                  judged = ?6, judged_correct = ?7, backspaces = ?8, cpm = ?9, wpm = ?10,
                  accuracy = ?11, rhythm = ?12, practice_ms = ?13, xp_base = ?14, xp_bonus = ?15,
-                 xp = ?16, clean_chars = ?17
+                 xp = ?16, clean_chars = ?17, base_samples = ?18, base_sum_us = ?19,
+                 substitutions = ?20, omissions = ?21, transpositions = ?22, shift_errors = ?23
              WHERE sid = ?1",
+        )?;
+        let mut symbol = self.connection.prepare_cached(
+            "INSERT INTO session_symbols (sid, symbol, presses, samples, sum_us, errors,
+                 shift_errors, windows, gaps, gap_sum_us, excess_us, window_errors)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+             ON CONFLICT (sid, symbol) DO UPDATE SET
+                 presses = excluded.presses,
+                 samples = excluded.samples,
+                 sum_us = excluded.sum_us,
+                 errors = excluded.errors,
+                 shift_errors = excluded.shift_errors,
+                 windows = excluded.windows,
+                 gaps = excluded.gaps,
+                 gap_sum_us = excluded.gap_sum_us,
+                 excess_us = excluded.excess_us,
+                 window_errors = excluded.window_errors",
+        )?;
+        let mut minute = self.connection.prepare_cached(
+            "INSERT INTO session_minutes (sid, minute, judged, correct) VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT (sid, minute) DO UPDATE SET
+                 judged = excluded.judged,
+                 correct = excluded.correct",
         )?;
         let mut target = self.connection.prepare_cached(
             "UPDATE session_targets SET presses = ?3, samples = ?4, sum_us = ?5, errors = ?6
@@ -388,6 +418,8 @@ impl<'a> Applier<'a> {
             let summary = checkpoint.stats.summary();
             let (judged, judged_correct) = checkpoint.stats.judged();
             let xp = session_xp(&checkpoint.xp_input(summary.practice_ms, summary.accuracy));
+            let base = checkpoint.symbols.base();
+            let kinds = checkpoint.symbols.error_kinds();
             update.execute(params![
                 sid,
                 summary.reason,
@@ -406,7 +438,32 @@ impl<'a> Applier<'a> {
                 xp.bonus,
                 xp.total,
                 int(checkpoint.clean.reach),
+                base.samples,
+                base.sum_us,
+                kinds.substitutions,
+                kinds.omissions,
+                kinds.transpositions,
+                checkpoint.symbols.shift_errors(),
             ])?;
+            for (name, c) in checkpoint.symbols.symbols() {
+                symbol.execute(params![
+                    sid,
+                    name,
+                    c.presses,
+                    c.samples,
+                    c.sum_us,
+                    c.errors,
+                    c.shift_errors,
+                    c.windows,
+                    c.gaps,
+                    c.gap_sum_us,
+                    c.excess_us(base),
+                    c.window_errors
+                ])?;
+            }
+            for (number, m) in checkpoint.symbols.minutes() {
+                minute.execute(params![sid, number, m.judged, m.correct])?;
+            }
             // A finished session keeps only its last sequence number, which still catches a
             // repeated batch.
             let state = if slot.closed {

@@ -1,0 +1,59 @@
+# projected_files
+device | file | bytes | events | bad_lines | unknown | duplicates | orphans
+dev-a | 2026-12-04.jsonl | 4637 | 35 | 0 | 0 | 0 | 0
+# session_state
+sid | last_seq | state
+y1 | 35 | NULL
+# sessions
+sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | challenge | ghost | text_key | clean_chars | base_samples | base_sum_us | substitutions | omissions | transpositions | shift_errors
+y1 | dev-a | 2026-12-04T10:00:00+02:00 | 1796371200000 | 2026-12-04 | code | en-qwerty | {"kind":"code","id":"rust/x","lang":"rust"} | completed | 3950.0 | 30 | 27 | 30 | 27 | 1 | 410.12658227848107 | 82.02531645569621 | 90.0 | 80.5559306304366 | 3750.0 | 0 | 0 | 0 | NULL | NULL | NULL | 22 | 6 | 750000 | 1 | 0 | 1 | 1
+# key_stats
+date | layout | code | presses | samples | sum_us | sum_sq_us | errors
+2026-12-04 | en-qwerty | BracketLeft | 5 | 3 | 300000 | 30000000000 | 1
+2026-12-04 | en-qwerty | BracketRight | 1 | 1 | 100000 | 10000000000 | 0
+2026-12-04 | en-qwerty | KeyA | 10 | 9 | 1350000 | 202500000000 | 0
+2026-12-04 | en-qwerty | KeyB | 10 | 9 | 1200000 | 165000000000 | 0
+2026-12-04 | en-qwerty | KeyF | 1 | 1 | 100000 | 10000000000 | 0
+2026-12-04 | en-qwerty | KeyM | 1 | 0 | 0 | 0 | 0
+2026-12-04 | en-qwerty | KeyO | 1 | 0 | 0 | 0 | 1
+2026-12-04 | en-qwerty | KeyR | 1 | 0 | 0 | 0 | 1
+# bigram_stats
+date | layout | first | second | presses | samples | sum_us | sum_sq_us | errors
+2026-12-04 | en-qwerty | a | b | 9 | 9 | 1200000 | 165000000000 | 0
+2026-12-04 | en-qwerty | a | { | 1 | 0 | 0 | 0 | 1
+2026-12-04 | en-qwerty | b | a | 6 | 6 | 900000 | 135000000000 | 0
+2026-12-04 | en-qwerty | b | { | 3 | 3 | 300000 | 30000000000 | 0
+2026-12-04 | en-qwerty | b | } | 1 | 1 | 100000 | 10000000000 | 0
+2026-12-04 | en-qwerty | f | o | 1 | 0 | 0 | 0 | 1
+2026-12-04 | en-qwerty | { | a | 3 | 3 | 450000 | 67500000000 | 0
+2026-12-04 | en-qwerty | { | f | 1 | 1 | 100000 | 10000000000 | 0
+# model_state
+layout | gram | half_life | last_date | samples | sum_ms | sum_sq_ms | presses | errors | mastered | total_samples
+en-qwerty | a | 2.0 | 2026-12-04 | 9.0 | 1350.0 | 202500.0 | 10.0 | 0.0 | 1 | 9
+en-qwerty | ab | 2.0 | 2026-12-04 | 9.0 | 1200.0 | 165000.0 | 9.0 | 0.0 | 1 | 9
+en-qwerty | b | 2.0 | 2026-12-04 | 9.0 | 1200.0 | 165000.0 | 10.0 | 0.0 | 1 | 9
+en-qwerty | ba | 2.0 | 2026-12-04 | 6.0 | 900.0 | 135000.0 | 6.0 | 0.0 | 1 | 6
+en-qwerty | f | 2.0 | 2026-12-04 | 1.0 | 100.0 | 10000.0 | 1.0 | 0.0 | 0 | 1
+en-qwerty | fo | 2.0 | 2026-12-04 | 0.0 | 0.0 | 0.0 | 1.0 | 1.0 | 0 | 0
+en-qwerty | m | 2.0 | 2026-12-04 | 0.0 | 0.0 | 0.0 | 1.0 | 0.0 | 0 | 0
+en-qwerty | o | 2.0 | 2026-12-04 | 0.0 | 0.0 | 0.0 | 1.0 | 1.0 | 0 | 0
+en-qwerty | r | 2.0 | 2026-12-04 | 0.0 | 0.0 | 0.0 | 1.0 | 1.0 | 0 | 0
+# session_targets
+sid | gram | before_ms | presses | samples | sum_us | errors
+# session_keys
+sid | layout | code | presses | samples | sum_us | errors
+# session_symbols
+sid | symbol | presses | samples | sum_us | errors | shift_errors | windows | gaps | gap_sum_us | excess_us | window_errors
+y1 | { | 5 | 3 | 300000 | 1 | 1 | 4 | 13 | 1900000 | 275000 | 2
+y1 | } | 1 | 1 | 100000 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+# session_minutes
+sid | minute | judged | correct
+y1 | 0 | 30 | 27
+# rewards
+id | kind | ts | ts_ms | device | xp
+# daily_stats
+date | code | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
+2026-12-04 | 1 | 1 | 3950.0 | 3950.0 | 27 | 30 | 27 | 2416.677918913098 | 30
+# last_setups
+mode | sid | device | ts | source
+code | y1 | dev-a | 2026-12-04T10:00:00+02:00 | {"kind":"code","id":"rust/x","lang":"rust"}

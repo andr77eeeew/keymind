@@ -797,6 +797,284 @@ fn the_last_setup_of_each_mode_knows_its_device() {
     assert_eq!(setups[0].source["id"], "abc");
 }
 
+// ---- Symbols, error kinds and fatigue (ADR-0017) ----------------------------------------------
+
+/// Correct presses of `text`: 100 ms apart, `before(symbol)` before a symbol and 100 + `extra` in
+/// the four presses after it, so recovery after each symbol is 4 × `extra`.
+fn symbol_session(
+    sid: &str,
+    ts: &str,
+    mode: &str,
+    text: &str,
+    extra: f64,
+    before: impl Fn(char) -> f64,
+) -> Vec<Event> {
+    let source = if mode == "code" {
+        TextSource::Code {
+            id: "rust/x".to_owned(),
+            lang: Some("rust".to_owned()),
+        }
+    } else {
+        TextSource::Passage {
+            id: "walden-1".to_owned(),
+            difficulty: None,
+        }
+    };
+    let mut events = vec![start_event(sid, ts, mode, source)];
+    let (mut t, mut window) = (0.0, 0_u8);
+    for (i, ch) in text.chars().enumerate() {
+        let symbol = crate::stats::symbols::is_symbol(&ch.to_string());
+        if i > 0 {
+            t += if symbol {
+                before(ch)
+            } else if window > 0 {
+                100.0 + extra
+            } else {
+                100.0
+            };
+        }
+        window = if symbol { 4 } else { window.saturating_sub(1) };
+        let character = ch.to_string();
+        events.push(Event::new(EventBody::Keystroke(Keystroke {
+            sid: sid.to_owned(),
+            seq: i as u64 + 2,
+            t,
+            kind: KeyKind::Char,
+            code: super::layout::key_for_char(super::layout::EN_QWERTY, &character)
+                .unwrap()
+                .to_owned(),
+            key: Some(character.clone()),
+            expected: Some(character),
+            correct: Some(true),
+            pos: Some(i as u64),
+            mods: Vec::new(),
+            ignored: None,
+        })));
+    }
+    let end = text.chars().count() as u64 + 2;
+    events.push(end_event(sid, end, t + 100.0, "completed"));
+    events
+}
+
+#[test]
+fn the_summary_names_the_symbol_that_cost_the_most_and_the_kinds_of_errors() {
+    // Worked out by hand in the golden case: 13 window gaps of 1.9 s against a base of 125 ms.
+    let dir = tempfile::tempdir().unwrap();
+    let journal = dir.path().join("journal");
+    write_files(&journal, &case_files(&golden_root().join("symbols")));
+    let (mut projector, _) =
+        Projector::open(&dir.path().join("derived.sqlite"), &journal, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let details = queries::session(projector.connection(), "y1")
+        .unwrap()
+        .unwrap()
+        .details
+        .unwrap();
+    assert_eq!(
+        (
+            details.substitutions,
+            details.omissions,
+            details.transpositions,
+            details.shift_errors
+        ),
+        (1, 0, 1, 1)
+    );
+    let recovery = details.recovery.unwrap();
+    assert_eq!((recovery.symbol.as_str(), recovery.windows), ("{", 4));
+    assert!((recovery.ms - 4.0 * (1_900_000.0 / 13.0 / 1000.0 - 125.0)).abs() < 1e-9);
+
+    // Four windows are enough for one session and too few for a period.
+    let stats = overview(projector.connection(), None).unwrap();
+    let brace = stats.symbols.iter().find(|row| row.symbol == "{").unwrap();
+    assert_eq!(
+        (brace.presses, brace.windows, brace.recovery_ms),
+        (5, 4, None)
+    );
+    assert_eq!(stats.records.fastest_recovery, None);
+    assert_eq!(stats.error_kinds.transpositions, 1);
+}
+
+#[test]
+fn the_recovery_record_is_the_best_session_after_the_most_common_symbol() {
+    let plain = |_| 100.0;
+    let braces = "abcd{abcde".repeat(6);
+    let mut events = symbol_session(
+        "slow",
+        "2026-11-05T10:00:00+02:00",
+        "code",
+        &braces,
+        50.0,
+        plain,
+    );
+    events.extend(symbol_session(
+        "fast",
+        "2026-11-05T11:00:00+02:00",
+        "code",
+        &braces,
+        20.0,
+        plain,
+    ));
+    // Faster still, but with too few windows to count.
+    let few = "abcd{abcde".repeat(3);
+    events.extend(symbol_session(
+        "few",
+        "2026-11-05T12:00:00+02:00",
+        "code",
+        &few,
+        0.0,
+        plain,
+    ));
+    // A rarer symbol does not compete, however fast.
+    let parens = "abcd(abcde".repeat(5);
+    events.extend(symbol_session(
+        "rare",
+        "2026-11-05T13:00:00+02:00",
+        "code",
+        &parens,
+        -50.0,
+        plain,
+    ));
+    let (_dir, projector) = projected(&events);
+    let stats = overview(projector.connection(), None).unwrap();
+
+    let record = stats.records.fastest_recovery.unwrap();
+    assert_eq!((record.symbol.as_str(), record.sid.as_str()), ("{", "fast"));
+    assert!((record.value - 80.0).abs() < 1e-9);
+
+    // The period adds up the excess of every window: (24 × 50 + 24 × 20 + 12 × 0) / 60 gaps.
+    let brace = stats.symbols.iter().find(|row| row.symbol == "{").unwrap();
+    assert_eq!(brace.windows, 15);
+    assert!((brace.recovery_ms.unwrap() - 4.0 * 28.0).abs() < 1e-9);
+    let paren = stats.symbols.iter().find(|row| row.symbol == "(").unwrap();
+    assert!((paren.recovery_ms.unwrap() + 200.0).abs() < 1e-9);
+}
+
+#[test]
+fn shift_cost_compares_a_character_with_the_plain_one_on_its_key() {
+    let before = |ch| if ch == '{' { 250.0 } else { 150.0 };
+    let text = "ab{ab[".repeat(5);
+    let (_dir, projector) = projected(&symbol_session(
+        "s",
+        "2026-11-05T10:00:00+02:00",
+        "code",
+        &text,
+        0.0,
+        before,
+    ));
+    let stats = overview(projector.connection(), None).unwrap();
+    let row = |symbol: &str| {
+        stats
+            .symbols
+            .iter()
+            .find(|row| row.symbol == symbol)
+            .unwrap()
+    };
+    assert!((row("{").shift_cost_ms.unwrap() - 100.0).abs() < 1e-9);
+    assert_eq!(
+        row("[").shift_cost_ms,
+        None,
+        "a plain character has no Shift"
+    );
+
+    // Below five samples of either one, there is no cost.
+    let short = "ab{ab[".repeat(4);
+    let (_dir, projector) = projected(&symbol_session(
+        "s",
+        "2026-11-05T10:00:00+02:00",
+        "code",
+        &short,
+        0.0,
+        before,
+    ));
+    let stats = overview(projector.connection(), None).unwrap();
+    let brace = stats.symbols.iter().find(|row| row.symbol == "{").unwrap();
+    assert_eq!(brace.shift_cost_ms, None);
+}
+
+#[test]
+fn fatigue_counts_each_minute_of_practice_over_the_sessions_that_reached_it() {
+    // 70 presses a second apart reach the second minute; 30 do not.
+    let mut events = pressed(
+        "a",
+        "2026-11-05T10:00:00+02:00",
+        70,
+        1000.0,
+        &[65],
+        "completed",
+    );
+    events.extend(pressed(
+        "b",
+        "2026-11-05T11:00:00+02:00",
+        70,
+        1000.0,
+        &[],
+        "completed",
+    ));
+    events.extend(pressed(
+        "c",
+        "2026-11-05T12:00:00+02:00",
+        30,
+        1000.0,
+        &[],
+        "completed",
+    ));
+    let (_dir, projector) = projected(&events);
+    let fatigue = overview(projector.connection(), None).unwrap().fatigue;
+    assert_eq!(
+        fatigue,
+        [
+            queries::MinuteRow {
+                minute: 1,
+                sessions: 3,
+                accuracy: 100.0
+            },
+            queries::MinuteRow {
+                minute: 2,
+                sessions: 2,
+                accuracy: 95.0
+            },
+        ]
+    );
+}
+
+#[test]
+fn code_has_trend_rows_of_its_own_and_stays_out_of_the_records() {
+    let text = "abcde".repeat(30);
+    let mut events = symbol_session(
+        "prose",
+        "2026-11-05T10:00:00+02:00",
+        "texts",
+        &text,
+        0.0,
+        |_| 100.0,
+    );
+    let code = "abcd{".repeat(30);
+    events.extend(symbol_session(
+        "code",
+        "2026-11-05T11:00:00+02:00",
+        "code",
+        &code,
+        0.0,
+        |_| 10.0,
+    ));
+    let (_dir, projector) = projected(&events);
+    let stats = overview(projector.connection(), None).unwrap();
+
+    let split: Vec<(bool, i64)> = stats
+        .days
+        .iter()
+        .map(|day| (day.code, day.sessions))
+        .collect();
+    assert_eq!(split, [(false, 1), (true, 1)]);
+    let code_wpm = stats.days[1].wpm.unwrap();
+    let best = stats.records.best_wpm.unwrap();
+    assert_eq!(best.sid, "prose");
+    assert!(
+        best.value < code_wpm,
+        "the faster code session is not a record"
+    );
+}
+
 // ---- Challenges and the ghost (ADR-0014) -------------------------------------------------------
 
 fn with_challenge(mut events: Vec<Event>, id: &str, rule: ChallengeRule) -> Vec<Event> {

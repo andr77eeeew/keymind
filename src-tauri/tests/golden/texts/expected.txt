@@ -5,8 +5,8 @@ dev-a | 2026-11-05.jsonl | 891 | 6 | 0 | 0 | 0 | 0
 sid | last_seq | state
 t1 | 6 | NULL
 # sessions
-sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | challenge | ghost | text_key | clean_chars
-t1 | dev-a | 2026-11-05T11:00:00+02:00 | 1793869200000 | 2026-11-05 | texts | en-qwerty | {"kind":"passage","id":"austen-pride-0001"} | completed | 300.0 | 3 | 3 | 3 | 3 | 0 | 600.0 | 120.0 | 100.0 | 80.0 | 300.0 | 0 | 0 | 0 | NULL | NULL | passage:austen-pride-0001 | 3
+sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | challenge | ghost | text_key | clean_chars | base_samples | base_sum_us | substitutions | omissions | transpositions | shift_errors
+t1 | dev-a | 2026-11-05T11:00:00+02:00 | 1793869200000 | 2026-11-05 | texts | en-qwerty | {"kind":"passage","id":"austen-pride-0001"} | completed | 300.0 | 3 | 3 | 3 | 3 | 0 | 600.0 | 120.0 | 100.0 | 80.0 | 300.0 | 0 | 0 | 0 | NULL | NULL | passage:austen-pride-0001 | 3 | 2 | 300000 | 0 | 0 | 0 | 0
 # key_stats
 date | layout | code | presses | samples | sum_us | sum_sq_us | errors
 2026-11-05 | en-qwerty | KeyH | 1 | 1 | 120000 | 14400000000 | 0
@@ -25,11 +25,16 @@ en-qwerty | t | 2.0 | 2026-11-05 | 0.0 | 0.0 | 0.0 | 1.0 | 0.0 | 0 | 0
 sid | gram | before_ms | presses | samples | sum_us | errors
 # session_keys
 sid | layout | code | presses | samples | sum_us | errors
+# session_symbols
+sid | symbol | presses | samples | sum_us | errors | shift_errors | windows | gaps | gap_sum_us | excess_us | window_errors
+# session_minutes
+sid | minute | judged | correct
+t1 | 0 | 3 | 3
 # rewards
 id | kind | ts | ts_ms | device | xp
 # daily_stats
-date | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
-2026-11-05 | 1 | 300.0 | 300.0 | 3 | 3 | 3 | 240.0 | 3
+date | code | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
+2026-11-05 | 0 | 1 | 300.0 | 300.0 | 3 | 3 | 3 | 240.0 | 3
 # last_setups
 mode | sid | device | ts | source
 texts | t1 | dev-a | 2026-11-05T11:00:00+02:00 | {"kind":"passage","id":"austen-pride-0001"}
