@@ -138,6 +138,10 @@ describe("target gain", () => {
     });
     expect(targetGain("adaptive", [])).toEqual({ gram: null, text: "None" });
     expect(targetGain("words", [])).toEqual({ gram: null, text: "—" });
+    expect(targetGain("symbols", [target("{", 500, 410)])).toEqual({
+      gram: "{",
+      text: "−90 ms",
+    });
   });
 });
 

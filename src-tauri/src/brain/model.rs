@@ -37,6 +37,22 @@ pub struct Day {
 }
 
 impl Day {
+    /// The day of a symbol with the time lost after it added to every sample (ADR-0018). `share_us`
+    /// is that time per window, the same on each sample, so the spread does not change.
+    pub fn with_recovery(self, share_us: i64) -> Day {
+        let (n, sum, share) = (
+            i128::from(self.samples),
+            i128::from(self.sum_us),
+            i128::from(share_us),
+        );
+        let sum_sq = i128::from(self.sum_sq_us) + 2 * share * sum + n * share * share;
+        Day {
+            sum_us: i64::try_from(sum + n * share).unwrap_or(i64::MAX),
+            sum_sq_us: i64::try_from(sum_sq).unwrap_or(i64::MAX),
+            ..self
+        }
+    }
+
     fn mean_ms(&self) -> f64 {
         self.sum_us as f64 / self.samples as f64 / 1000.0
     }
@@ -386,6 +402,23 @@ mod tests {
         assert!((prior.ms - 350.0).abs() < 1e-9);
         assert!((prior.error - 0.2).abs() < 1e-9);
         assert_eq!(pooled([], 0), Prior::EMPTY);
+    }
+
+    #[test]
+    fn the_time_after_a_symbol_moves_every_sample_and_keeps_the_spread() {
+        let plain = Day {
+            day: 0,
+            presses: 2,
+            samples: 2,
+            sum_us: 300_000,
+            sum_sq_us: 100_000_i64.pow(2) + 200_000_i64.pow(2),
+            errors: 0,
+        };
+        let moved = plain.with_recovery(50_000);
+        // 150 and 250 ms.
+        assert_eq!(moved.sum_us, 400_000);
+        assert_eq!(moved.sum_sq_us, 150_000_i64.pow(2) + 250_000_i64.pow(2));
+        assert_eq!(plain.with_recovery(0), plain);
     }
 
     #[test]

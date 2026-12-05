@@ -58,11 +58,13 @@ const nextLabel = computed(() => {
 
 const unsaved = computed(() => session.endedSession?.saved === false);
 
-const adaptive = computed(
-  () => session.endedSession?.plan.source.kind === "adaptive" && !unsaved.value,
-);
+/** Adaptive and Symbols sessions show what they did to their targets. */
+const hasTargets = computed(() => {
+  const kind = session.endedSession?.plan.source.kind;
+  return (kind === "adaptive" || kind === "symbols") && !unsaved.value;
+});
 const gramHeading = computed(() =>
-  adaptive.value && brain.endedTargets
+  hasTargets.value && brain.endedTargets
     ? targetHeading(brain.endedTargets)
     : null,
 );
@@ -283,7 +285,7 @@ onBeforeUnmount(() => {
           </li>
         </ul>
       </section>
-      <section v-if="adaptive" class="sec">
+      <section v-if="hasTargets" class="sec">
         <header class="sec__h"><h2>Targets</h2></header>
         <div v-if="brain.endedState === 'error'" class="state state--error">
           <p class="state__h">The targets could not be read</p>

@@ -27,7 +27,7 @@ sid | gram | before_ms | presses | samples | sum_us | errors
 # session_keys
 sid | layout | code | presses | samples | sum_us | errors
 # session_symbols
-sid | symbol | presses | samples | sum_us | errors | shift_errors | windows | gaps | gap_sum_us | excess_us | window_errors
+sid | symbol | presses | samples | sum_us | sum_sq_us | errors | shift_errors | windows | gaps | gap_sum_us | excess_us | window_errors
 # session_minutes
 sid | minute | judged | correct
 a1 | 0 | 2 | 2

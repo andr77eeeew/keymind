@@ -37,6 +37,8 @@ progress.clearBand();
 const plan = store.plan as SessionPlan;
 const isZen = plan.mode === "zen";
 const isCode = plan.mode === "code";
+/** Code and Symbols show the time lost after a symbol (ADR-0017). */
+const showsRecovery = isCode || plan.mode === "symbols";
 const isTimed = plan.seconds !== undefined;
 
 const MODE_NAMES: Record<SessionPlan["mode"], string> = {
@@ -44,6 +46,7 @@ const MODE_NAMES: Record<SessionPlan["mode"], string> = {
   words: "Words",
   texts: "Text",
   code: "Code",
+  symbols: "Symbols",
   zen: "Zen",
   test: "Starting test",
 };
@@ -59,7 +62,7 @@ let title = `${modeName} session`;
 if (isTest) {
   title = "Starting test";
 } else if (isTimed) {
-  title = "Timed words session";
+  title = `Timed ${modeName.toLowerCase()} session`;
 } else if (challenge) {
   title = `${modeName} challenge`;
 }
@@ -360,7 +363,7 @@ onBeforeUnmount(() => {
           <!-- Blind mode hides how it is going until the end. -->
           <template v-if="!isBlind">
             <span
-              v-if="isCode"
+              v-if="showsRecovery"
               class="stat stat--live"
               title="Time lost in the four presses after a symbol, against the rest of this session"
               ><b ref="recoveryEl" /> recovery after

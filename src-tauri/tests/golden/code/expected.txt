@@ -28,6 +28,7 @@ date | layout | first | second | presses | samples | sum_us | sum_sq_us | errors
 2026-12-02 | en-qwerty | i | f | 1 | 1 | 100000 | 10000000000 | 0
 # model_state
 layout | gram | half_life | last_date | samples | sum_ms | sum_sq_ms | presses | errors | mastered | total_samples
+en-qwerty | : | 2.0 | 2026-12-02 | 1.0 | 110.0 | 12100.0 | 1.0 | 0.0 | 0 | 1
 en-qwerty | a | 2.0 | 2026-12-02 | 1.0 | 100.0 | 10000.0 | 1.0 | 0.0 | 0 | 1
 en-qwerty | b | 2.0 | 2026-12-02 | 1.0 | 180.0 | 32400.0 | 1.0 | 0.0 | 0 | 1
 en-qwerty | c | 2.0 | 2026-12-02 | 1.0 | 110.0 | 12100.0 | 1.0 | 0.0 | 0 | 1
@@ -39,8 +40,8 @@ sid | gram | before_ms | presses | samples | sum_us | errors
 # session_keys
 sid | layout | code | presses | samples | sum_us | errors
 # session_symbols
-sid | symbol | presses | samples | sum_us | errors | shift_errors | windows | gaps | gap_sum_us | excess_us | window_errors
-c1 | : | 1 | 1 | 110000 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+sid | symbol | presses | samples | sum_us | sum_sq_us | errors | shift_errors | windows | gaps | gap_sum_us | excess_us | window_errors
+c1 | : | 1 | 1 | 110000 | 12100000000 | 0 | 0 | 0 | 0 | 0 | 0 | 0
 # session_minutes
 sid | minute | judged | correct
 c1 | 0 | 10 | 9

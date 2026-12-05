@@ -402,3 +402,69 @@ describe("code from the user's folders", () => {
     });
   });
 });
+
+describe("Symbols", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(invoke).mockReset();
+  });
+
+  it("takes the set and the length of the last session, and a set it does not know as all", () => {
+    const store = useSessionStore();
+    store.openSetup({
+      mode: "symbols",
+      source: {
+        kind: "symbols",
+        seed: 1,
+        set: "digits",
+        focus: "7",
+        seconds: 30,
+      },
+      thisDevice: true,
+    });
+    expect(store.mode).toBe("symbols");
+    expect(store.symbolSet).toBe("digits");
+    expect(store.symbolsBy).toBe("time");
+    expect(store.symbolSeconds).toBe(30);
+    store.openSetup({
+      mode: "symbols",
+      source: {
+        kind: "symbols",
+        seed: 1,
+        set: "arrows" as never,
+        focus: "→",
+        count: 50,
+      },
+      thisDevice: true,
+    });
+    expect(store.symbolSet).toBe("all");
+    expect(store.symbolsBy).toBe("count");
+    expect(store.symbolCount).toBe(50);
+  });
+
+  it("starts with the choices of the setup screen", async () => {
+    vi.mocked(invoke).mockResolvedValue({
+      text: "a(b)",
+      source: {
+        kind: "symbols",
+        seed: 1,
+        set: "brackets",
+        focus: "(",
+        count: 10,
+      },
+      choice: { set: "brackets", focus: "(", reason: "new", symbols: [] },
+      informed: true,
+    });
+    const store = useSessionStore();
+    store.mode = "symbols";
+    store.symbolSet = "brackets";
+    store.symbolCount = 10;
+    await store.start();
+    expect(invoke).toHaveBeenCalledWith(
+      "next_symbols_session",
+      expect.objectContaining({ set: "brackets", count: 10, seconds: null }),
+    );
+    expect(store.plan?.focus).toEqual(["("]);
+    expect(useAppStore().screen).toBe("typing");
+  });
+});

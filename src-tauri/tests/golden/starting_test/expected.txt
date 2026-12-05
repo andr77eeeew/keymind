@@ -48,7 +48,7 @@ t1 | en-qwerty | KeyH | 1 | 1 | 160000 | 0
 t1 | en-qwerty | KeyT | 2 | 1 | 150000 | 0
 t1 | en-qwerty | Space | 1 | 1 | 140000 | 0
 # session_symbols
-sid | symbol | presses | samples | sum_us | errors | shift_errors | windows | gaps | gap_sum_us | excess_us | window_errors
+sid | symbol | presses | samples | sum_us | sum_sq_us | errors | shift_errors | windows | gaps | gap_sum_us | excess_us | window_errors
 # session_minutes
 sid | minute | judged | correct
 t1 | 0 | 8 | 7

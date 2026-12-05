@@ -1,7 +1,8 @@
 import { langLabel, snippetLang } from "./code";
 import { bookOf } from "./plan";
 import { readPercent, wordsLine } from "./remembered";
-import type { SessionPlan, SessionSummary } from "./types";
+import { setLabel } from "./symbols";
+import type { SessionPlan, SessionSummary, SymbolSet } from "./types";
 
 export interface Figure {
   value: string;
@@ -100,9 +101,18 @@ function subLine(
       return early
         ? `Adaptive, stopped at ${wordsReached(plan.text, cursor)} of ${source.recipe.words} words`
         : `Adaptive, focus on ${source.recipe.focus}`;
+    case "symbols":
+      return early && source.seconds !== undefined
+        ? `Symbols, stopped at ${clockText(durationMs)} of ${clockText(source.seconds * 1000)}`
+        : symbolsSub(source.set, source.focus);
     case "test":
       return "The starting test";
   }
+}
+
+/** What a Symbols session was, for a fresh and a saved summary. */
+export function symbolsSub(set: SymbolSet, focus: string): string {
+  return `Symbols, ${setLabel(set).toLowerCase()}, focus on ${focus}`;
 }
 
 function accuracyText(accuracy: number | null): string {

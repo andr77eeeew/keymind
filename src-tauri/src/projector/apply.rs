@@ -20,7 +20,7 @@ use crate::journal::event::{
 };
 use crate::journal::{Event, EventBody};
 use crate::rules::xp::{XpInput, focus_gain, session_xp};
-use crate::stats::symbols::SymbolStats;
+use crate::stats::symbols::{SymbolStats, is_symbol};
 use crate::stats::{GAP_LIMIT_MS, SessionStats};
 
 /// The last counted press of a session, needed to time the next one.
@@ -88,9 +88,26 @@ struct Focus {
 }
 
 impl Checkpoint {
+    /// What the session measured for a target. A symbol counts its cost, its own time and the time
+    /// lost after it, as the student model does (ADR-0018); letters and pairs count as in the daily
+    /// tables.
+    fn target(&self, gram: &str) -> Option<Counters> {
+        if is_symbol(gram) {
+            let cost = self.symbols.cost(gram).unwrap_or_default();
+            return Some(Counters {
+                presses: cost.presses,
+                samples: cost.samples,
+                sum_us: cost.sum_us,
+                sum_sq_us: 0,
+                errors: cost.errors,
+            });
+        }
+        self.targets.get(gram).copied()
+    }
+
     fn xp_input(&self, practice_ms: f64, accuracy: Option<f64>) -> XpInput {
         let focus_gain_ms = self.focus.as_ref().and_then(|focus| {
-            let counters = self.targets.get(&focus.gram)?;
+            let counters = self.target(&focus.gram)?;
             focus_gain(focus.before_ms, counters.samples, counters.sum_us)
         });
         XpInput {
@@ -332,6 +349,26 @@ impl<'a> Applier<'a> {
                 targets.insert(gram, Counters::default());
             }
         }
+        // A Symbols session follows its focus, like an adaptive one (ADR-0018).
+        if let TextSource::Symbols {
+            focus: gram,
+            before,
+            ..
+        } = &start.source
+            && is_symbol(gram)
+        {
+            focus = Some(Focus {
+                gram: gram.clone(),
+                before_ms: *before,
+            });
+            self.connection
+                .prepare_cached(
+                    "INSERT INTO session_targets (sid, gram, before_ms, presses, samples, sum_us, errors)
+                     VALUES (?1, ?2, ?3, 0, 0, 0, 0)",
+                )?
+                .execute(params![start.sid, gram, before])?;
+            targets.insert(gram.clone(), Counters::default());
+        }
         let keys = matches!(start.source, TextSource::Test { .. }).then(BTreeMap::new);
         let mut stats = SessionStats::new(&start.sid);
         stats.push(event);
@@ -370,13 +407,14 @@ impl<'a> Applier<'a> {
              WHERE sid = ?1",
         )?;
         let mut symbol = self.connection.prepare_cached(
-            "INSERT INTO session_symbols (sid, symbol, presses, samples, sum_us, errors,
+            "INSERT INTO session_symbols (sid, symbol, presses, samples, sum_us, sum_sq_us, errors,
                  shift_errors, windows, gaps, gap_sum_us, excess_us, window_errors)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
              ON CONFLICT (sid, symbol) DO UPDATE SET
                  presses = excluded.presses,
                  samples = excluded.samples,
                  sum_us = excluded.sum_us,
+                 sum_sq_us = excluded.sum_sq_us,
                  errors = excluded.errors,
                  shift_errors = excluded.shift_errors,
                  windows = excluded.windows,
@@ -452,6 +490,7 @@ impl<'a> Applier<'a> {
                     c.presses,
                     c.samples,
                     c.sum_us,
+                    c.sum_sq_us,
                     c.errors,
                     c.shift_errors,
                     c.windows,
@@ -471,7 +510,8 @@ impl<'a> Applier<'a> {
             } else {
                 Some(serde_json::to_string(checkpoint).map_err(ProjectorError::BadState)?)
             };
-            for (gram, c) in &checkpoint.targets {
+            for gram in checkpoint.targets.keys() {
+                let c = checkpoint.target(gram).unwrap_or_default();
                 target.execute(params![sid, gram, c.presses, c.samples, c.sum_us, c.errors])?;
             }
             for (code, c) in checkpoint.keys.iter().flatten() {

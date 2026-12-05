@@ -23,6 +23,8 @@ const TARGET_PAIRS: usize = 3;
 pub struct Knowledge {
     pub keys: HashMap<char, Trace>,
     pub pairs: HashMap<(char, char), Trace>,
+    /// Symbols, with the time lost after them in their time (ADR-0018).
+    pub symbols: HashMap<char, Trace>,
     /// Letters of every earlier adaptive session.
     pub opened: BTreeSet<char>,
 }
@@ -37,6 +39,20 @@ pub enum Reason {
     Errors,
 }
 
+impl Reason {
+    /// New while it has too few samples, otherwise whichever of speed and errors is further from
+    /// the bar.
+    pub(crate) fn of(estimate: &Estimate) -> Reason {
+        if estimate.samples < PRIOR_SAMPLES {
+            Reason::New
+        } else if estimate.ms_upper / BAR_MS >= estimate.error_upper / BAR_ERRORS {
+            Reason::Slow
+        } else {
+            Reason::Errors
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Target {
     /// A letter or two letters.
@@ -49,7 +65,7 @@ pub struct Target {
 }
 
 impl Target {
-    fn new(gram: String, estimate: Estimate, trace: Option<&Trace>) -> Self {
+    pub(crate) fn new(gram: String, estimate: Estimate, trace: Option<&Trace>) -> Self {
         Self {
             gram,
             meets_bar: estimate.meets_bar(),
@@ -122,13 +138,7 @@ pub fn choose(order: &[char], knowledge: &Knowledge, today: i32, gradual: bool) 
             focus_estimate = e;
         }
     }
-    let reason = if focus_estimate.samples < PRIOR_SAMPLES {
-        Reason::New
-    } else if focus_estimate.ms_upper / BAR_MS >= focus_estimate.error_upper / BAR_ERRORS {
-        Reason::Slow
-    } else {
-        Reason::Errors
-    };
+    let reason = Reason::of(&focus_estimate);
 
     let mut into: Vec<Target> = letters
         .open

@@ -17,6 +17,7 @@ import {
   readPercent,
   wordsLine,
 } from "../typing/remembered";
+import { SYMBOL_SETS, symbolsLine } from "../typing/symbols";
 import type { Mode } from "../typing/types";
 
 const app = useAppStore();
@@ -28,6 +29,7 @@ const rail: { mode: Mode; label: string }[] = [
   { mode: "words", label: "Words" },
   { mode: "texts", label: "Texts" },
   { mode: "code", label: "Code" },
+  { mode: "symbols", label: "Symbols" },
   { mode: "zen", label: "Zen" },
 ];
 const wordsBy = [
@@ -61,6 +63,7 @@ const languages: { value: string | null; label: string }[] = [
   { value: null, label: "Any" },
   ...CODE_LANGS.map(({ id, label }) => ({ value: id, label })),
 ];
+const symbolSets = SYMBOL_SETS.map(({ id, label }) => ({ value: id, label }));
 const codeSources = [
   { value: "builtin", label: "Built-in" },
   { value: "folder", label: "Your code" },
@@ -82,6 +85,10 @@ const PANELS: Record<Mode, { title: string; text: string }> = {
   code: {
     title: "Code",
     text: "A short snippet of code, typed line by line with Enter.",
+  },
+  symbols: {
+    title: "Symbols",
+    text: "Short pieces of code built around symbols and digits. Each session works on the weakest symbol of the set.",
   },
   zen: {
     title: "Zen",
@@ -135,6 +142,13 @@ const foot = computed<{ sum: string; why?: string; label?: string }>(() => {
       return session.codeSource === "builtin"
         ? { sum: codeLine(session.codeLang) }
         : folderFoot.value;
+    case "symbols":
+      return {
+        sum:
+          session.symbolsBy === "count"
+            ? symbolsLine(session.symbolSet, session.symbolCount)
+            : symbolsLine(session.symbolSet, undefined, session.symbolSeconds),
+      };
     case "zen":
       return { sum: "Free typing, for as long as you like" };
     case "adaptive":
@@ -209,6 +223,7 @@ watch(
     session.textSource,
     session.difficulty,
     session.pool,
+    session.symbolSet,
     session.codeLang,
     session.codeSource,
     session.folderId,
@@ -718,6 +733,51 @@ function confirmDelete(id: string): void {
                   label="Language"
                   :options="ownLangs"
                   :disabled="!session.selectedFolder?.found"
+                />
+              </div>
+            </div>
+          </template>
+
+          <template v-if="session.mode === 'symbols'">
+            <div class="setting">
+              <div>
+                <p class="setting__t">Symbols</p>
+                <p class="setting__d">
+                  The symbol in focus comes in about two pieces of three.
+                </p>
+              </div>
+              <div class="setting__c">
+                <SegControl
+                  v-model="session.symbolSet"
+                  label="Symbol set"
+                  :options="symbolSets"
+                />
+              </div>
+            </div>
+            <div class="setting">
+              <div>
+                <p class="setting__t">Length</p>
+                <p v-if="session.symbolsBy === 'time'" class="setting__d">
+                  The clock starts with your first key.
+                </p>
+              </div>
+              <div class="setting__c">
+                <SegControl
+                  v-model="session.symbolsBy"
+                  label="Length by"
+                  :options="wordsBy"
+                />
+                <SegControl
+                  v-if="session.symbolsBy === 'count'"
+                  v-model="session.symbolCount"
+                  label="Number of pieces"
+                  :options="counts"
+                />
+                <SegControl
+                  v-else
+                  v-model="session.symbolSeconds"
+                  label="Time limit"
+                  :options="seconds"
                 />
               </div>
             </div>

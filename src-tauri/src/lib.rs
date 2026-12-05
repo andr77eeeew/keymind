@@ -207,6 +207,7 @@ pub fn run() -> Result<(), AppError> {
             commands::code_folder_languages,
             commands::pick_own_snippet,
             commands::next_adaptive,
+            commands::next_symbols_session,
             commands::brain_next,
             commands::clean_text,
             commands::import_file,

@@ -115,6 +115,27 @@ describe("summaryContent", () => {
     );
   });
 
+  it("names the set and the focus of a Symbols session", () => {
+    const symbols = (seconds?: number): SessionPlan => ({
+      ...WORDS,
+      mode: "symbols",
+      ...(seconds === undefined ? {} : { seconds }),
+      source: {
+        kind: "symbols",
+        seed: 3,
+        set: "shift",
+        focus: "{",
+        ...(seconds === undefined ? { count: 25 } : { seconds }),
+      },
+    });
+    expect(summaryContent(symbols(), SUMMARY, 18).sub).toBe(
+      "Symbols, shift, focus on {",
+    );
+    expect(
+      summaryContent(symbols(60), { ...EARLY, duration_ms: 18000 }, 9).sub,
+    ).toBe("Symbols, stopped at 00:18 of 01:00");
+  });
+
   it("names the focus of an adaptive session", () => {
     const adaptive: SessionPlan = {
       ...WORDS,

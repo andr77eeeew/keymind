@@ -37,7 +37,13 @@ import {
   type FailedImport,
   type Used,
 } from "../typing/remembered";
-import type { Mode, SessionPlan, SessionSummary } from "../typing/types";
+import { SYMBOL_SETS } from "../typing/symbols";
+import type {
+  Mode,
+  SessionPlan,
+  SessionSummary,
+  SymbolSet,
+} from "../typing/types";
 import { useAppStore } from "./app";
 import { useBrainStore } from "./brain";
 import { useProgressStore } from "./progress";
@@ -71,6 +77,10 @@ export const useSessionStore = defineStore("session", () => {
   const wordCount = ref(25);
   const wordSeconds = ref(60);
   const pool = ref(1000);
+  const symbolSet = ref<SymbolSet>("all");
+  const symbolsBy = ref<WordsBy>("count");
+  const symbolCount = ref(25);
+  const symbolSeconds = ref(60);
   const textSource = ref<TextSourceChoice>("passage");
   const difficulty = ref<number | null>(null);
   /** The language of code snippets, or `null` for any. */
@@ -196,6 +206,20 @@ export const useSessionStore = defineStore("session", () => {
           avoid: last?.kind === "code" ? last.id : undefined,
         };
       }
+      case "symbols":
+        return symbolsBy.value === "count"
+          ? {
+              mode: "symbols",
+              set: symbolSet.value,
+              by: "count",
+              count: symbolCount.value,
+            }
+          : {
+              mode: "symbols",
+              set: symbolSet.value,
+              by: "time",
+              seconds: symbolSeconds.value,
+            };
       case "zen":
         return { mode: "zen" };
       case "texts":
@@ -252,6 +276,19 @@ export const useSessionStore = defineStore("session", () => {
         ) {
           folderId.value = source.id;
           folderLang.value = source.lang ?? null;
+        }
+        break;
+      case "symbols":
+        // A set this version does not know falls back to all of them, as a language does in code.
+        symbolSet.value = SYMBOL_SETS.some((set) => set.id === source.set)
+          ? source.set
+          : "all";
+        if (source.seconds !== undefined) {
+          symbolsBy.value = "time";
+          symbolSeconds.value = source.seconds;
+        } else {
+          symbolsBy.value = "count";
+          symbolCount.value = source.count ?? symbolCount.value;
         }
         break;
       case "zen":
@@ -500,7 +537,7 @@ export const useSessionStore = defineStore("session", () => {
       }
     }
     app.go("summary");
-    if (source.kind === "adaptive" && saved) {
+    if ((source.kind === "adaptive" || source.kind === "symbols") && saved) {
       useBrainStore().followEnded(sid);
     }
     if (saved) {
@@ -689,6 +726,10 @@ export const useSessionStore = defineStore("session", () => {
     wordCount,
     wordSeconds,
     pool,
+    symbolSet,
+    symbolsBy,
+    symbolCount,
+    symbolSeconds,
     textSource,
     difficulty,
     codeLang,

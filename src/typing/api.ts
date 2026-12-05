@@ -7,6 +7,7 @@ import type {
   Mode,
   SessionSummary,
   Settings,
+  SymbolSet,
   TextSource,
 } from "./types";
 
@@ -270,6 +271,34 @@ export function nextAdaptive(
   today: string,
 ): Promise<AdaptivePlan> {
   return invoke("next_adaptive", { seed, today });
+}
+
+/** Mirrors `brain::symbols::SymbolChoice`. */
+export interface SymbolChoice {
+  set: SymbolSet;
+  focus: string;
+  reason: BrainReason;
+  /** Every symbol of the set in its order. */
+  symbols: BrainTarget[];
+}
+
+/** Mirrors `commands::SymbolsPlan`. */
+export interface SymbolsPlan {
+  text: string;
+  source: Extract<TextSource, { kind: "symbols" }>;
+  choice: SymbolChoice;
+  informed: boolean;
+}
+
+/** `count` pieces, or `seconds` when it is set. `today` is the local date. */
+export function nextSymbolsSession(
+  set: SymbolSet,
+  count: number,
+  seconds: number | null,
+  seed: number,
+  today: string,
+): Promise<SymbolsPlan> {
+  return invoke("next_symbols_session", { set, count, seconds, seed, today });
 }
 
 export function brainNext(today: string): Promise<BrainView> {

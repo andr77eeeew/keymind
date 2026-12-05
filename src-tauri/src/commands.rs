@@ -14,14 +14,14 @@ use time::OffsetDateTime;
 
 use crate::brain::heuristic::{Choice, Knowledge, choose};
 use crate::brain::model::{PRIOR_SAMPLES, day_number};
-use crate::brain::session::{AdaptiveSession, next_session};
+use crate::brain::session::{AdaptiveSession, Length, SymbolsSession, next_session, next_symbols};
 use crate::brain::{BAR_ERRORS, BAR_MS};
 use crate::generator::starting::{self, StartingTest};
 use crate::generator::{self, ContentError, ContentStore, Passage, Snippet, adaptive};
 use crate::ghost::{self, Step};
 use crate::imports::code::{CodeFolders, FolderError, FolderView, LangCount, OwnSnippet};
 use crate::imports::{ImportError, ImportedText, Library, Normalized, normalize_text};
-use crate::journal::event::TextSource;
+use crate::journal::event::{SymbolSet, TextSource};
 use crate::journal::{Event, EventBody, JournalError, JournalService, ServiceError};
 use crate::projector::challenges::{self, ChallengeView, Race, RecentGhost, SessionChallenge};
 use crate::projector::progress::{self, Policies, Progress};
@@ -66,6 +66,8 @@ pub enum CommandError {
     NoPassage,
     #[error("the built-in content has no code in that language")]
     NoSnippet,
+    #[error("this version does not know that set of symbols")]
+    NoSymbols,
     #[error("the settings are unavailable because an earlier change failed")]
     SettingsLocked,
     #[error("not a local date: {0}")]
@@ -576,6 +578,39 @@ pub async fn next_adaptive(
         let (order, words, chain) = (content.letter_order()?, content.words()?, content.chain()?);
         let session = next_session(&order, &knowledge, day, gradual, &words, &chain, seed);
         Ok(AdaptivePlan { session, informed })
+    })
+    .await
+}
+
+/// The next Symbols session, with its source for the journal (ADR-0018).
+#[derive(Serialize)]
+pub struct SymbolsPlan {
+    #[serde(flatten)]
+    pub session: SymbolsSession,
+    /// False when the statistics could not be read and the brain started from nothing.
+    pub informed: bool,
+}
+
+/// `count` pieces, or `seconds` when it is set. `today` is the local `YYYY-MM-DD`.
+#[tauri::command]
+pub async fn next_symbols_session(
+    state: State<'_, AppState>,
+    set: SymbolSet,
+    count: u32,
+    seconds: Option<u32>,
+    seed: u32,
+    today: String,
+) -> Result<SymbolsPlan, CommandError> {
+    let day = day_number(&today).ok_or(CommandError::BadDate(today))?;
+    let length = seconds.map_or(Length::Pieces(count), Length::Seconds);
+    let content = state.content.clone();
+    let projector = state.projector.clone();
+    blocking(move || {
+        let (knowledge, informed) = knowledge_or_nothing(&projector);
+        let words = content.words()?;
+        let session = next_symbols(set, length, &knowledge, day, &words, seed)
+            .ok_or(CommandError::NoSymbols)?;
+        Ok(SymbolsPlan { session, informed })
     })
     .await
 }

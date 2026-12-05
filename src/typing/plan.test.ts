@@ -107,6 +107,47 @@ describe("buildPlan", () => {
     });
   });
 
+  it("asks the core for a Symbols session and puts its focus beside the mode", async () => {
+    const source = {
+      kind: "symbols",
+      seed: 5,
+      set: "brackets",
+      focus: "{",
+      seconds: 30,
+    };
+    vi.mocked(invoke).mockResolvedValue({
+      text: "{ a } b(c)",
+      source,
+      choice: { set: "brackets", focus: "{", reason: "new", symbols: [] },
+      informed: true,
+    });
+    const plan = await buildPlan(
+      { mode: "symbols", set: "brackets", by: "time", seconds: 30 },
+      5,
+    );
+    expect(invoke).toHaveBeenCalledWith("next_symbols_session", {
+      set: "brackets",
+      count: 0,
+      seconds: 30,
+      seed: 5,
+      today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    });
+    expect(plan).toMatchObject({
+      mode: "symbols",
+      text: "{ a } b(c)",
+      source,
+      seconds: 30,
+      detail: "30 seconds with brackets",
+      focus: ["{"],
+    });
+    await buildPlan({ mode: "symbols", set: "all", by: "count", count: 25 }, 6);
+    expect(vi.mocked(invoke).mock.calls[1][1]).toMatchObject({
+      set: "all",
+      count: 25,
+      seconds: null,
+    });
+  });
+
   it("needs no text for Zen", async () => {
     const plan = await buildPlan({ mode: "zen" });
     expect(plan).toMatchObject({

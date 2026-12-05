@@ -69,7 +69,22 @@ export type TextSource =
   /** A part of a file in one of the user's folders. `typed` is its language (ADR-0016). */
   | { kind: "code_folder"; id: string; typed: string; lang?: string }
   | { kind: "adaptive"; seed: number; recipe: Recipe }
-  | { kind: "test"; passages: string[]; seconds: number };
+  | { kind: "test"; passages: string[]; seconds: number }
+  /** Pieces of code with the symbol the brain chose in focus (ADR-0018). */
+  | {
+      kind: "symbols";
+      seed: number;
+      set: SymbolSet;
+      focus: string;
+      /** The brain's estimate of the focus at the start, in ms, when it knew enough. */
+      before?: number;
+      count?: number;
+      seconds?: number;
+    };
+
+/** Mirrors `journal::event::SymbolSet`. */
+export type SymbolSet =
+  "all" | "brackets" | "operators" | "punctuation" | "digits" | "shift";
 
 /** Mirrors `journal::event::ChallengeRule`: the four kinds the code knows (ADR-0014). */
 export type ChallengeRule =
@@ -107,7 +122,8 @@ export interface GhostPlan {
   trace: GhostStep[];
 }
 
-export type Mode = "adaptive" | "words" | "texts" | "code" | "zen" | "test";
+export type Mode =
+  "adaptive" | "words" | "texts" | "code" | "symbols" | "zen" | "test";
 export type EndReason = "completed" | "aborted";
 
 interface SessionEvent {
@@ -181,7 +197,7 @@ export interface SessionPlan {
   seconds?: number;
   /** Shown beside the mode, such as "25 words, top 1,000". Empty in Zen. */
   detail: string;
-  /** Letters and transitions in focus, shown beside the mode of an adaptive session. */
+  /** Letters, transitions or a symbol in focus, shown beside the mode. */
   focus?: string[];
   /** Spaces in one level of indent, for a code session. */
   indent?: number;
