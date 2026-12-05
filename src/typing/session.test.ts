@@ -786,10 +786,34 @@ describe("TypingSession in code", () => {
     vi.useRealTimers();
   });
 
-  it("leaves the recovery figure to code", () => {
+  it("leaves the recovery figure to code and symbols", () => {
     const { session, live } = setup();
     session.handleKeyDown(key("a", 1));
     expect(live[0].recovery).toBeUndefined();
+    const symbols = setup({
+      ...CODE_PLAN,
+      mode: "symbols",
+      text: "a{b",
+      source: { kind: "symbols", seed: 1, set: "brackets", focus: "{" },
+    });
+    symbols.session.handleKeyDown(key("a", 1));
+    expect(symbols.live[0].recovery).toBeNull();
+  });
+
+  it("places no closing bracket in Symbols, where typing it is the point", () => {
+    const { session } = setup(
+      {
+        ...CODE_PLAN,
+        mode: "symbols",
+        text: "f(x)",
+        source: { kind: "symbols", seed: 1, set: "brackets", focus: "(" },
+      },
+      { ...SETTINGS, code_brackets: true },
+    );
+    for (const [index, ch] of [..."f(x"].entries()) {
+      session.handleKeyDown(key(ch, (index + 1) * 100));
+    }
+    expect(session.engine.cursor).toBe(3);
   });
 
   it("leaves Enter out of a text of one line", () => {

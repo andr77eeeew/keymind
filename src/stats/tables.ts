@@ -14,6 +14,7 @@ const MODE_NAMES: Record<string, string> = {
   words: "Words",
   texts: "Texts",
   code: "Code",
+  symbols: "Symbols",
   zen: "Zen",
 };
 

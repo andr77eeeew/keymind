@@ -4,6 +4,7 @@ import {
   generateWords,
   loadImport,
   nextAdaptive,
+  nextSymbolsSession,
   pickOwnSnippet,
   pickPassage,
   pickSnippet,
@@ -15,7 +16,8 @@ import {
 } from "./api";
 import { langLabel, withTabs } from "./code";
 import { poolText } from "./remembered";
-import type { ChallengeRun, SessionPlan } from "./types";
+import { symbolsLine } from "./symbols";
+import type { ChallengeRun, SessionPlan, SymbolSet } from "./types";
 
 /** More words than anyone types in the longest timed session, which is two minutes. */
 const TIMED_WORD_COUNT = 800;
@@ -49,6 +51,8 @@ export type SessionSetup =
       /** The text typed last, as the core gave it. */
       avoid?: string;
     }
+  | { mode: "symbols"; set: SymbolSet; by: "count"; count: number }
+  | { mode: "symbols"; set: SymbolSet; by: "time"; seconds: number }
   | { mode: "zen" };
 
 /** Thrown when a setup cannot give a text, with a message the user can act on. */
@@ -208,6 +212,26 @@ export async function buildPlan(
         caption: `${snippet.file}. Your file, read from its folder.`,
         indent: snippet.indent,
         ownSnippet: snippet.text,
+      };
+    }
+    case "symbols": {
+      const timed = setup.by === "time";
+      const next = await nextSymbolsSession(
+        setup.set,
+        timed ? 0 : setup.count,
+        timed ? setup.seconds : null,
+        seed,
+        localDate(new Date()),
+      );
+      return {
+        mode: "symbols",
+        text: next.text,
+        source: next.source,
+        ...(timed ? { seconds: setup.seconds } : {}),
+        detail: timed
+          ? symbolsLine(setup.set, undefined, setup.seconds)
+          : symbolsLine(setup.set, setup.count),
+        focus: [next.choice.focus],
       };
     }
     case "zen":

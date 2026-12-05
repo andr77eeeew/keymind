@@ -56,7 +56,7 @@ const groupOptions = [
 ] as const;
 const kindOptions = [
   { value: "text", label: "Text" },
-  { value: "code", label: "Code" },
+  { value: "code", label: "Code & symbols" },
 ] as const;
 const metricOptions = [
   { value: "speed", label: "Speed" },
@@ -70,7 +70,7 @@ const period = computed<Period>({
 const group = ref<"keys" | "fingers">("keys");
 const keyMetric = ref<Metric>("speed");
 const matrixMetric = ref<Metric>("speed");
-/** Code is slower by nature, so the trends show text or code and never mix them. */
+/** Code and symbols are slower by nature, so the trends show them apart from text. */
 const trendKind = ref<"text" | "code">("text");
 
 const overview = computed(() => stats.screenData);
@@ -104,7 +104,7 @@ const hasCode = computed(
 );
 const noTrend = computed(() =>
   trendKind.value === "code"
-    ? "No Code session in this period."
+    ? "No Code or Symbols session in this period."
     : "No Words or Texts session in this period.",
 );
 const recent = computed(() =>
@@ -410,7 +410,7 @@ onMounted(() => stats.showStatistics());
             Finish a session of 100 correct characters to set the first record.
           </p>
           <p v-if="hasCode" class="sec__note">
-            Speed and accuracy records count text, not code.
+            Speed and accuracy records count text, not code or symbols.
           </p>
         </section>
 

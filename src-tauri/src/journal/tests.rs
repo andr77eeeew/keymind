@@ -246,6 +246,19 @@ fn a_symbols_source_reads_back_and_a_later_set_still_reads() {
 }
 
 #[test]
+fn the_symbol_sets_match_the_ones_the_screens_show() {
+    // The setup screen lists the same sets from this file.
+    let shared: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(include_str!("../../testdata/symbol_sets.json")).unwrap();
+    assert_eq!(shared.len(), event::SymbolSet::KNOWN.len());
+    for set in event::SymbolSet::KNOWN {
+        let name = serde_json::to_value(set).unwrap();
+        let name = name.as_str().unwrap();
+        assert_eq!(shared[name], set.symbols(), "{name}");
+    }
+}
+
+#[test]
 fn a_reward_line_has_the_documented_shape_and_a_later_kind_still_reads() {
     use super::event::{RewardGranted, RewardKind};
     let event = Event::new(EventBody::RewardGranted(RewardGranted {

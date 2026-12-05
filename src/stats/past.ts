@@ -3,6 +3,7 @@ import { wordsLine } from "../typing/remembered";
 import {
   codeSub,
   ownCodeSub,
+  symbolsSub,
   summaryFigures,
   type SummaryContent,
 } from "../typing/summary";
@@ -31,6 +32,8 @@ function whatItWas(row: SessionRow, fileTitle: string | null): string {
       return "Zen, free typing";
     case "adaptive":
       return `Adaptive, focus on ${source.recipe.focus}`;
+    case "symbols":
+      return symbolsSub(source.set, source.focus);
     case "test":
       return "The starting test";
     default:

@@ -1,5 +1,6 @@
 import type { CodeFolder, ImportedText, LastSetupRow } from "./api";
 import { langLabel } from "./code";
+import { symbolsLine } from "./symbols";
 import type { Mode, TextSource } from "./types";
 
 /** What a mode last ran, from the journal or from a session that just ended. */
@@ -37,6 +38,7 @@ export const MODES: readonly Mode[] = [
   "words",
   "texts",
   "code",
+  "symbols",
   "zen",
 ];
 
@@ -45,6 +47,7 @@ const NAMES: Record<Mode, string> = {
   words: "Words",
   texts: "Texts",
   code: "Code",
+  symbols: "Symbols",
   zen: "Zen",
   test: "Starting test",
 };
@@ -67,6 +70,8 @@ const DEFAULTS: Record<Mode, TextSource> = {
   words: { kind: "words", seed: 0, pool: 1000, count: 25 },
   texts: { kind: "passage", id: "" },
   code: { kind: "code", id: "" },
+  // The brain picks the focus each time, so it is only a placeholder too.
+  symbols: { kind: "symbols", seed: 0, set: "all", focus: "", count: 25 },
   zen: { kind: "zen" },
 };
 
@@ -273,6 +278,8 @@ export function describe(
         ? plain(ownCodeLine(folder, source.lang))
         : stuck(missingNoRepeat(folder));
     }
+    case "symbols":
+      return plain(symbolsLine(source.set, source.count, source.seconds));
     case "zen":
       return plain("No setup and no figures");
     case "adaptive":

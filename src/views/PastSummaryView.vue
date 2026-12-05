@@ -30,7 +30,9 @@ const content = computed(() => {
 });
 
 const targets = computed(() =>
-  stats.past?.mode === "adaptive" ? stats.past.targets : [],
+  stats.past?.mode === "adaptive" || stats.past?.mode === "symbols"
+    ? stats.past.targets
+    : [],
 );
 const gramHeading = computed(() => targetHeading(targets.value));
 

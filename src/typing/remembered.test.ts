@@ -251,9 +251,11 @@ describe("homeChoices", () => {
       "Words",
       "Texts",
       "Code",
+      "Symbols",
       "Zen",
     ]);
     expect(others[0].line).toBe("25 words from the 1,000 most common");
+    expect(others[3].line).toBe("25 pieces with all symbols");
   });
 
   it("keeps a mode that starts at once when the primary cannot", () => {
@@ -276,7 +278,25 @@ describe("homeChoices", () => {
       "Adaptive",
       "Texts",
       "Code",
+      "Symbols",
     ]);
+  });
+
+  it("repeats the set and the length of Symbols, but not the focus", () => {
+    const symbols = {
+      kind: "symbols",
+      seed: 9,
+      set: "brackets",
+      focus: "{",
+      seconds: 60,
+    } as const;
+    const { primary } = homeChoices(
+      [{ mode: "symbols", source: symbols, thisDevice: true }],
+      [],
+    );
+    expect(primary.name).toBe("Symbols");
+    expect(primary.line).toBe("60 seconds with brackets");
+    expect(primary.noRepeat).toBeNull();
   });
 });
 

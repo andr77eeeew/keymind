@@ -164,7 +164,11 @@ export class TypingSession {
       this.settings.on_error,
       deps.plan.mode === "code" ? placedPositions(text, this.settings) : null,
     );
-    this.recovery = deps.plan.mode === "code" ? new RecoveryMeter() : null;
+    // Symbols closes no brackets by itself: typing them is what it trains.
+    this.recovery =
+      deps.plan.mode === "code" || deps.plan.mode === "symbols"
+        ? new RecoveryMeter()
+        : null;
     this.messages = new Messages(deps.callbacks.message);
     this.batcher = new Batcher(deps.send, {
       onHealthChange: (healthy) => this.messages.set("disk", !healthy),

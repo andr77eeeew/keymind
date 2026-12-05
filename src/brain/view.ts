@@ -106,7 +106,7 @@ export function targetGain(
   mode: string,
   targets: readonly SessionTarget[],
 ): TargetGain {
-  if (mode !== "adaptive") {
+  if (mode !== "adaptive" && mode !== "symbols") {
     return { gram: null, text: DASH };
   }
   const focus = targets[0];
