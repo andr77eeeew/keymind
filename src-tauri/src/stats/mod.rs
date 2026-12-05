@@ -6,6 +6,8 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod symbols;
+
 use crate::journal::event::{Ignored, KeyKind, Keystroke};
 use crate::journal::{Event, EventBody};
 
