@@ -13,7 +13,7 @@ use rusqlite::{Connection, OpenFlags};
 
 use super::ProjectorError;
 
-pub const SCHEMA_VERSION: i64 = 9;
+pub const SCHEMA_VERSION: i64 = 10;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -217,6 +217,8 @@ WHERE chars > 0
 GROUP BY date, mode IN ('code', 'symbols');
 
 -- A challenge has its own Start on the Challenges tab, so it never becomes the setup Home repeats.
+-- Nor does a source of a later version, which reads as 'unknown': Home repeats the last setup of the
+-- mode that this version can start.
 CREATE VIEW last_setups AS
 SELECT mode, sid, device, ts, source
 FROM (
@@ -224,7 +226,7 @@ FROM (
         mode, sid, device, ts, source,
         ROW_NUMBER() OVER (PARTITION BY mode ORDER BY started_ms DESC, sid DESC) AS position
     FROM sessions
-    WHERE challenge IS NULL
+    WHERE challenge IS NULL AND json_extract(source, '$.kind') <> 'unknown'
 )
 WHERE position = 1;
 ";

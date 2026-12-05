@@ -768,7 +768,7 @@ fn a_record_needs_a_completed_session_of_a_hundred_correct_characters() {
 }
 
 #[test]
-fn the_last_setup_of_each_mode_knows_its_device() {
+fn the_last_setup_of_each_mode_knows_its_device_and_skips_a_later_source() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("journal");
     let words = |seed| TextSource::Words {
@@ -784,6 +784,13 @@ fn the_last_setup_of_each_mode_knows_its_device() {
         &[
             start_event("w1", "2026-11-05T09:00:00+02:00", "words", words(1)),
             start_event("w2", "2026-11-05T10:00:00+02:00", "words", words(2)),
+            // A later version typed words from a source this one does not know.
+            start_event(
+                "w3",
+                "2026-11-05T11:00:00+02:00",
+                "words",
+                TextSource::Unknown,
+            ),
             start_event("z1", "2026-11-05T08:00:00+02:00", "zen", TextSource::Zen),
         ],
     );
