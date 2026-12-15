@@ -1,5 +1,9 @@
 # Design
 
+> The mockups are moving to the direction **Paper & Airbrush**, in `paper/` (ADR-0019). Read
+> `paper/README.md` first. This file describes Relief, whose screens the app still follows, and its
+> rules on behaviour hold until the new README replaces them.
+
 Design system and static mockups for the direction **Relief**, chosen in the design session.
 The skill map is the idea: weak keys are hills on a contour map under the keyboard, and training
 flattens them. The interface around it stays quiet, on paper-like surfaces with one warm accent.
