@@ -60,7 +60,8 @@ content/                 word lists, passages, LICENSES.md; rules/*.toml (rule f
 tools/content/           Python pipeline that builds content/ from sources
 scripts/                 latency and rebuild benches, synthetic journal, CDP helper
 research/                notebooks and registered experiments
-design/                  mockups and design tokens
+design/                  mockups and design tokens; design/paper/ is the Paper & Airbrush direction
+                         the mockups move to (ADR-0019)
 docs/                    SPEC.md, adr/
 ```
 
