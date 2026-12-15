@@ -292,7 +292,7 @@ html[data-data="loading"] .region > [data-when="loading"], html[data-data="empty
 .app { position: relative; isolation: isolate; display: grid; grid-template-rows: var(--bar-h) minmax(0, 1fr) auto; height: 100svh; background: var(--color-paper); overflow: clip; }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); padding-inline: var(--space-lg); font-size: var(--text-sm); color: var(--color-muted); }
 .bar__group { display: flex; align-items: baseline; gap: var(--space-lg); min-width: 0; min-height: calc(var(--text-md) * 1.5); }
-.bar__mode { color: var(--color-ink); font-weight: var(--weight-strong); }
+.bar__mode { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-lg); letter-spacing: var(--tracking-display); color: var(--color-ink); }
 /* Live figures change twice a second, so they use the UI face with tabular figures: a fixed width. */
 .stat { display: inline-flex; align-items: baseline; gap: var(--space-2xs); white-space: nowrap; }
 .stat b { font-weight: var(--weight-strong); color: var(--color-ink); font-variant-numeric: tabular-nums; font-size: var(--text-md); }
@@ -302,12 +302,16 @@ html[data-data="loading"] .region > [data-when="loading"], html[data-data="empty
 .window--code { font-family: var(--font-code); font-size: var(--code-size); line-height: 1.75; height: calc(var(--lines, 10) * 1.75em); width: min(100%, 72ch); }
 /* The text moves by a line with transform and no transition: a glide keeps frames busy (redesign note 4). */
 .stream { white-space: pre-wrap; }
-.window--code .stream { white-space: pre; }
+/* A long line of code wraps, never scrolls sideways (redesign note 8). */
+.window--code .stream { white-space: pre-wrap; overflow-wrap: anywhere; }
 .w { white-space: nowrap; }
 
 /* Session line: the system's story bar, written by the live timer, never by a press. Only its transform changes. */
 .run { position: relative; width: min(100%, var(--typing-column)); height: 4px; background: var(--color-rule); border-radius: var(--radius-bar); overflow: clip; contain: strict; }
 .run i { position: absolute; inset: 0; background: var(--color-ink); transform-origin: left; transform: scaleX(var(--v)); }
+/* Five segments, as the story bar of the system: each one is a fifth of the words, the text or the
+   time. The fill still moves in half-second steps, never smoothly (redesign note 4). */
+.run { --gap: 3px; height: 5px; background: var(--color-rule); border-radius: 0; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(20% - var(--gap)), transparent calc(20% - var(--gap)) 20%); mask: repeating-linear-gradient(90deg, #000 0 calc(20% - var(--gap)), transparent calc(20% - var(--gap)) 20%); width: calc(min(100%, var(--typing-column)) + var(--gap)); margin-right: calc(-1 * var(--gap)); }
 /* Live figures off: the panel loses them and the line stops. A limit is not a metric, so it stays. */
 html[data-figures="off"] .stat--live { display: none; }
 html[data-figures="off"] .bar__group:last-child { align-items: center; }
@@ -316,8 +320,15 @@ html[data-figures="off"] .run:not(.run--limit) i { visibility: hidden; }
 .bar { contain: layout paint; }
 .bar__group:first-child { flex: 0 1 auto; align-items: center; }
 .bar__group:last-child { flex: none; }
+/* The figure sits in the top right corner, under the figures of the session. A solid glass keeps them
+   readable on the paint; no backdrop blur, which would redraw with every figure. */
+.app > .paper ~ .bar .bar__group:last-child { padding: var(--space-2xs) var(--space-sm); margin-right: calc(-1 * var(--space-sm)); background: color-mix(in oklab, var(--color-paper-2) 86%, transparent); border-radius: var(--radius-pill); }
 .bar__detail { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar__detail .v { display: inline; }
+.bar__group:first-child > span:not(.bar__mode) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* In the smallest window the bar keeps the mode and the figures; the hints (Esc to pause, the code
+   settings) give way. */
+@media (max-width: 60rem) { .bar__group:last-child > span:not(.stat):not(.seg) { display: none; } .bar, .bar__group { gap: var(--space-sm); } }
 .bar .tag { flex: none; }
 
 /* Message slot: one line, always reserved, under the text. A message replaces the source line. */
@@ -363,16 +374,19 @@ html[data-kbd="off"] .app.app--zen:not(.app--video) .stage > .window--zen { --li
 .kbdwrap { position: relative; }
 /* Without a keyboard the panel, the text and the message slot form one column, a little above the
    middle. The last row keeps room for rewards at every window size. */
-html[data-kbd="off"] .app:not(.app--video) { grid-template-rows: minmax(0, 2fr) auto auto minmax(var(--reward-band), 3fr); grid-template-columns: minmax(0, var(--typing-column)); justify-content: center; padding-inline: var(--space-lg); }
+html[data-kbd="off"] .app:not(.app--video) { --typing-size: clamp(30px, 2.7vw, 40px); grid-template-rows: minmax(0, 2fr) auto auto minmax(var(--reward-band), 3fr); grid-template-columns: minmax(0, var(--typing-column)); justify-content: center; padding-inline: var(--space-lg); }
 html[data-kbd="off"] .app:not(.app--video) .bar { grid-row: 2; height: auto; padding: 0 0 var(--space-sm); }
 html[data-kbd="off"] .app:not(.app--video) .stage { grid-row: 3; display: grid; gap: var(--space-xs); justify-items: stretch; padding-inline: 0; }
 html[data-kbd="off"] .app:not(.app--video) .stage > .window { width: 100%; --lines: var(--typing-lines); }
 html[data-kbd="off"] .app:not(.app--video) .stage > .v > .window { width: 100%; --lines: var(--typing-lines); }
 html[data-kbd="off"] .app:not(.app--video) .stage > .v { display: grid; gap: var(--space-xs); justify-items: stretch; }
 html[data-kbd="off"] .window--code { width: 100%; }
+/* With the keyboard, a 720-pixel-high window shows eight lines of code, so the keyboard never covers them. */
+@media (max-height: 50rem) { html:not([data-kbd="off"]) .window--code { height: calc(min(var(--lines, 10), 8) * 1.75em); } }
 html[data-kbd="off"] .deck { position: fixed; inset: auto 0 var(--space-md); display: block; height: 0; padding: 0; overflow: visible; background: none; border: 0; }
 html[data-kbd="off"] .deck > :not(.rewards) { display: none; }
 html[data-kbd="off"] .rewards { top: auto; bottom: 0; align-items: end; }
+.deck .key { transition: none; }
 html[data-kbd="error"] .deck .kbdwrap, html[data-kbd="error"] .deck .hand { visibility: hidden; }
 html[data-kbd="error"] .deck.is-showing .kbdwrap, html[data-kbd="error"] .deck.is-showing .hand { visibility: visible; }
 .deck--compact { --key: 36px; --key-gap: 4px; --key-font: 13px; --hand-h: 56px; --hand-w: 10px; padding: var(--space-xs) var(--space-lg) var(--space-sm); gap: var(--space-lg); }
@@ -380,19 +394,11 @@ html[data-kbd="error"] .deck.is-showing .kbdwrap, html[data-kbd="error"] .deck.i
 
 /* Rewards: live in the deck band only, never over the text, never move the layout */
 .rewards { position: absolute; top: var(--space-md); left: var(--space-lg); right: var(--space-lg); display: grid; grid-template-columns: 210px minmax(0, 1fr) 210px; grid-auto-flow: row dense; align-items: start; gap: var(--space-xs); pointer-events: none; }
-.reward { grid-column: 1; display: grid; gap: 1px; max-width: 210px; padding: var(--space-xs) var(--space-md); font-size: var(--text-sm); line-height: 1.3; color: var(--color-ink); background: var(--color-glass); border: var(--stroke-ink) solid var(--color-ink); border-radius: var(--radius-ui); animation: reward var(--dur-reward) var(--ease-out) both; }
+.reward { grid-column: 1; display: grid; gap: 1px; max-width: 210px; padding: var(--space-xs) var(--space-md); font-size: var(--text-sm); line-height: 1.3; color: var(--color-ink); background: var(--color-glass); border: var(--stroke-ink) solid var(--color-ink); border-radius: var(--radius-ui); animation: rewardStill var(--dur-reward) steps(1, end) both; }
 .reward b { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-lg); }
 .reward--level { background: var(--color-accent); color: var(--color-accent-ink); grid-column: 3; }
 .reward--right { grid-column: 3; }
 .reward.is-static { animation: none; }
-@keyframes reward { 0% { opacity: 0; transform: translateY(8px) scale(0.96); } 8% { opacity: 1; transform: none; } 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } }
-.ripple { position: absolute; left: 50%; top: 50%; width: 760px; height: 760px; margin: -380px 0 0 -380px; pointer-events: none; opacity: 0; }
-.ripple circle { fill: none; stroke: var(--color-accent); stroke-width: 0.6; vector-effect: non-scaling-stroke; transform-origin: 50px 50px; }
-.deck.is-ripple .ripple { opacity: 1; }
-.deck.is-ripple .ripple circle { animation: ripple var(--dur-ripple) var(--ease-out) both; }
-.deck.is-ripple .ripple circle:nth-child(2) { animation-delay: 90ms; }
-.deck.is-ripple .ripple circle:nth-child(3) { animation-delay: 180ms; }
-@keyframes ripple { from { opacity: 0.9; transform: scale(0.4); } to { opacity: 0; transform: scale(1.2); } }
 /* The figure tick is gone: a moving number on the typing screen is steady work (redesign note 4). */
 
 /* Pause */
@@ -416,7 +422,8 @@ html[data-kbd="error"] .deck.is-showing .kbdwrap, html[data-kbd="error"] .deck.i
 
 .vid { --vh: min(36svh, 400px); display: grid; grid-template-columns: minmax(0, auto) minmax(220px, 300px); gap: var(--space-lg); width: min(100%, 1040px); align-items: stretch; justify-content: center; }
 .player { position: relative; height: var(--vh); aspect-ratio: 16 / 9; background: var(--color-paper-3); border: var(--stroke-ink) solid var(--color-ink); border-radius: var(--radius-ui); overflow: clip; display: grid; }
-.player .relief__thin, .player .relief__bold { opacity: 0.35; }
+.player { isolation: isolate; }
+.player__frame { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
 .player__label { position: absolute; left: var(--space-sm); top: var(--space-xs); font-size: var(--text-xs); color: var(--color-muted); }
 .player__veil { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-2xs); text-align: center; font-size: var(--text-sm); }
 .player__veil b { font-size: var(--text-xl); font-family: var(--font-display); font-weight: var(--weight-display); }
@@ -717,8 +724,6 @@ html[data-embed] .review { display: none; }
   .btn, .key, .rail__i, .switch__t, .switch__t::after, .seg button, .seg a, .seg__o, .input, .select, .nav__item, .tbl tbody tr, .ach { transition: none; }
   .sk i, .levelup, .zen__caret.is-idle::before { animation: none; }
   .busy i { animation: none; width: 100%; opacity: 0.45; }
-  .reward { animation: rewardStill var(--dur-reward) linear both; }
-  .deck.is-ripple .ripple { opacity: 0; }
-  .deck.is-ripple .ripple circle { animation: none; }
 }
+/* A reward appears and leaves in one step: a fade is steady work on the typing screen (note 4). */
 @keyframes rewardStill { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
