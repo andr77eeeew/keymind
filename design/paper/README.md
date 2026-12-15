@@ -25,8 +25,9 @@ error if one fails.
 1. **Part 1, done:** tokens, fonts, the figure, the stylesheet and the components. The stylesheet
    keeps the class names of Relief, so `_build/build.mjs` writes every Relief screen with it, and each
    one already wears the new look. The layouts are still Relief's.
-2. **Part 2:** each group of screens gets its own layout here: typing, the session, data, progress
-   and settings.
+2. **Part 2:** each group of screens gets its own layout here: typing (done), the session, data,
+   progress and settings. A redrawn group has its generator in `_build/`; the others still come from
+   `../_build/`.
 3. **Part 3:** the screens Relief never drew (see the redesign notes).
 4. **Part 4:** events, once their open questions are answered.
 
@@ -45,6 +46,31 @@ The seven principles of Relief stand, with these changes:
   next key.
 - **Errors are calm.** A heavier ink edge and a "!" with a message, never red. Coral and the
   `bad` role are for data about errors, such as "too many errors" on a letter, and come with words.
+
+## Typing screens
+
+Every typing screen, with or without the keyboard, and the starting test. The frame is Relief's, with
+these changes:
+
+- **A still figure in the top right corner,** an amber sphere (a glow above the text in Zen). It is
+  drawn once and again only on a resize or a theme change. The figures of the session sit on a solid
+  glass pill, so they stay readable over the paint. Video has no figure: the player is the picture,
+  and its sample frame is a still figure too.
+- **The mode is a heading** in Piazzolla; the figures stay in Golos Text with tabular digits.
+- **The progress line has five segments,** like the story bar of the system: each is a fifth of the
+  words, the text or the time. The fill moves in half-second steps.
+- **Without the keyboard the text is larger,** 30 to 40 px with the window width, in the same
+  column.
+- **No contour ground under the keyboard.** The relief stays where it shows data.
+- **Nothing moves on its own.** The wave across the keyboard band is gone; a reward appears and
+  leaves in one step, with no fade; keys do not ease.
+- **Code wraps** long lines instead of scrolling sideways (note 8), and a window under 800 px high
+  shows eight lines of code above the keyboard instead of ten.
+- **The smallest window** keeps the mode and the figures in the bar; the hints, such as "Esc to pause"
+  and the code settings, give way.
+
+The keyboard does not fit a 720 × 480 window. It arrives with stage 12, which needs its own small-window
+layout; the screens without the keyboard are the ones the app has now.
 
 ## The figure
 
