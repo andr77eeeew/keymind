@@ -1,5 +1,6 @@
-// Paper & Airbrush, part 2: the onboarding test and every typing screen with a keyboard. The other
-// onboarding steps keep the Relief layout until the session group is redrawn.
+// Paper & Airbrush, part 2: onboarding and every typing screen with a keyboard. Onboarding draws a
+// live figure: amber on the theme and layout steps,
+// teal on the result.
 import { ROWS, codeStream, fingerOf, hand, keyboard, LEFT, page, paper, region, relief, RIGHT, textStream, typedStage, typingScreen, variantsOf } from './lib.mjs';
 
 export function codeOf(ch) {
@@ -25,7 +26,7 @@ const onboardingTheme = page({
   description: 'First launch: choose how Keymind looks. The choice applies at once, and System is already selected.',
   variants: THEME_STEP,
   note: 'The whole page repaints when a choice changes, as it does in the app. Continue goes to the first Home.',
-  body: `<div class="ob"><header class="top"><span class="wordmark">Keymind</span></header>
+  body: `<div class="ob">${paper({ shape: 'sphere', paint: 'amber', x: 0.92, y: -30, size: 240 })}<header class="top"><span class="wordmark">Keymind</span></header>
 <main class="ob__body ob__body--narrow">
   <form class="ob__form" action="home-now.html" method="get">
     <input type="hidden" name="data" value="empty">
@@ -48,7 +49,7 @@ const onboardingTheme = page({
 const onboardingLayout = page({
   title: 'Keymind setup: layout',
   description: 'First run: choose the keyboard layout.',
-  body: `<div class="ob">${obTop(0)}
+  body: `<div class="ob">${paper({ shape: 'sphere', paint: 'amber', x: 0.92, y: -30, size: 240 })}${obTop(0)}
 <main class="ob__body">
   <div class="stack">
     <h1>Which layout do you type on?</h1>
@@ -93,7 +94,7 @@ const onboardingTest = page({
 const onboardingResult = page({
   title: 'Keymind setup: your relief',
   description: 'First run: the starting skill relief and the figures of the test.',
-  body: `<div class="ob">${obTop(2)}
+  body: `<div class="ob">${paper({ shape: 'sphere', paint: 'teal', x: 0.92, y: -30, size: 240 })}${obTop(2)}
 <main class="ob__body">
   <div class="page-head">
     <h1>This is your starting relief</h1>

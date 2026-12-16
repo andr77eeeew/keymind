@@ -156,7 +156,7 @@ export const galleryPage = page({
   body: `<main class="gal">
   <div class="stack">
     <h1>Keymind, direction Paper &amp; Airbrush</h1>
-    <p class="gal__intro">The tokens, the stylesheet and the components are new, so every screen below wears the new look. Part 2 redraws the layouts group by group: the typing screens are done, the rest still have the layouts of Relief. Static mockups. Every screen has a Mockup control at the bottom right for theme, data states, clean mode and colour vision. The typing screens accept real keystrokes, and Esc pauses them.</p>
+    <p class="gal__intro">The tokens, the stylesheet and the components are new, so every screen below wears the new look. Part 2 redraws the layouts group by group: typing and the session are done, the rest still have the layouts of Relief. Static mockups. Every screen has a Mockup control at the bottom right for theme, data states, clean mode and colour vision. The typing screens accept real keystrokes, and Esc pauses them.</p>
   </div>
   ${GROUPS.map(([title, items]) => `<section class="sec"><header class="sec__h"><h2>${title}</h2></header>
     <div class="gal__grid">${items.map(([href, name, note]) => `<a class="thumb" href="${fileOf(href)}"><div class="thumb__f"><iframe data-src="${fileOf(href)}" title="${name}" loading="lazy" tabindex="-1" aria-hidden="true"></iframe></div><b>${name}</b><span>${note}</span></a>`).join('')}</div>

@@ -1,6 +1,7 @@
 // The airbrushed figure behind a screen. Mockup and app share the rule written here:
 //   - a screen draws at most one figure, on <canvas class="paper" data-figure="sphere" data-paint="amber">;
-//   - data-x is a fraction of the width, data-y and data-size are pixels from the top;
+//   - data-x is a fraction of the width, data-y and data-size are pixels (data-size for a 1100 px
+//     window: a narrower window draws the figure smaller, down to 60%);
 //   - data-sky="<minute of day>" asks for the sun, dusk or moon of that hour instead of a shape;
 //   - data-still draws the figure once and again only on a resize or a theme change. The typing
 //     screens use it: the live figure redraws 30 times a second, and the typing screen must not
@@ -22,7 +23,8 @@
       shape: P.FIGURES[d.figure] ?? P.FIGURES.sphere,
       x: Number(d.x ?? 0.5),
       y: Number(d.y ?? 160),
-      size: Number(d.size ?? 300),
+      // Below 1100 px the figure shrinks with the window, down to 60%, so it stays in its corner.
+      size: Number(d.size ?? 300) * Math.min(1, Math.max(0.6, width / 1100)),
       colors: P.PAINTS[d.paint] ?? P.PAINTS.amber,
     };
   }

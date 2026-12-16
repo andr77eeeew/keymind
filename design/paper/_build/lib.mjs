@@ -2,7 +2,7 @@
 // markup is the same: this direction changes the stylesheet, the tokens and, group by group, the
 // layout. The builders defined here replace the Relief ones of the same name (an explicit export wins
 // over `export *`).
-import { page as reliefPage, relief, typingScreen as reliefTypingScreen } from '../../_build/lib.mjs';
+import { page as reliefPage, relief, shell as reliefShell, typingScreen as reliefTypingScreen } from '../../_build/lib.mjs';
 
 export * from '../../_build/lib.mjs';
 
@@ -16,8 +16,17 @@ export function page({ figure = false, ...options }) {
 }
 
 // A canvas for figure.js. still: one frame, redrawn only on a resize or a theme change (ADR-0019).
-export const paper = ({ shape = 'sphere', paint = 'amber', x = 0.9, y = 60, size = 280, still = false, cls = 'paper' } = {}) =>
-  `<canvas class="${cls}" data-figure="${shape}" data-paint="${paint}" data-x="${x}" data-y="${y}" data-size="${size}"${still ? ' data-still' : ''} aria-hidden="true"></canvas>`;
+// sky: a minute of the day, for the sun, dusk or moon of that hour in place of a shape.
+export const paper = ({ shape = 'sphere', paint = 'amber', x = 0.9, y = 60, size = 280, still = false, sky = null, cls = 'paper' } = {}) => {
+  const what = sky === null ? `data-figure="${shape}" data-paint="${paint}" data-x="${x}" data-y="${y}" data-size="${size}"` : `data-sky="${sky}"`;
+  return `<canvas class="${cls}" ${what}${still ? ' data-still' : ''} aria-hidden="true"></canvas>`;
+};
+
+// The window with the menu. figure: the options of paper(), drawn live behind the whole screen.
+export function shell(active, content, { figure = null, ...options } = {}) {
+  const html = reliefShell(active, content, options);
+  return figure ? html.replace('<div class="shell">', `<div class="shell">\n${paper(figure)}`) : html;
+}
 
 // The progress line above the text. Same markup as Relief, so the demo script still drives --v; the
 // stylesheet cuts it into five segments, as the story bar of the system does.
