@@ -55,9 +55,14 @@ Keymind's rules:
   `design/paper/screens/assets/paper-airbrush.js`, through `figure.js`. A canvas with `data-still`
   draws once. Every typing screen uses `data-still`.
 - The relief stays where it carries data, redrawn in ink.
-- The typing text stays in Golos Text, proportional, with its line breaks measured once. Piazzolla is
-  for headings and figures. Live figures on the typing screen use Golos Text with tabular figures, so
-  their width does not change twice a second.
+- The typing text is set in Piazzolla, as in the reference canvas: proportional, weight 500, with its
+  line breaks measured once, and no state changes a glyph's width. (Part 2 had kept it in Golos Text;
+  the canvas layouts replace that.) Live figures on the typing screen use Golos Text with tabular
+  figures, so their width does not change twice a second.
+- Typing screens open without the on-screen keyboard. It stays a switchable variant for stage 12.
+- Screens follow the reference canvas: text sits on the paper with no cards, one big idea on the left,
+  rows under ink rules on the right, and the rest of a screen in bands below. Home keeps everything
+  SPEC puts on it; the relief map, level, streak, goals, quests and the event move below the fold.
 - Nothing on the typing screen moves on its own. The text no longer glides to the next line, and the
   figure tick is gone.
 - The primary button is filled with ink, as in the system. The accent, amber, marks what is "now":
@@ -75,3 +80,5 @@ Keymind's rules:
   run again on the typing screen once the app draws it.
 - Part 1 of the redesign changes the stylesheet only, so every Relief screen already wears the new
   look. Part 2 redraws the layouts group by group.
+- The typing font changes from Golos Text to Piazzolla, so the latency bench and the line measuring
+  have to run with Piazzolla when the app takes it.
