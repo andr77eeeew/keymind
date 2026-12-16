@@ -25,9 +25,9 @@ error if one fails.
 1. **Part 1, done:** tokens, fonts, the figure, the stylesheet and the components. The stylesheet
    keeps the class names of Relief, so `_build/build.mjs` writes every Relief screen with it, and each
    one already wears the new look. The layouts are still Relief's.
-2. **Part 2:** each group of screens gets its own layout here: typing, the session and data
-   (done), progress and settings. A redrawn group has its generator in `_build/`; the others still come from
-   `../_build/`.
+2. **Part 2, done:** every group of screens has its own generator in `_build/`: typing, the
+   session, data, progress and settings. `../_build/lib.mjs` still provides the shared markup
+   (keyboard, relief, tables), which `_build/lib.mjs` extends.
 3. **Part 3:** the screens Relief never drew (see the redesign notes).
 4. **Part 4:** events, once their open questions are answered.
 
@@ -99,6 +99,16 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
 - **The relief stays where it shows data:** the map on Home and the heat keyboard on Statistics are
   drawn in ink, with no figure under them.
 - Start session on Home and Next session on the summary are big pills; Back to home is a link.
+
+## Progress, settings and the tray
+
+- **Progress has the lilac figure,** like the Brain: quests, achievements, events and challenges are
+  the special part of the app.
+- **Settings keeps the paper bare.** A screen of controls has nothing to illustrate; the tray page,
+  which lives under Settings, has none either.
+- The reminder notifications shrink to the window, so the tray page fits 720 px.
+- The content waits for part 3 and part 4: the quests from the brain on code (stage 8), the rhythm
+  quest that is not planned, the accuracy goal, Auto-close brackets and the event texts.
 
 ## The figure
 
