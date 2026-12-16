@@ -65,17 +65,55 @@ const SESSIONS = [
 const sessionTable = (rows = SESSIONS) => `<table class="tbl tbl--rows"><thead><tr><th>When</th><th>Mode</th><th class="n">Time</th><th class="n">WPM</th><th class="n">Accuracy</th><th>Target gain</th></tr></thead><tbody>${rows.map(([a, b, c, d, e, f]) => `<tr><td><a class="link" href="session-summary.html">${a}</a></td><td>${b}</td><td class="n">${c}</td><td class="n">${d}</td><td class="n">${e}</td><td>${f}</td></tr>`).join('')}</tbody></table>`;
 
 // ---- Home
+// Rows in the canvas style: a name in Piazzolla, a quiet line under it, and what to do or a figure
+// on the right. A row is not a link itself, so Start and Change can both be links in it.
+const line = (name, sub, right) => `<li class="line"><span class="line__t"><b>${name}</b><small>${sub}</small></span>${right}</li>`;
+const go = (start, change) => `<span class="line__a">${change ? `<a class="link" href="${change}">Change</a>` : ''}<a class="line__go" href="${start}">Start</a></span>`;
+const fig = (n, unit, href) => `<a class="line__fig" href="${href}" aria-label="${n} ${unit}, open the summary"><em>${n}</em><small>${unit}</small></a>`;
+
+// Home in the canvas style: one big idea on the left (the key the next session works on), the rows of
+// sessions on the right, and the rest of the dashboard below the fold, each part in its own band.
 const home = page({
   title: 'Keymind: home',
-  description: 'Dashboard: next session on the skill relief, level, goals, quests, event and recent sessions.',
+  description: 'Dashboard: the key the next session works on, other and recent sessions, the relief, level, goals, quests and the event.',
   data: true,
   gam: true,
-  body: shell('home', `<div class="grid">
-  <section class="sheet next s8 cleanwide">
-    <div class="next__h">
-      <h1><span data-show="full">Next session works on ${gram('e')}</span><span data-show="empty">Your first session</span><span data-show="loading error">Your next session</span></h1>
-      <a class="link" href="brain.html">Why this session</a>
+  body: shell('home', `<div class="cv">
+  <div class="cv-hero">
+    <section class="cv-lead" aria-labelledby="next-key">
+      <p class="cv-label"><span data-show="full">Your next session works on</span><span data-show="empty">Before your first session</span><span data-show="loading error">Your next session</span></p>
+      <h1 id="next-key"><span data-show="full"><span class="huge">e</span></span><span data-show="empty"><span class="cv-display">One minute to start</span></span><span data-show="loading error"><span class="cv-display">Adaptive words</span></span></h1>
+      <p class="cv-headline" data-show="full">your slowest key right now</p>
+      <p class="cv-body"><span data-show="full">It takes about 412 ms, and the bar is 343 ms. <mark class="mark">About 3 minutes</mark>, mostly words with e.</span><span data-show="empty">Your first session draws the map of your keys. A short test can draw it first.</span><span data-show="loading">About 3 minutes. The brain is still reading your statistics.</span><span data-show="error">About 3 minutes. Your statistics could not be read, so the brain picks from your last good map.</span></p>
+      <div class="cv-actions">
+        <a class="btn btn--primary btn--big" href="typing-words.html" autofocus>Start session</a>
+        <a class="link" data-show="full loading error" href="brain.html">Why this key</a><a class="link" data-show="empty" href="onboarding-test.html">Take the starting test</a>
+      </div>
+      <p class="cv-muted">Enter starts it.</p>
+    </section>
+    <div class="cv-side">
+      <section aria-labelledby="other">
+        <header class="cv-h"><h2 id="other" class="cv-label">Other sessions</h2><a class="link" href="session-setup.html">All modes</a></header>
+        <ul class="lines">
+          ${line('Words', '25 words from the 1,000 most common', go('plain-words.html', 'session-setup.html'))}
+          ${line('Texts', 'Walden, continues at 36%', go('plain-text.html', 'session-setup.html?variant=file-list'))}
+          ${line('Zen', 'No setup and no figures', go('typing-zen.html', ''))}
+        </ul>
+      </section>
+      <section aria-labelledby="recent">
+        <header class="cv-h"><h2 id="recent" class="cv-label">Recent sessions</h2><a class="link" href="statistics-later.html">Statistics</a></header>
+        ${region({
+          full: `<ul class="lines">${SESSIONS.slice(0, 2).map(([when, mode, time, wpm, acc]) => line(mode, `${when}. ${time} at ${acc}`, fig(wpm, 'WPM', 'session-summary.html'))).join('')}</ul>`,
+          rows: 3,
+          empty: ['No sessions yet', 'Your first session shows up here.', ''],
+          error: ['Sessions could not be loaded', 'Your journal is safe. Rebuild the statistics from it.', '<button class="btn" type="button">Rebuild from the journal</button>'],
+        })}
+      </section>
     </div>
+  </div>
+
+  <section class="cv-band" aria-labelledby="map-h">
+    <header class="cv-h"><h2 id="map-h" class="cv-title">Your keys</h2><span class="cv-muted">Higher ground is slower. The bar is 343 ms.</span></header>
     ${region({
       full: `<div class="map">
         ${relief({ seedValue: 7 })}
@@ -86,48 +124,52 @@ const home = page({
       empty: ['No relief yet', 'A one-minute test draws your first map.', '<a class="btn" href="onboarding-test.html">Take the starting test</a>'],
       error: ['The statistics could not be read', 'Your journal is safe. Rebuild the statistics from it and the map comes back.', '<button class="btn" type="button">Rebuild from the journal</button>'],
     })}
-    <div class="next__a">
-      <a class="btn btn--primary btn--big" href="typing-words.html">Start session</a>
-    </div>
-    ${quickRows([['Words', '25 words from the 1,000 most common', 'plain-words.html', 'session-setup.html'], ['Texts', 'Walden, continues at 36%', 'plain-text.html', 'session-setup.html?variant=file-list'], ['Zen', 'No setup and no figures', 'typing-zen.html', '']])}
   </section>
-  <aside class="s4 stack gam">
-    <section class="sec"><header class="sec__h"><h2><span data-show="full loading error">Level 14</span><span data-show="empty">Level 1</span></h2><a class="link" href="achievements.html">Achievements</a></header>
+
+  <section class="cv-band cv-trio gam" aria-label="Level, streak and goals">
+    <div class="cv-stat">
+      <header class="cv-h"><h2 class="cv-label">Level</h2><a class="link" href="achievements.html">Achievements</a></header>
+      <p class="cv-num"><span data-show="full loading error">14</span><span data-show="empty">1</span></p>
       <div data-show="full loading error">${meter({ label: 'XP to level 15', value: 2340, max: 3000, text: '2,340 of 3,000' })}</div><div data-show="empty">${meter({ label: 'XP to level 2', value: 0, max: 500, text: '0 of 500' })}</div>
-    </section>
-    <section class="sec"><header class="sec__h"><h2>Streak</h2><span class="tnum"><span data-show="full loading error">23 days</span><span data-show="empty">0 days</span></span></header>
-      <p class="muted" style="font-size:var(--text-sm)"><span data-show="full loading error">One freeze left. It saves a missed day.</span><span data-show="empty">Your first session starts it.</span></p>
-    </section>
-    <section class="sec"><header class="sec__h"><h2>Goals</h2><a class="link" href="quests.html">Edit</a></header>
-      <div class="stack" style="gap:var(--space-sm)">
+    </div>
+    <div class="cv-stat">
+      <header class="cv-h"><h2 class="cv-label">Streak</h2></header>
+      <p class="cv-num"><span data-show="full loading error">23</span><span data-show="empty">0</span><small>days</small></p>
+      <p class="cv-muted"><span data-show="full loading error">One freeze left. It saves a missed day.</span><span data-show="empty">Your first session starts it.</span></p>
+    </div>
+    <div class="cv-stat">
+      <header class="cv-h"><h2 class="cv-label">Goals</h2><a class="link" href="quests.html">Edit</a></header>
+      <div class="stack" style="gap:var(--space-md)">
         <div data-show="full loading error">${meter({ label: 'Today', value: 12, max: 20, text: '12 of 20 min' })}</div><div data-show="empty">${meter({ label: 'Today', value: 0, max: 15, text: '0 of 15 min' })}</div>
         <div data-show="full loading error">${meter({ label: 'This week', value: 3, max: 5, text: '3 of 5 sessions' })}</div><div data-show="empty">${meter({ label: 'This week', value: 0, max: 5, text: '0 of 5 sessions' })}</div>
       </div>
+    </div>
+  </section>
+
+  <div class="cv-band cv-pair gam">
+    <section aria-labelledby="quests-h">
+      <header class="cv-h"><h2 id="quests-h" class="cv-title">Quests</h2><a class="link" href="quests.html">All quests</a></header>
+      ${region({
+        full: `<ul class="lines">
+          ${line('Bring ss under 190 ms', 'From the brain. Now 196 ms', '<span class="line__fig"><em>8</em><small>of 15 ms</small></span>')}
+          ${line('Type 10 minutes at 96% or better', 'Daily', '<span class="line__fig"><em>7</em><small>of 10 min</small></span>')}
+          ${line('Three code sessions', 'Weekly', '<span class="line__fig"><em>1</em><small>of 3</small></span>')}
+        </ul>`,
+        empty: ['No quests right now', 'New daily quests appear tomorrow.', ''],
+        error: ['Quests could not be loaded', 'A rule file has an error. Practice still counts.', '<a class="btn" href="settings.html#data">Open data settings</a>'],
+      })}
     </section>
-  </aside>
-  ${sec('Quests', region({
-    full: `<ul class="rows">
-      <li class="quest"><span class="quest__t">Bring ss under 190 ms</span><span class="tag tag--accent">From the brain</span>${meter({ label: 'Now 196 ms', value: 8, max: 15, text: '8 of 15 ms' })}</li>
-      <li class="quest"><span class="quest__t">Type 10 minutes at 96% or better</span><span class="tag">Daily</span>${meter({ label: 'Progress', value: 7, max: 10, text: '7 of 10 min' })}</li>
-      <li class="quest"><span class="quest__t">Three code sessions</span><span class="tag">Weekly</span>${meter({ label: 'Progress', value: 1, max: 3, text: '1 of 3' })}</li>
-    </ul>`,
-    empty: ['No quests right now', 'New daily quests appear tomorrow.', ''],
-    error: ['Quests could not be loaded', 'A rule file has an error. Practice still counts.', '<a class="btn" href="settings.html#data">Open data settings</a>'],
-  }), '<a class="link" href="quests.html">All quests</a>', 's4 gam')}
-  ${sec('Event', region({
-    full: `<div class="event"><h3>Symbol week</h3><p class="muted">Nov 2 to 8. Brackets and Shift pairs earn double XP.</p>
-      ${meter({ label: 'Symbols typed', value: 840, max: 2000, text: '840 of 2,000' })}
-      <a class="btn btn--sm" href="events.html" style="justify-self:start">Open event</a></div>`,
-    empty: ['No event this week', 'Dates live in local files, so events run offline.', ''],
-    error: ['The event could not be read', 'Its content file has an error.', ''],
-  }), '', 's3 gam')}
-  ${sec('Recent sessions', region({
-    full: sessionTable(SESSIONS.slice(0, 4)),
-    rows: 5,
-    empty: ['No sessions yet', 'Your first session shows up here.', '<a class="btn" href="typing-words.html">Start session</a>'],
-    error: ['Sessions could not be loaded', 'Your journal is safe. Rebuild the statistics from it.', '<button class="btn" type="button">Rebuild from the journal</button>'],
-  }), '<a class="link" href="statistics-later.html">Statistics</a>', 's5 cleanwide')}
-</div>`),
+    <section aria-labelledby="event-h">
+      <header class="cv-h"><h2 id="event-h" class="cv-title">Symbol week</h2><a class="link" href="events.html">Open event</a></header>
+      ${region({
+        full: `<p class="cv-body" style="margin-top:0">Nov 2 to 8. Brackets and Shift pairs earn double XP.</p>
+          <div style="margin-top:var(--space-md)">${meter({ label: 'Symbols typed', value: 840, max: 2000, text: '840 of 2,000' })}</div>`,
+        empty: ['No event this week', 'Dates live in local files, so events run offline.', ''],
+        error: ['The event could not be read', 'Its content file has an error.', ''],
+      })}
+    </section>
+  </div>
+</div>`, { figure: { shape: 'sphere', paint: 'amber', x: 0.46, y: 150, size: 220 } }),
 });
 
 // ---- Session summary

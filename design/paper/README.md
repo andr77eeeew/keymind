@@ -47,6 +47,18 @@ The seven principles of Relief stand, with these changes:
 - **Errors are calm.** A heavier ink edge and a "!" with a message, never red. Coral and the
   `bad` role are for data about errors, such as "too many errors" on a letter, and come with words.
 
+## Canvas layouts
+
+The screens move to the layouts of the reference canvas, group by group, starting with Home and the
+typing screen.
+
+- **Home:** the key the next session works on, set huge on the left, with Start session under it;
+  Other sessions and Recent sessions as rows on the right; the amber sphere above the gap between
+  them. The relief map, level, streak, goals, quests and the event follow in bands below the fold.
+  The rows and bands are `.lines`, `.line` and `.cv-band` in `screens.css`.
+- **Typing:** the text is Piazzolla 500, and the screen opens without the on-screen keyboard; the
+  Mockup control brings it back as the stage 12 variant.
+
 ## Typing screens
 
 Every typing screen, with or without the keyboard, and the starting test. The frame is Relief's, with
