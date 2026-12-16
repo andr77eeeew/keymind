@@ -36,6 +36,8 @@ button, select, input { font: inherit; color: inherit; }
 .num, .tnum { font-variant-numeric: tabular-nums; }
 .muted { color: var(--color-muted); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+.row--next { gap: var(--space-sm) var(--space-md); margin-top: var(--space-md); }
+.row--next .btn--primary { min-width: 13rem; }
 .stack { display: grid; gap: var(--space-md); align-content: start; }
 .stack--secs { gap: var(--space-xl); }
 .tbl--challenge { table-layout: fixed; }
@@ -126,6 +128,13 @@ button, select, input { font: inherit; color: inherit; }
 /* ---- Shell ---- */
 .shell { position: relative; isolation: isolate; display: grid; grid-template-rows: var(--bar-h) minmax(0, 1fr); min-height: 100svh; }
 .top { position: sticky; top: 0; z-index: var(--z-tooltip); display: flex; align-items: center; gap: var(--space-lg); padding-inline: var(--space-lg); background: color-mix(in oklab, var(--color-paper) 88%, transparent); backdrop-filter: blur(8px); }
+/* The figure shows through the menu bar while the page is at its top. Once the page scrolls, the bar
+   fills with paper over the first 48 px, so text never runs under the menu. The scroll drives it:
+   nothing runs while the page is still. */
+@supports (animation-timeline: scroll()) {
+  .top { background: transparent; backdrop-filter: none; animation: top-fill linear both; animation-timeline: scroll(root); animation-range: 0 48px; }
+  @keyframes top-fill { to { background: color-mix(in oklab, var(--color-paper) 88%, transparent); backdrop-filter: blur(8px); } }
+}
 .wordmark { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-xl); letter-spacing: -0.02em; text-decoration: none; }
 .nav { display: flex; align-items: center; align-self: stretch; gap: var(--space-md); }
 .nav__item { display: inline-flex; align-items: center; min-height: var(--control-sm); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-muted); text-decoration: none; box-shadow: inset 0 0 0 transparent; transition: color var(--dur-micro) var(--ease-out); }

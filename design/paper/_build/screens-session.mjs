@@ -190,7 +190,7 @@ const sessionSetup = page({
   variants: SETUP,
   note: 'Controls that change the panel work. The rail holds nine modes without scrolling at 720 x 480.',
   body: shell('home', `<div class="page-head page-head--setup"><h1>Set up a session</h1><a class="link" href="home-now.html">Back to home</a></div>
-${Object.entries(views).map(([id, html]) => vs(id, html)).join('\n')}`, { nav: ['home', 'settings'], gam: false }),
+${Object.entries(views).map(([id, html]) => vs(id, html)).join('\n')}`, { nav: ['home', 'settings'], gam: false, figure: { shape: 'sphere', paint: 'amber', x: 0.95, y: -60, size: 220 } }),
 });
 
 // ---- Typing without a keyboard: the main screen until the keyboard arrives.
@@ -309,7 +309,8 @@ const messages = page({
   }),
 });
 
-// ---- Plain summaries: only what a Words, Texts or Zen session really has.
+// ---- Plain summaries: only what a Words, Texts or Zen session really has. A result is drawn in teal.
+const RESULT = { shape: 'sphere', paint: 'teal', x: 0.88, y: 10, size: 280 };
 const fig = (value, label, lead = false) => `<div class="figure${lead ? ' figure--lead' : ''}"><b>${value}</b><span>${label}</span></div>`;
 const RHYTHM_NOTE = 'Rhythm evenness is how steady the gaps between your keys were. Higher is steadier.';
 const result = ({ lead, rest, note = RHYTHM_NOTE }) => `<div class="result"><div class="result__lead">${lead.map(([value, label]) => fig(value, label, true)).join('')}</div><div class="result__rest">${rest.map(([value, label]) => fig(value, label)).join('')}</div>${note ? `<p class="result__note">${note}</p>` : ''}</div>`;
@@ -339,7 +340,7 @@ const summaryPlain = page({
       empty: ['Nothing was typed', 'No session was recorded, so there is nothing to show. The app goes straight home in this case.', ''],
       error: ['The summary could not be read', 'Your typing is safe in the journal. Later sessions are not affected.', ''],
     })}
-    <div class="row"><a class="btn btn--primary" href="${s.next}">${s.nextLabel}</a><a class="btn" href="session-setup.html">Change setup</a><a class="btn btn--quiet" href="home-now.html">Back to home</a></div>`)).join('\n')}`, { nav: ['home', 'settings'], gam: false }),
+    <div class="row row--next"><a class="btn btn--primary btn--big" href="${s.next}">${s.nextLabel}</a><a class="btn btn--big" href="session-setup.html">Change setup</a><a class="link" href="home-now.html">Back to home</a></div>`)).join('\n')}`, { nav: ['home', 'settings'], gam: false, figure: RESULT }),
 });
 
 // ---- Saved summaries: the numbers from the sessions table, with no journal read (ADR-0009). The text,
@@ -369,7 +370,7 @@ const summarySaved = page({
       empty: ['This session could not be read', 'Your journal is safe. Rebuild the statistics from it.', '<button class="btn" type="button">Rebuild from the journal</button>'],
       error: ['This session could not be read', 'Your journal is safe. Rebuild the statistics from it.', '<button class="btn" type="button">Rebuild from the journal</button>'],
     })}
-    <div class="row"><a class="btn btn--primary" href="${s.from === 'stats' ? 'statistics.html' : 'home-stats.html'}" autofocus>${s.from === 'stats' ? 'Back to statistics' : 'Back to home'}</a></div>`, { nav: ['home', 'stats', 'brain', 'settings'], gam: false }))).join('\n'),
+    <div class="row row--next"><a class="btn btn--primary btn--big" href="${s.from === 'stats' ? 'statistics.html' : 'home-stats.html'}" autofocus>${s.from === 'stats' ? 'Back to statistics' : 'Back to home'}</a></div>`, { nav: ['home', 'stats', 'brain', 'settings'], gam: false, figure: RESULT }))).join('\n'),
 });
 
 export const sessionPages = {
