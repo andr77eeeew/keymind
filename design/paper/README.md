@@ -25,8 +25,8 @@ error if one fails.
 1. **Part 1, done:** tokens, fonts, the figure, the stylesheet and the components. The stylesheet
    keeps the class names of Relief, so `_build/build.mjs` writes every Relief screen with it, and each
    one already wears the new look. The layouts are still Relief's.
-2. **Part 2:** each group of screens gets its own layout here: typing and the session (done),
-   data, progress and settings. A redrawn group has its generator in `_build/`; the others still come from
+2. **Part 2:** each group of screens gets its own layout here: typing, the session and data
+   (done), progress and settings. A redrawn group has its generator in `_build/`; the others still come from
    `../_build/`.
 3. **Part 3:** the screens Relief never drew (see the redesign notes).
 4. **Part 4:** events, once their open questions are answered.
@@ -87,6 +87,19 @@ moves with the data group, the tray with progress.
 - **The next step is a big pill:** the primary action and Change setup at 56 px, Back to home a
   link.
 
+## Data screens
+
+Home in its three stages, the adaptive summary, Statistics and the Brain.
+
+- **The figure follows the section:** amber on Home, blue on Statistics, lilac on the Brain, teal on
+  the adaptive summary. `shell()` picks it from the menu item, so a new screen in a section gets it
+  without asking.
+- **Level and streak sit on a glass pill,** like the figures of a typing session, because the figure
+  is behind them.
+- **The relief stays where it shows data:** the map on Home and the heat keyboard on Statistics are
+  drawn in ink, with no figure under them.
+- Start session on Home and Next session on the summary are big pills; Back to home is a link.
+
 ## The figure
 
 `figure.js` mounts the system's script on `<canvas class="paper" data-figure="sphere" data-paint="amber">`
@@ -110,7 +123,7 @@ afford (ADR-0004). A still figure is one shader frame. Without WebGL the script 
 | amber | Now: the session, the key in focus       | Home, typing                    |
 | teal  | A result                                 | Summaries                       |
 | lilac | What the brain picked, something special | Brain, quests and achievements  |
-| blue  | Night                                    | The dark theme's sky            |
+| blue  | History                                  | Statistics                      |
 | coral | A warning about data                     | Rare: never for an app error    |
 
 ## Tokens
