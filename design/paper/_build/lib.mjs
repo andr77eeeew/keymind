@@ -9,8 +9,10 @@ export * from '../../_build/lib.mjs';
 const FIGURE = '<script src="assets/paper-airbrush.js"></script>\n<script src="assets/figure.js"></script>\n';
 
 // The figure scripts load when the body holds a figure, or when a page asks with figure: true.
+// Typing screens open without the on-screen keyboard, as the app has them; the Mockup control brings
+// it back as the stage 12 variant.
 export function page({ figure = false, ...options }) {
-  const html = reliefPage(options);
+  const html = reliefPage(options.typing ? { ...options, plain: true } : options);
   const wants = figure || /data-(figure|sky)=/.test(options.body);
   return wants ? html.replace('<script src="assets/review.js"></script>\n', `<script src="assets/review.js"></script>\n${FIGURE}`) : html;
 }
