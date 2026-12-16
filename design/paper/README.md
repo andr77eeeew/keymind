@@ -25,8 +25,8 @@ error if one fails.
 1. **Part 1, done:** tokens, fonts, the figure, the stylesheet and the components. The stylesheet
    keeps the class names of Relief, so `_build/build.mjs` writes every Relief screen with it, and each
    one already wears the new look. The layouts are still Relief's.
-2. **Part 2:** each group of screens gets its own layout here: typing (done), the session, data,
-   progress and settings. A redrawn group has its generator in `_build/`; the others still come from
+2. **Part 2:** each group of screens gets its own layout here: typing and the session (done),
+   data, progress and settings. A redrawn group has its generator in `_build/`; the others still come from
    `../_build/`.
 3. **Part 3:** the screens Relief never drew (see the redesign notes).
 4. **Part 4:** events, once their open questions are answered.
@@ -72,6 +72,21 @@ these changes:
 The keyboard does not fit a 720 × 480 window. It arrives with stage 12, which needs its own small-window
 layout; the screens without the keyboard are the ones the app has now.
 
+## Session screens
+
+Setup, the summaries of Words, Texts and Zen, saved summaries and onboarding. The adaptive summary
+moves with the data group, the tray with progress.
+
+- **Each screen has a live figure in its top right corner:** amber for what comes next (setup, the
+  theme and layout steps), teal for a result (summaries, the starting relief). It sits clear of the
+  text at every window size: a figure never carries text on its paint, because light ink on a bright
+  paint fails contrast in the dark theme.
+- **The menu bar is clear while the page is at its top,** so the figure shows through it. Once the
+  page scrolls, the bar fills with paper over the first 48 px; the scroll position drives it, so
+  nothing runs while the page is still.
+- **The next step is a big pill:** the primary action and Change setup at 56 px, Back to home a
+  link.
+
 ## The figure
 
 `figure.js` mounts the system's script on `<canvas class="paper" data-figure="sphere" data-paint="amber">`
@@ -83,7 +98,7 @@ inside a parent with `class="has-paper"` (or `.shell`, `.app`, `.ob`, which isol
 | `data-paint` | amber, blue, lilac, coral, teal                                                   |
 | `data-x`     | Centre as a fraction of the width                                                 |
 | `data-y`     | Centre in pixels from the top                                                     |
-| `data-size`  | Size in pixels                                                                    |
+| `data-size`  | Size in pixels at 1100 px wide; narrower windows draw it smaller, down to 60%                                                                    |
 | `data-sky`   | Minute of the day: the sun, dusk or moon of that hour, in place of a shape        |
 | `data-still` | Draw once, again only on a resize or a theme change. Every typing screen uses it |
 
