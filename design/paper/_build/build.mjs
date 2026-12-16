@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contrast, contrastPairs, themes, tokensCss, tokensJson } from './tokens.mjs';
 import { typingPages } from './screens-typing.mjs';
-import { dataPages } from '../../_build/screens-data.mjs';
+import { dataPages } from './screens-data.mjs';
 import { progressPages } from '../../_build/screens-progress.mjs';
 import { sessionPages } from './screens-session.mjs';
 import { componentsPage, galleryPage } from './screens-system.mjs';

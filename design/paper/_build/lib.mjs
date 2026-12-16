@@ -22,10 +22,15 @@ export const paper = ({ shape = 'sphere', paint = 'amber', x = 0.9, y = 60, size
   return `<canvas class="${cls}" ${what}${still ? ' data-still' : ''} aria-hidden="true"></canvas>`;
 };
 
-// The window with the menu. figure: the options of paper(), drawn live behind the whole screen.
-export function shell(active, content, { figure = null, ...options } = {}) {
+// The window with the menu. Its live figure sits in the top right corner, in the paint of the section:
+// amber for Home (what comes next), blue for Statistics (history), lilac for the Brain. figure takes
+// the options of paper() instead, or false for none.
+const CORNER = { shape: 'sphere', x: 0.95, y: -60, size: 220 };
+const SECTION_PAINT = { home: 'amber', stats: 'blue', brain: 'lilac' };
+export function shell(active, content, { figure, ...options } = {}) {
   const html = reliefShell(active, content, options);
-  return figure ? html.replace('<div class="shell">', `<div class="shell">\n${paper(figure)}`) : html;
+  const f = figure ?? (SECTION_PAINT[active] ? { ...CORNER, paint: SECTION_PAINT[active] } : null);
+  return f ? html.replace('<div class="shell">', `<div class="shell">\n${paper(f)}`) : html;
 }
 
 // The progress line above the text. Same markup as Relief, so the demo script still drives --v; the

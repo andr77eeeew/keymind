@@ -17,6 +17,7 @@
 </defs></svg>
 <div class="page">
 <div class="shell">
+<canvas class="paper" data-figure="sphere" data-paint="amber" data-x="0.95" data-y="-60" data-size="220" aria-hidden="true"></canvas>
 <header class="top">
   <a class="wordmark" href="home.html" aria-label="Keymind home">Keymind</a>
   <nav class="nav" aria-label="Main"><a class="nav__item" href="home.html" aria-current="page">Home</a><a class="nav__item" href="statistics-later.html">Statistics</a><a class="nav__item" href="brain-later.html">Brain</a><a class="nav__item gam" href="achievements.html">Progress</a><a class="nav__item" href="settings.html">Settings</a></nav>
@@ -47,7 +48,7 @@
 <div data-when="error"><div class="state state--error"><p class="state__h">The statistics could not be read</p><p>Your journal is safe. Rebuild the statistics from it and the map comes back.</p><div class="state__a"><button class="btn" type="button">Rebuild from the journal</button></div></div></div>
 </div>
     <div class="next__a">
-      <a class="btn btn--primary" href="typing-words.html">Start session</a>
+      <a class="btn btn--primary btn--big" href="typing-words.html">Start session</a>
     </div>
     <section class="sec quickwrap"><header class="sec__h"><h2>Other sessions</h2><a class="link" href="session-setup.html">All modes</a></header>
   <ul class="quick"><li class="quick__r"><b class="quick__m">Words</b><span class="quick__s" title="25 words from the 1,000 most common">25 words from the 1,000 most common</span><a class="btn btn--sm" href="plain-words.html" aria-label="Start Words">Start</a><a class="link" href="session-setup.html" aria-label="Change the Words setup">Change</a></li><li class="quick__r"><b class="quick__m">Texts</b><span class="quick__s" title="Walden, continues at 36%">Walden, continues at 36%</span><a class="btn btn--sm" href="plain-text.html" aria-label="Start Texts">Start</a><a class="link" href="session-setup.html?variant=file-list" aria-label="Change the Texts setup">Change</a></li><li class="quick__r"><b class="quick__m">Zen</b><span class="quick__s" title="No setup and no figures">No setup and no figures</span><a class="btn btn--sm" href="typing-zen.html" aria-label="Start Zen">Start</a><span></span></li></ul>
@@ -110,5 +111,7 @@
   </div>
 </details>
 <script src="assets/review.js"></script>
+<script src="assets/paper-airbrush.js"></script>
+<script src="assets/figure.js"></script>
 </body>
 </html>
