@@ -23,10 +23,11 @@ export const paper = ({ shape = 'sphere', paint = 'amber', x = 0.9, y = 60, size
 };
 
 // The window with the menu. Its live figure sits in the top right corner, in the paint of the section:
-// amber for Home (what comes next), blue for Statistics (history), lilac for the Brain. figure takes
+// amber for Home (what comes next), blue for Statistics (history), lilac for the Brain and Progress.
+// Settings, a screen of controls, keeps the paper bare. figure takes
 // the options of paper() instead, or false for none.
 const CORNER = { shape: 'sphere', x: 0.95, y: -60, size: 220 };
-const SECTION_PAINT = { home: 'amber', stats: 'blue', brain: 'lilac' };
+const SECTION_PAINT = { home: 'amber', stats: 'blue', brain: 'lilac', progress: 'lilac' };
 export function shell(active, content, { figure, ...options } = {}) {
   const html = reliefShell(active, content, options);
   const f = figure ?? (SECTION_PAINT[active] ? { ...CORNER, paint: SECTION_PAINT[active] } : null);
