@@ -4,6 +4,9 @@ All 37 screen pages in all their variants, data states and both themes. Checked 
 (`src/`), `docs/SPEC.md`, `content/rules/` and the ADRs. The events page is left out of the content
 check, because its texts are the subject of part 4.
 
+Found later, in part 4: the bonus for the focus key was 12 XP for a gain of 24 ms, and a Symbols session
+had none. SPEC gives 1 XP for each ms, 20 at most.
+
 How it was measured: 2,200 states, each in a frame of 720×480, 1100×720, 1366×768 and 1920×1080, and at the
 sizes Windows scaling leaves of a full screen: 1093×614 and 1536×864 (125%), 911×512 and 1280×720
 (150%). Looked for: sideways scroll, cut text, text under the figure, a primary button below the
