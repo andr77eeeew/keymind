@@ -386,7 +386,9 @@ html[data-kbd="off"] .app.app--zen:not(.app--video) .stage > .window--zen { --li
 .c.ind--tab { display: inline-block; width: 4ch; }
 .c.ind--tab::after { content: none; }
 .c.nl { color: var(--color-muted); }
-.c.ind, .c.ind.done, .c.nl.done { color: color-mix(in oklab, var(--color-muted) 42%, transparent); }
+.c.ind:not(.cur, .err), .c.nl.done { color: color-mix(in oklab, var(--color-muted) 42%, transparent); }
+.c.nl.cur { color: var(--color-caret-ink); }
+.c.nl.err { color: var(--color-error-ink); }
 .c.sym:not(.done):not(.cur):not(.err) { color: var(--color-ink); }
 
 /* Deck: the keyboard band sits on the same paper, under a hairline */
@@ -607,6 +609,9 @@ html[data-kbd="error"] .deck.is-showing .kbdwrap, html[data-kbd="error"] .deck.i
 .setting__d { font-size: var(--text-xs); color: var(--color-muted); max-width: 52ch; }
 .setting__c { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: var(--space-xs); }
 .setting__c .input, .setting__c .select { width: 240px; }
+.setting__c .input--num { width: 6.5rem; }
+#goals { border-top: 0; scroll-margin-top: calc(var(--bar-h) + var(--space-lg)); }
+.tbl--symbols .code-char { font-size: var(--text-md); }
 .setting--dep { padding-left: var(--space-lg); }
 .setting--dep .setting__t::before { content: "↳ "; color: var(--color-muted); }
 .setting__c .field__error { width: 100%; text-align: right; }

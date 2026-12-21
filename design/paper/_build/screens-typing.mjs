@@ -171,6 +171,8 @@ const withTabs = (html) => html.replaceAll('<span class="c ind">\t</span>', '<sp
 const LONG_FILE = 'src/features/subscriptions/components/billing-history-table/useBillingHistoryPagination.ts';
 const CODE = [['builtin', 'Built-in snippet'], ['fresh', 'Before a symbol was typed'], ['own', 'Your own code'], ['long', 'Your own code, long names'], ['tabs', 'Indents typed with Tab']];
 const vc = variantsOf(CODE);
+// The bar cuts a long name; the whole of it stays in the tooltip.
+const detail = (names, text) => vc(names, `<span title="${text}">${text}</span>`, true);
 // Before the first presses after a symbol there is nothing to measure. The words stay, so the bar keeps
 // its shape when the figure arrives.
 const recovery = (ms, symbol) => `<span class="stat stat--live" title="Time lost in the four presses after a symbol, against the rest of this session"><b>${ms}</b> recovery after ${symbol}</span>`;
@@ -186,7 +188,7 @@ const typingCode = page({
   note: 'The recovery figure is a sample. In the app it follows the slowest symbol of the session.',
   body: typingScreen({
     title: 'Code session',
-    left: `<span class="bar__mode">Code</span><span class="bar__detail">${vc('builtin fresh', 'Rust, built-in snippet', true)}${vc('own', 'TypeScript, weather-station', true)}${vc('long', 'TypeScript, customer-billing-and-subscriptions-platform', true)}${vc('tabs', 'Go, built-in snippet', true)}</span>`,
+    left: `<span class="bar__mode">Code</span><span class="bar__detail">${detail('builtin fresh', 'Rust, built-in snippet')}${detail('own', 'TypeScript, weather-station')}${detail('long', 'TypeScript, customer-billing-and-subscriptions-platform')}${detail('tabs', 'Go, built-in snippet')}</span>`,
     right: `${vc('builtin fresh', '<span class="bar__auto">Auto-indent, 4 spaces</span>', true)}${vc('own long', '<span class="bar__auto">Auto-indent, 2 spaces</span>', true)}${vc('tabs', '<span>Type indents, Tab</span>', true)}${vc('builtin own long', recovery('410 ms', '<span class="code-char">{</span>'), true)}${vc('fresh', NO_RECOVERY, true)}${vc('tabs', recovery('265 ms', '<span class="code-char">[</span>'), true)}`,
     stage: `${vc('builtin', codeStage(rust, codeCursor, { 58: ':' }))}${vc('fresh', codeStage(rust, 3, {}))}${vc('own', codeStage(ownCode, 93, { 80: 'o' }, fileLine('src/api/forecast.ts')))}${vc('long', codeStage(ownCode, 93, { 80: 'o' }, fileLine(LONG_FILE)))}${vc('tabs', codeStage(tabCode, 78, { 52: ';' }))}`,
     next: rust[codeCursor],
