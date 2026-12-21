@@ -1,5 +1,5 @@
 // The component sheet and the gallery of all screens, direction Paper & Airbrush.
-import { gram, keyboard, meter, page, relief, tierMark, region } from './lib.mjs';
+import { display, fig, gram, huge, keyboard, line, lines, meter, page, relief, tierMark, tiles, region } from './lib.mjs';
 
 const STATES = ['Normal', 'Hover', 'Focus', 'Error', 'Disabled'];
 const row = (name, cells) => `<tr><th scope="row">${name}</th>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
@@ -17,10 +17,10 @@ const segCell = (segCls, optCls, attrs = '') => `<span class="seg ${segCls}" rol
 const navCell = (cls, extra = '') => `<a class="nav__item ${cls}" href="#components" style="min-height:40px" ${extra}>Statistics</a>`;
 const tabCell = (cls) => `<a class="tab ${cls}" href="#components">Quests</a>`;
 const keyCell = (cls, label = 'E', attrs = '') => `<span class="kbd"><span class="kbd__row"><span class="key ${cls}" ${attrs}><span class="key__l">${label}</span></span></span></span>`;
-const questCell = (cls, m) => `<div class="quest ${cls}"><span class="quest__t">Three code sessions</span><span class="tag">Weekly</span>${meter(m)}</div>`;
+const lineCell = (right, name = 'Three code sessions', sub = 'Until Sunday') => lines([line(name, sub, right)]);
 const achCell = (cls, tier = 2) => `<div class="ach ${cls}">${tierMark(tier)}<div><p class="ach__t">Bracket mender</p><p class="ach__d">Cut recovery after { by 100 ms.</p></div></div>`;
 const sessionRow = (cls, last = '58') => `<table class="tbl tbl--rows"><tbody><tr class="${cls}"><td>Adaptive</td><td class="n">${last}</td></tr></tbody></table>`;
-const quickCellHtml = (attrs = '', cls = '', dis = '') => `<div class="quick__r"${attrs}><b class="quick__m">Zen</b><span class="quick__s">No setup</span><button type="button" class="btn btn--sm ${cls}"${dis}>Start</button><span></span></div>`;
+const startCell = (attrs = '') => lineCell(`<span class="line__a"><a class="line__go" href="#components"${attrs}>Start</a></span>`, 'Zen', 'No setup and no figures');
 const libCell = (attrs = '', cls = '') => `<div class="lib__r" style="grid-template-columns:minmax(0,1fr) auto"${attrs}><label class="lib__pick ${cls}"><input type="radio" name="cs-${cls || attrs.length}" checked><span class="lib__t">Walden</span></label><span class="lib__read"><b>36%</b> read</span></div>`;
 const heatCells = [0, 1, 2, 3, 4, 5].map((i) => `<i class="heatcell" data-h="${i}"></i>`).join('');
 
@@ -79,12 +79,14 @@ export const componentsPage = page({
       ${row('Key', [keyCell(''), keyCell('is-hoverkey'), keyCell('is-focus'), keyCell('is-wrong'), keyCell('key--locked')])}
       ${row('Story bar', ['<div class="story" style="width:200px"><i data-state="done"><b></b></i><i><b style="--v:.4"></b></i><i><b></b></i></div>', 'Not interactive', 'Not interactive', 'Hidden with live figures off', 'Moves in steps, never glides'])}
       ${row('Meter', [meter({ label: 'Today', value: 12, max: 20, text: '12 of 20' }), meter({ label: 'Today', value: 12, max: 20, text: '12 of 20', state: 'hover' }), `<div class="is-focus">${meter({ label: 'Today', value: 12, max: 20, text: '12 of 20' })}</div>`, meter({ label: 'Today', value: 12, max: 20, text: 'No data', state: 'error' }), meter({ label: 'Today', value: 12, max: 20, text: '12 of 20', state: 'disabled' })])}
-      ${row('Quest row', [questCell('', { label: 'Progress', value: 1, max: 3, text: '1 of 3' }), questCell('is-hover', { label: 'Progress', value: 1, max: 3, text: '1 of 3' }), questCell('is-focus', { label: 'Progress', value: 1, max: 3, text: '1 of 3' }), questCell('', { label: 'Progress', value: 1, max: 3, text: 'No data', state: 'error' }), questCell('is-disabled', { label: 'Progress', value: 1, max: 3, text: '1 of 3' })])}
+      ${row('Row with a figure', [lineCell(fig(1, 'of 3')), 'Only the figure is a link, and it is underlined', lineCell('<a class="line__fig is-focus" href="#components"><em>1</em><small>of 3</small></a>'), lineCell(fig('—', 'no data')), 'Hidden, not disabled'])}
+      ${row('Tiles', [tiles([['58', 'WPM'], ['97%', 'Accuracy'], ['72%', 'Evenness']]), 'Not interactive', 'Never takes focus', tiles([['—', 'WPM'], ['—', 'Accuracy'], ['—', 'Evenness']]), 'Not used'])}
+      ${row('Big idea', [`${huge('e')}<span class="cv-headline">your slowest key</span>`, 'Not interactive', 'Never takes focus', display('Session'), 'One per screen'])}
       ${row('Achievement', [achCell('is-earned'), achCell('is-earned is-hover'), achCell('is-earned is-focus'), achCell('is-error'), achCell('is-locked is-disabled')])}
       ${row('Session row', [sessionRow(''), sessionRow('is-hover'), sessionRow('is-focus'), sessionRow('', 'No data'), `<div style="opacity:.55">${sessionRow('')}</div>`])}
       ${row('Message in the slot', ['<p class="notice" data-level="act">Caps Lock is on.</p>', 'Not interactive', 'Never takes focus', '<p class="notice" data-level="wait">Saving is delayed.</p>', 'Empty keeps its height'])}
-      ${row('Mode on the rail', ['<a class="rail__i" href="#components">Words</a><a class="rail__i" href="#components" aria-current="page">Texts</a>', '<a class="rail__i is-hover" href="#components">Words</a>', '<a class="rail__i is-focus" href="#components">Words</a>', 'A rail item has no error of its own', '<a class="rail__i is-disabled" aria-disabled="true">Words</a>'])}
-      ${row('Quick session row', [quickCellHtml(), quickCellHtml(' style="background:var(--color-paper-3)"'), quickCellHtml('', 'is-focus'), '<div class="state state--error"><p class="state__h">Could not be read</p><p>The default setup is in place.</p></div>', quickCellHtml('', '', ' disabled')])}
+      ${row('Mode on the rail', ['<a class="rail__i" href="#components"><span>Words</span></a><a class="rail__i" href="#components" aria-current="page"><span>Texts</span></a>', '<a class="rail__i is-hover" href="#components"><span>Words</span></a>', '<a class="rail__i is-focus" href="#components"><span>Words</span></a>', 'A rail item has no error of its own', '<a class="rail__i is-disabled" aria-disabled="true"><span>Words</span></a>'])}
+      ${row('Row with an action', [startCell(), startCell(' style="text-decoration:underline"'), startCell().replace('class="line__go"', 'class="line__go is-focus"'), '<div class="state state--error"><p class="state__h">Could not be read</p><p>The default setup is in place.</p></div>', 'Not offered: a mode that cannot start opens its setup'])}
       ${row('Library row', [libCell(), libCell(' style="background:var(--color-paper-3)"'), libCell('', 'is-focus'), '<div class="state state--error lib__fail"><p class="state__h">This file could not be read</p><p>Nothing was added.</p></div>', libCell(' style="opacity:.55"')])}
       ${row('Reward', ['<div class="reward is-static"><b>+12 XP</b><span>Clean run on ea</span></div>', 'Not interactive', 'Never takes focus', 'Not shown on errors', 'Off in Settings or clean mode'])}
       ${row('Heat cell', [`<i class="heatcell" data-h="3"></i>`, `<i class="heatcell" data-h="3" style="outline:1px solid var(--color-ink)"></i><br><span class="tip-demo">ea: 212 ms, 6.1% errors</span>`, `<i class="heatcell is-focus" data-h="3"></i>`, `<i class="heatcell" style="box-shadow:inset 0 0 0 1px var(--color-rule)"></i> Too few samples`, `<i class="heatcell" data-h="3" style="opacity:.55"></i>`])}
@@ -156,7 +158,7 @@ export const galleryPage = page({
   body: `<main class="gal">
   <div class="stack">
     <h1>Keymind, direction Paper &amp; Airbrush</h1>
-    <p class="gal__intro">The tokens, the stylesheet and the components are new, so every screen below wears the new look. Part 2 redraws the layouts group by group: every group is redrawn: typing, the session, data, progress and settings. Static mockups. Every screen has a Mockup control at the bottom right for theme, data states, clean mode and colour vision. The typing screens accept real keystrokes, and Esc pauses them.</p>
+    <p class="gal__intro">The tokens, the stylesheet and the components are new, so every screen below wears the new look. The layouts follow the reference canvas: one big idea on the left, rows on the right, the rest in bands. Static mockups. Every screen has a Mockup control at the bottom right for theme, data states, clean mode and colour vision. The typing screens accept real keystrokes, and Esc pauses them.</p>
   </div>
   ${GROUPS.map(([title, items]) => `<section class="sec"><header class="sec__h"><h2>${title}</h2></header>
     <div class="gal__grid">${items.map(([href, name, note]) => `<a class="thumb" href="${fileOf(href)}"><div class="thumb__f"><iframe data-src="${fileOf(href)}" title="${name}" loading="lazy" tabindex="-1" aria-hidden="true"></iframe></div><b>${name}</b><span>${note}</span></a>`).join('')}</div>
