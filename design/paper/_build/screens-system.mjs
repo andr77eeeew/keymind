@@ -81,7 +81,7 @@ export const componentsPage = page({
       ${row('Meter', [meter({ label: 'Today', value: 12, max: 20, text: '12 of 20' }), meter({ label: 'Today', value: 12, max: 20, text: '12 of 20', state: 'hover' }), `<div class="is-focus">${meter({ label: 'Today', value: 12, max: 20, text: '12 of 20' })}</div>`, meter({ label: 'Today', value: 12, max: 20, text: 'No data', state: 'error' }), meter({ label: 'Today', value: 12, max: 20, text: '12 of 20', state: 'disabled' })])}
       ${row('Row with a figure', [lineCell(fig(1, 'of 3')), 'Only the figure is a link, and it is underlined', lineCell('<a class="line__fig is-focus" href="#components"><em>1</em><small>of 3</small></a>'), lineCell(fig('—', 'no data')), 'Hidden, not disabled'])}
       ${row('Tiles', [tiles([['58', 'WPM'], ['97%', 'Accuracy'], ['72%', 'Evenness']]), 'Not interactive', 'Never takes focus', tiles([['—', 'WPM'], ['—', 'Accuracy'], ['—', 'Evenness']]), 'Not used'])}
-      ${row('Big idea', [`${huge('e')}<span class="cv-headline">your slowest key</span>`, 'Not interactive', 'Never takes focus', display('Session'), 'One per screen'])}
+      ${row('Big idea', [`${huge('e')}<span class="cv-headline">your weakest key</span>`, 'Not interactive', 'Never takes focus', display('Session'), 'One per screen'])}
       ${row('Achievement', [achCell('is-earned'), achCell('is-earned is-hover'), achCell('is-earned is-focus'), achCell('is-error'), achCell('is-locked is-disabled')])}
       ${row('Session row', [sessionRow(''), sessionRow('is-hover'), sessionRow('is-focus'), sessionRow('', 'No data'), `<div style="opacity:.55">${sessionRow('')}</div>`])}
       ${row('Message in the slot', ['<p class="notice" data-level="act">Caps Lock is on.</p>', 'Not interactive', 'Never takes focus', '<p class="notice" data-level="wait">Saving is delayed.</p>', 'Empty keeps its height'])}
@@ -117,7 +117,7 @@ export const componentsPage = page({
       <div><span>Number, Piazzolla 850</span><span class="number">24</span></div>
       <div><span>Display, Piazzolla 850</span><span class="display">ms faster on e</span></div>
       <div><span>Page head, Piazzolla 750</span><h1>You moved ${gram('e')} by 24 ms</h1></div>
-      <div><span>Headline, Piazzolla 700</span><span class="headline">Your slowest key right now</span></div>
+      <div><span>Headline, Piazzolla 700</span><span class="headline">Your weakest key right now</span></div>
       <div><span>Section, Piazzolla 750</span><h2>Targeted transitions</h2></div>
       <div><span>Typing text, Piazzolla 500</span><span style="font-family:var(--font-typing);font-weight:var(--typing-weight);font-size:var(--typing-size)">season lesson great pass</span></div>
       <div><span>Code, JetBrains Mono 400</span><span style="font-family:var(--font-code);font-size:var(--code-size)">fn rolling_mean(s: &amp;[f64])</span></div>

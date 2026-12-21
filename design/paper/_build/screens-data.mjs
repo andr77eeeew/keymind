@@ -92,7 +92,7 @@ const homeSide = (rows) => `${part('Other sessions', lines(rows.map((id) => ROW[
 const homeLead = (lead, rows) => hero({ align: 'end', note: 'Enter starts it.', ...lead, side: homeSide(rows) });
 const adaptiveLead = {
   label: '<span data-show="full">Your next session works on</span><span data-show="empty">Before your first session</span><span data-show="loading error">Your next session</span>',
-  title: `<span data-show="full">${huge('e')}<span class="cv-headline">your slowest key right now</span></span><span data-show="empty">${display('One minute to start')}</span><span data-show="loading error">${display('Adaptive words')}</span>`,
+  title: `<span data-show="full">${huge('e')}<span class="cv-headline">your weakest key right now</span></span><span data-show="empty">${display('One minute to start')}</span><span data-show="loading error">${display('Adaptive words')}</span>`,
   body: '<span data-show="full">It takes about 412 ms, and the bar is 343 ms. <mark class="mark">About 3 minutes</mark>, mostly words with e.</span><span data-show="empty">Your first session draws the map of your keys. A short test can draw it first.</span><span data-show="loading">About 3 minutes. The brain is still reading your statistics.</span><span data-show="error">About 3 minutes. Your statistics could not be read, so the brain starts from the most frequent letters.</span>',
   actions: `${START('typing-words.html')}<a class="link" data-show="full loading error" href="brain-later.html">Why this key</a><a class="link" data-show="empty" href="onboarding-test.html">Take the starting test</a>`,
 };
@@ -179,6 +179,7 @@ const summary = page({
   description: 'What the session did to its focus key and the pairs into it, then the speed, accuracy, XP, goals and a tip.',
   gam: true,
   data: true,
+  // This session reached level 15, so the bar says it too.
   body: shell('home', `<div class="cv">
   ${hero({
     label: 'Adaptive session, today at 12:04',
@@ -208,11 +209,11 @@ const summary = page({
     ${part('Goals', `<div class="stack">
       ${meter({ label: 'Today', value: 22, max: 20, text: '22 of 20 min', state: 'done' })}
       ${meter({ label: 'This week', value: 3, max: 5, text: '3 of 5 sessions' })}
-      ${meter({ label: 'Quest: bring e under 392 ms', value: 31, max: 44, text: '31 of 44 ms' })}
+      ${meter({ label: 'Quest: bring e under 392 ms', value: 44, max: 44, text: 'Done, +30 XP', state: 'done' })}
     </div>`, '', 'gam')}
   </div>
   ${band('Tip', '<p>Your left ring finger is 22 ms slower than your left index. Try the S and X drill.</p><p class="cv-muted">Based on 412 presses across your last 5 sessions.</p>', '<a class="link" href="settings.html#progress">Tips settings</a>')}
-</div>`, { figure: { paint: 'teal' } }),
+</div>`, { figure: { paint: 'teal' } }).replace('<span data-show="full loading error">14</span>', '<span data-show="full loading error">15</span>'),
 });
 
 // ---- Statistics

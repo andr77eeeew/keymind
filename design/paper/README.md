@@ -33,6 +33,8 @@ error if one fails.
    ghost races, their summaries, the symbols table and the goals editor. The words are those of the app.
 4. **Part 4:** events, once their open questions are answered.
 
+Every screen was audited after part 3: findings, fixes and open decisions are in `AUDIT.md`.
+
 The app keeps importing `../tokens.css` until it is ported. The role names here are the same, so the
 port changes values, adds the new roles and swaps the stylesheet.
 
@@ -46,6 +48,8 @@ The seven principles of Relief stand, with these changes:
 - **Ink is the primary action.** One filled pill per screen, and the chosen option of a segmented
   control is ink too. Amber marks what is happening now: the current character, the next key and the
   mode open in setup.
+- **High contrast in Windows keeps the meaning.** A `forced-colors` block redraws what a fill said:
+  the cursor, errors, meters, switches and the chosen option. The figure goes.
 - **Errors are calm.** A heavier ink edge and a "!" with a message, never red. Coral and the
   `bad` role are for data about errors, such as "too many errors" on a letter, and come with words.
 

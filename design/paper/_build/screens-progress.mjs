@@ -26,10 +26,10 @@ const achievements = page({
   body: progress('achievements', {
     label: '<span data-show="full loading error">Level 14, 2,340 of 3,100 XP</span><span data-show="empty">Level 1, 0 of 500 XP</span>',
     title: `<span data-show="full">${huge('14')}<span class="cv-headline">of 42 achievements earned</span></span><span data-show="loading empty error">${display('Achievements')}</span>`,
-  }, `<div class="row" style="justify-content:space-between">
+  }, `<div data-show="full loading"><div class="row" style="justify-content:space-between">
   <div class="tier-key" aria-label="Tiers are counted by rings">${[1, 2, 3, 4].map((t) => `<span>${tierMark(t)}${TIER[t]}</span>`).join('')}</div>
   <span class="seg" data-toggle role="group" aria-label="Show"><button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Earned</button><button type="button" aria-pressed="false">In progress</button></span>
-</div>
+</div></div>
 ${region({
     // Real achievements of content/rules/achievements.toml. A limit of a best result says what the number
     // is: Accuracy, Speed or Best run, and not Best session, which reads oddly beside a challenge.
@@ -227,7 +227,7 @@ const settings = page({
     setting('Layout', 'Statistics use the physical key, so they carry over.', `<select class="select" id="s-layout"><option selected>English, QWERTY</option><option disabled>Russian, planned</option><option disabled>Ukrainian, planned</option></select>`, { labelFor: 's-layout' }),
   ].join(''))}
     ${group('sync', 'Sync', [
-    setting('Sync journals', 'Off until you pick a target. Only journals sync, the database stays on this PC.', seg('Sync journals', ['Off', 'Folder', 'Git'], 1)),
+    setting('Sync journals', 'Off until you pick a target. Only journals sync, the database stays on this computer.', seg('Sync journals', ['Off', 'Folder', 'Git'], 1)),
     `<div class="setting setting--dep"><div><label class="setting__t" for="s-folder">Folder</label><p class="setting__d">Google Drive for desktop, OneDrive or Dropbox.</p></div><div class="setting__c"><input class="input" id="s-folder" value="G:\\My Drive\\keymind" aria-invalid="true" aria-describedby="s-folder-e"><p class="field__error" id="s-folder-e">This folder is not available. Is the drive mounted?</p></div></div>`,
     `<div class="setting setting--dep"><div><label class="setting__t" for="s-git">Git remote</label><p class="setting__d">A private repository. Used when the target is Git.</p></div><div class="setting__c"><input class="input" id="s-git" placeholder="git@example.com:me/journals.git" disabled></div></div>`,
   ].join(''))}
@@ -240,7 +240,7 @@ const settings = page({
     setting('Export everything', 'One ZIP with journals and settings.', '<button class="btn" type="button">Export ZIP</button>'),
     setting('Import', 'Merges journals from a ZIP. Nothing is overwritten.', '<button class="btn" type="button">Import ZIP</button>'),
     STATS_ROW,
-    setting('Telemetry', 'None. Your data only leaves this PC through the sync you choose.', '<span class="muted" style="font-size:var(--text-sm)">No telemetry</span>'),
+    setting('Telemetry', 'None. Your data only leaves this computer through the sync you choose.', '<span class="muted" style="font-size:var(--text-sm)">No telemetry</span>'),
   ].join(''))}
   </div>
 </div></div>`),
