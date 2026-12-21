@@ -150,6 +150,20 @@ button, select, input { font: inherit; color: inherit; }
 .page-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-sm) var(--space-lg); }
 .page-head p { color: var(--color-muted); font-size: var(--text-sm); }
 html[data-gam="off"] .gam { display: none !important; }
+/* The streak today: a full flame once today counts, an outline until then. Coral with an ink edge is a
+   flame here, not a warning, and the words beside it say the same. */
+html[data-streak="open"] .st-on, html:not([data-streak="open"]) .st-off { display: none !important; }
+.flame { display: inline-block; flex: none; width: 1em; height: 1em; overflow: visible; fill: none; stroke: var(--color-muted); stroke-width: 1.3; stroke-linejoin: round; }
+.flame.is-lit { fill: var(--paint-coral); stroke: var(--color-ink); }
+.flame__core { fill: var(--paint-amber-light); stroke: none; }
+.streak { display: inline-flex; align-items: baseline; gap: var(--space-3xs); }
+.streak .flame { width: 17px; height: 17px; align-self: center; }
+.cv-num .flame { width: 0.72em; height: 0.72em; margin-right: 0.12em; stroke-width: 0.9; }
+.huge .flame { width: 0.5em; height: 0.5em; margin-left: 0.14em; stroke-width: 0.7; }
+.streak-left { max-width: 22rem; margin-top: var(--space-md); }
+.streak-row { margin: 0; font-size: var(--text-sm); }
+.streak-row > span { display: flex; align-items: center; gap: var(--space-xs); }
+.streak-row .flame { width: 20px; height: 20px; }
 
 .tabs { display: flex; gap: var(--space-lg); border-bottom: var(--stroke-ink) solid var(--color-ink); overflow-x: auto; }
 .tab { display: inline-flex; align-items: center; min-height: var(--control-md); font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-lg); color: var(--color-muted); text-decoration: none; white-space: nowrap; }
@@ -738,6 +752,9 @@ html[data-embed] .review { display: none; }
   .switch input:checked + .switch__t::after { background: Highlight; }
   .nav__item[aria-current], .tab[aria-current], .rail__i[aria-current] { text-decoration: underline 2px; text-underline-offset: 0.35em; }
   .pick label:has(input:checked) { outline: 2px solid Highlight; }
+  .flame { stroke: CanvasText; }
+  .flame.is-lit { fill: CanvasText; }
+  .flame__core { fill: Canvas; }
   .paper { display: none; }
 }
 /* A reward appears and leaves in one step: a fade is steady work on the typing screen (note 4). */

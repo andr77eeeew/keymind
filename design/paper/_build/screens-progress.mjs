@@ -1,5 +1,5 @@
 // Achievements, quests, events, challenges, settings, tray, in Paper & Airbrush, in the canvas layouts.
-import { band, display, fig, gram, head, huge, line, lines, meter, page, part, progressTabs, region, sec, shell, tierMark, variantsOf } from './lib.mjs';
+import { band, display, fig, flame, gram, head, huge, line, lines, meter, page, part, progressTabs, region, sec, shell, streak, streakNote, tierMark, variantsOf } from './lib.mjs';
 
 const TIER = { 1: 'Bronze', 2: 'Silver', 3: 'Gold', 4: 'Platinum' };
 const ach = ({ tier, title, text, state = 'locked', when, value, max, label, unit = '' }) => `<li class="ach is-${state}">
@@ -8,7 +8,7 @@ const ach = ({ tier, title, text, state = 'locked', when, value, max, label, uni
     <p class="ach__t">${title}</p>
     <p class="ach__d">${text}</p>
     <div class="ach__m"><span class="tag${state === 'earned' ? ' tag--accent' : ''}">${TIER[tier]}</span>${when ? `<span class="muted">${when}</span>` : ''}</div>
-    ${value !== undefined ? meter({ label, value, max, text: `${value} of ${max}${unit}` }) : ''}
+    ${value !== undefined ? meter({ label, value, max, text: `${value.toLocaleString('en')} of ${max.toLocaleString('en')}${unit}` }) : ''}
   </div>
 </li>`;
 const hiddenAch = (i) => `<li class="ach is-locked">${tierMark(1, true)}<div><p class="ach__t">Hidden achievement ${i}</p><p class="ach__d">Revealed only after you earn it.</p></div></li>`;
@@ -65,21 +65,22 @@ const quests = page({
   gam: true,
   body: progress('quests', {
     label: 'Streak',
-    title: `<span data-show="full loading error">${huge('23')}<span class="cv-headline">days in a row</span></span><span data-show="empty">${huge('0')}<span class="cv-headline">days, for now</span></span>`,
-    body: '<span data-show="full loading error">One freeze left. It saves a missed day.</span><span data-show="empty">Your first session starts it.</span>',
+    title: `<span data-show="full loading error">${streak(`<span class="huge">23${flame(true)}</span>`, `<span class="huge">22${flame(false)}</span>`)}<span class="cv-headline">days in a row</span></span><span data-show="empty">${huge('0')}<span class="cv-headline">days, for now</span></span>`,
+    body: streakNote,
+    extra: `<div class="st-off"><div data-show="full loading error" class="streak-left">${meter({ label: 'Until today counts', value: 3, max: 5, text: '3 of 5 min' })}</div></div>`,
   }, `${region({
     full: `<div class="cv">
   <div class="cv-pair">
   ${part('From the brain', `${lines([questRow(`Bring ${gram('e')} under 392 ms`, 'Now 412 ms, from 436 ms on Monday. 30 XP', ['24', 'of 44 ms'])])}<p class="cv-muted">Your first adaptive session of the week sets one.</p>`)}
   ${part('Your goals', `<div class="stack goals">
-    ${meter({ label: 'Today', value: 12, max: 20, text: '12 of 20 min' })}
+    <div class="st-on">${meter({ label: 'Today', value: 12, max: 20, text: '12 of 20 min' })}</div><div class="st-off">${meter({ label: 'Today', value: 3, max: 20, text: '3 of 20 min' })}</div>
     ${meter({ label: 'This week', value: 3, max: 5, text: '3 of 5 sessions' })}
     <p class="muted" style="font-size:var(--text-sm)">Set your own, or let Suggest pick one from your recent days.</p>
   </div>`, '<a class="btn btn--sm" href="settings.html#goals">Edit goals</a>')}
   </div>
   <div class="cv-pair">
   ${part('Daily', lines([
-    questRow('Type 10 minutes at 96% or better', 'Today. 20 XP', ['7', 'of 10 min']),
+    line('Type 10 minutes at 96% or better', 'Today. 20 XP', streak(fig('7', 'of 10 min'), fig('3', 'of 10 min'))),
     questRow('Finish a session with no Backspace', 'Today. 20 XP', ['0', 'of 1']),
   ]))}
   ${part('Weekly', lines([
@@ -94,27 +95,42 @@ const quests = page({
   })}`),
 });
 
+// ---- Events. Always a whole week, Monday to Sunday, like the weekly quests and goal. An event has a main
+// task, whose achievement is its memento, a second task paid like a weekly quest, and one mode with double
+// XP. A past event keeps the progress of its main task. Only Symbol week comes from SPEC: the other
+// names are samples.
+const EVENTS = [['active', 'Event on'], ['done', 'Main task done'], ['none', 'No event this week'], ['first', 'The first event']];
+const ve = variantsOf(EVENTS);
+const eventTask = (done) => part('Tasks', lines([
+  done ? questRow('Type 2,000 symbols', 'Main task. Achievement earned', ['2,000', 'of 2,000'], true) : line('Type 2,000 symbols', 'Main task. Earns the achievement', fig('840', 'of 2,000')),
+  line('Five Symbols sessions', 'Until Sunday. 60 XP', fig(done ? '4' : '3', 'of 5')),
+]));
+const eventRewards = (done) => part('Rewards', `${lines([line('Double XP', 'Every Symbols session, until Sunday', fig(done ? '+186' : '+84', 'XP so far'))])}<ul class="ach-grid">${ach({ tier: 2, title: 'Symbol week', text: 'Type 2,000 symbols during Symbol week.', ...(done ? { state: 'earned', when: 'Nov 4' } : { value: 840, max: 2000, label: 'Symbols' }) })}</ul>`);
+const upcoming = part('Coming up', lines([line('Home row week', 'Nov 16 to 22'), line('Shift week', 'Nov 30 to Dec 6'), line('Long text week', 'Dec 14 to 20')]));
+const past = part('Past events', lines([
+  line('Number week', 'Oct 12 to 18. Achievement earned', fig('1,620', 'of 1,500 digits')),
+  line('Rhythm week', 'Sep 21 to 27', fig('3', 'of 5 sessions')),
+  line('Capital week', 'Aug 31 to Sep 6', fig('212', 'of 600 capitals')),
+]));
 const events = page({
   title: 'Keymind: events',
-  description: 'Time-limited event themes with dates in local content files.',
+  description: 'A theme for a week, Monday to Sunday, with dates in local content files.',
   data: true,
   gam: true,
+  variants: EVENTS,
   body: progress('events', {
-    label: '<span data-show="full">Ends in 4 days</span><span data-show="loading empty error">Events run offline, by your local date</span>',
-    title: `<span data-show="full">${display('Symbol week')}</span><span data-show="loading empty error">${display('Events')}</span>`,
-    body: '<span data-show="full">Nov 2 to 8, 2026. Brackets and Shift pairs earn double XP, and sessions lean on symbols.</span>',
-    actions: '<span data-show="full"><a class="btn btn--primary btn--big" href="typing-code.html">Start a symbol session</a></span>',
+    label: `<span data-show="full">${ve('active done first', 'Until Sunday, Nov 8', true)}${ve('none', 'Events run from Monday to Sunday', true)}</span><span data-show="loading empty error">Events run offline, by your local date</span>`,
+    title: `<span data-show="full">${ve('active done first', display('Symbol week'), true)}${ve('none', display('No event this week'), true)}</span><span data-show="loading empty error">${display('Events')}</span>`,
+    body: `<span data-show="full">${ve('active done first', 'Sessions in the Symbols mode earn double XP. Adaptive keeps to letters.', true)}${ve('none', 'Home row week starts on Monday, Nov 16. Practice earns XP as usual.', true)}</span>`,
+    actions: `<span data-show="full">${ve('active done first', '<a class="btn btn--primary btn--big" href="typing-symbols.html">Start a Symbols session</a>', true)}</span>`,
   }, `${region({
     full: `<div class="cv">
-  <div class="cv-pair">
-  ${part('Your progress', lines([line('Symbols typed', 'A silver achievement at 2,000', fig('840', 'of 2,000')), line('Clean bracket pairs', 'One extra streak freeze at 100', fig('64', 'of 100'))]))}
-  ${part('Rewards', lines([line('Double XP on symbols', 'While the event runs', '<span class="tag tag--accent">Active</span>'), line('Silver achievement, Symbol week', 'At 2,000 symbols'), line('One extra streak freeze', 'At 100 clean pairs')]))}
-  </div>
-  ${band('Other events', lines([line('Home row month', 'Dec 1 to 31', '<span class="tag">Upcoming</span>'), line('Number sprint', 'Oct 12 to 18. Ended', fig('1,620', 'digits')), line('Rhythm week', 'Sep 21 to 27. Ended', fig('+4', 'points'))]))}
+  ${ve('active first', `<div class="cv-pair">${eventTask(false)}${eventRewards(false)}</div>`)}${ve('done', `<div class="cv-pair">${eventTask(true)}${eventRewards(true)}</div>`)}
+  <div class="cv-pair">${upcoming}<div>${ve('active done none', past)}${ve('first', part('Past events', '<p class="cv-muted">An event stays here after its week, with how far you got.</p>'))}</div></div>
 </div>`,
     rows: 5,
-    empty: ['No event this week', 'The next one starts on Dec 1. Practice still earns XP as usual.', ''],
-    error: ['The event could not be read', 'Its content file has an error, so the event is off. Practice still counts.', ''],
+    empty: ['No events are planned', 'Events come from local content files, and none were found. Practice earns XP as usual.', ''],
+    error: ['The events could not be read', 'Their content file has an error, so events are off. Practice still counts.', ''],
   })}`),
 });
 
@@ -201,6 +217,7 @@ const settings = page({
   ].join(''))}
     ${group('progress', 'Progress', [
     setting('Gamification', 'Off is clean mode: no XP, levels, quests, events or achievements anywhere. Turned back on, it grants what you earned meanwhile.', sw('s-gam')),
+    setting('Events', 'A theme for one week, with two tasks and double XP in one mode. Off hides the tab and the extra XP.', sw('s-events'), { dep: 's-gam' }),
     setting('Streaks', 'A day counts at five minutes of practice. Off hides the streak.', sw('s-streak'), { dep: 's-gam' }),
     setting('Streak freeze', 'A freeze saves a missed day. You earn one every 7 days and keep up to two.', sw('s-freeze'), { dep: 's-gam' }),
     `<div id="goals">${GOALS_ROWS}</div>`,
@@ -258,7 +275,7 @@ const tray = page({
       <li><span>Open Keymind</span></li>
       <li class="sep"></li>
       <li class="is-disabled gam"><span>Today: 12 of 20 min</span></li>
-      <li class="is-disabled gam"><span>Streak: 23 days</span></li>
+      <li class="is-disabled gam"><span>Streak: 23 days, today counts</span></li>
       <li class="sep"></li>
       <li><span>Reminders</span><span class="chk">on</span></li>
       <li><span>Quiet until tomorrow</span></li>
@@ -268,7 +285,7 @@ const tray = page({
     <p class="muted" style="font-size:var(--text-xs);margin-top:var(--space-sm);max-width:44ch">A native menu in Tauri 2: text items, checks and separators, in the system look. The two status lines are read-only and update in the background.</p>`)}
   ${sec('Reminder', `<div class="stack">
       <div class="toast"><small>Keymind</small><b>Ten minutes on ea?</b><span>Your weak spot from yesterday. Click to start a short session.</span></div>
-      <div class="toast"><small>Keymind, streak on</small><b>Day 24 is waiting</b><span>Five minutes keeps your streak. Click to start.</span></div>
+      <div class="toast"><small>Keymind, streak on</small><b>Day 23 is waiting</b><span>Five minutes keeps your streak. Click to start.</span></div>
       <div class="toast"><small>Keymind, clean mode</small><b>Time for practice</b><span>Click to start a short session.</span></div>
     </div>
     <p class="muted" style="font-size:var(--text-xs);margin-top:var(--space-sm);max-width:44ch">Title and body only: notification action buttons in the Tauri 2 plugin are mobile only.</p>`)}

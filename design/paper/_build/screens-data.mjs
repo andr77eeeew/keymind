@@ -1,5 +1,5 @@
 // Home, the adaptive session summary, statistics and the brain panel, in Paper & Airbrush, in the canvas layouts.
-import { band, display, esc, fig, fingerAvg, fingerErrAvg, fingerNames, go, gram, head, hero, huge, keyboard, keyErr, keyMedian, keyMs, line, lines, medianOf, meter, msStep, errStep, page, part, region, relief, reseed, rnd, sec, shell, tiles, variantsOf } from './lib.mjs';
+import { band, display, errStep, esc, fig, fingerAvg, fingerErrAvg, fingerNames, flame, go, gram, head, hero, huge, keyboard, keyErr, keyMedian, keyMs, line, lines, medianOf, meter, msStep, page, part, region, relief, reseed, rnd, sec, shell, streak, STREAK_KEPT, streakNote, tiles, variantsOf } from './lib.mjs';
 import { mapPin } from './screens-typing.mjs';
 
 // ---- Line chart: one axis, 2px line, last point marked and labelled
@@ -79,7 +79,7 @@ const ROW = {
   texts: line('Texts', 'Walden, continues at 36%', go('Texts', 'plain-text.html', 'session-setup.html?variant=file-list')),
   code: line('Code', 'A Rust snippet', go('Code', 'typing-code.html', 'session-setup.html?variant=code-builtin')),
   folder: line('Code', 'The folder is no longer on your list', choose('Choose', 'session-setup.html?variant=code-folders')),
-  symbols: line('Symbols', '25 pieces with brackets', go('Symbols', 'typing-symbols.html', 'session-setup.html?variant=symbols-count')),
+  symbols: line('Symbols', '25 pieces with brackets<span class="gam" data-show="full">. Double XP this week</span>', go('Symbols', 'typing-symbols.html', 'session-setup.html?variant=symbols-count')),
   zen: line('Zen', 'No setup and no figures', go('Zen', 'typing-zen.html', '')),
 };
 const homeSide = (rows) => `${part('Other sessions', lines(rows.map((id) => ROW[id]), 'lines--close'), '<a class="link" href="session-setup.html">All modes</a>')}
@@ -135,13 +135,13 @@ const home = page({
     </div>
     <div class="cv-stat">
       <header class="cv-h"><h2 class="cv-label">Streak</h2></header>
-      <p class="cv-num"><span data-show="full loading error">23</span><span data-show="empty">0</span><small>days</small></p>
-      <p class="cv-muted"><span data-show="full loading error">One freeze left. It saves a missed day.</span><span data-show="empty">Your first session starts it.</span></p>
+      <p class="cv-num"><span data-show="full loading error">${streak(`${flame(true)}23`, `${flame(false)}22`)}</span><span data-show="empty">${flame(false)}0</span><small>days</small></p>
+      <p class="cv-muted">${streakNote}</p>
     </div>
     <div class="cv-stat">
       <header class="cv-h"><h2 class="cv-label">Goals</h2><a class="link" href="quests.html">Edit</a></header>
       <div class="stack" style="gap:var(--space-md)">
-        <div data-show="full loading error">${meter({ label: 'Today', value: 12, max: 20, text: '12 of 20 min' })}</div><div data-show="empty">${meter({ label: 'Today', value: 0, max: 15, text: '0 of 15 min' })}</div>
+        <div data-show="full loading error"><div class="st-on">${meter({ label: 'Today', value: 12, max: 20, text: '12 of 20 min' })}</div><div class="st-off">${meter({ label: 'Today', value: 3, max: 20, text: '3 of 20 min' })}</div></div><div data-show="empty">${meter({ label: 'Today', value: 0, max: 15, text: '0 of 15 min' })}</div>
         <div data-show="full loading error">${meter({ label: 'This week', value: 3, max: 5, text: '3 of 5 sessions' })}</div><div data-show="empty">${meter({ label: 'This week', value: 0, max: 5, text: '0 of 5 sessions' })}</div>
       </div>
     </div>
@@ -153,7 +153,7 @@ const home = page({
       ${region({
         full: `<ul class="lines">
           ${line('Bring e under 392 ms', 'From the brain. Now 412 ms', fig(24, 'of 44 ms'))}
-          ${line('Type 10 minutes at 96% or better', 'Daily', fig(7, 'of 10 min'))}
+          ${line('Type 10 minutes at 96% or better', 'Daily', streak(fig(7, 'of 10 min'), fig(3, 'of 10 min')))}
           ${line('Five adaptive sessions', 'Weekly', fig(3, 'of 5'))}
         </ul>`,
         empty: ['No quests right now', 'New daily quests appear tomorrow.', ''],
@@ -161,11 +161,11 @@ const home = page({
       })}
     </section>
     <section aria-labelledby="event-h">
-      <header class="cv-h"><h2 id="event-h" class="cv-title">Symbol week</h2><a class="link" href="events.html">Open event</a></header>
+      <header class="cv-h"><h2 id="event-h" class="cv-title"><span data-show="full">Symbol week</span><span data-show="loading empty error">Event</span></h2><a class="link" href="events.html">Open event</a></header>
       ${region({
-        full: `<p class="cv-body" style="margin-top:0">Nov 2 to 8. Brackets and Shift pairs earn double XP.</p>
-          <div style="margin-top:var(--space-md)">${meter({ label: 'Symbols typed', value: 840, max: 2000, text: '840 of 2,000' })}</div>`,
-        empty: ['No event this week', 'Dates live in local files, so events run offline.', ''],
+        full: `<p class="cv-body" style="margin-top:0">Until Sunday, sessions in the Symbols mode earn double XP.</p>
+          <div style="margin-top:var(--space-md)">${meter({ label: 'Type 2,000 symbols', value: 840, max: 2000, text: '840 of 2,000' })}</div>`,
+        empty: ['No event this week', 'Home row week starts on Monday, Nov 16.', ''],
         error: ['The event could not be read', 'Its content file has an error.', ''],
       })}
     </section>
@@ -196,10 +196,10 @@ const summary = page({
     ])}<p class="cv-muted">Before is the brain's estimate at the start.</p>`)}`,
   })}
   <div class="cv-band cv-trio">
-    ${part('XP', `<p class="cv-num">41<small>XP</small></p><table class="tbl"><tbody>
+    ${part('XP', `<p class="cv-num">49<small>XP</small></p><table class="tbl"><tbody>
       <tr><td>3 min of practice</td><td class="n">30</td></tr>
       <tr><td>Accuracy 97%</td><td class="n">× 0.97</td></tr>
-      <tr><td>Gain on the focus key</td><td class="n">+12</td></tr>
+      <tr><td>Focus gain, up to 20</td><td class="n">+20</td></tr>
     </tbody></table>`, '', 'gam')}
     ${part('Errors', `<p class="cv-num">21<small>errors</small></p><div class="bars">
       <div><span>Substitution</span><i class="bar-h" style="--v:.72"></i><b>13</b></div>
@@ -207,9 +207,10 @@ const summary = page({
       <div><span>Transposition</span><i class="bar-h" style="--v:.17"></i><b>3</b></div>
     </div>`)}
     ${part('Goals', `<div class="stack">
-      ${meter({ label: 'Today', value: 22, max: 20, text: '22 of 20 min', state: 'done' })}
+      <div class="st-on">${meter({ label: 'Today', value: 22, max: 20, text: '22 of 20 min', state: 'done' })}</div><div class="st-off">${meter({ label: 'Today', value: 3, max: 20, text: '3 of 20 min' })}</div>
       ${meter({ label: 'This week', value: 3, max: 5, text: '3 of 5 sessions' })}
       ${meter({ label: 'Quest: bring e under 392 ms', value: 44, max: 44, text: 'Done, +30 XP', state: 'done' })}
+      ${STREAK_KEPT}
     </div>`, '', 'gam')}
   </div>
   ${band('Tip', '<p>Your left ring finger is 22 ms slower than your left index.</p><p class="cv-muted">Based on 412 presses across your last 5 sessions.</p>', '<a class="link" href="settings.html#progress">Tips settings</a>')}

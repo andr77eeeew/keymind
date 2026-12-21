@@ -42,6 +42,13 @@
     document.querySelectorAll('[data-set-gam]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setGam === v)));
   };
   document.querySelectorAll('[data-set-gam]').forEach((b) => b.addEventListener('click', () => { setGam(b.dataset.setGam); b.blur(); }));
+  // The streak today: already kept, or five minutes still to go.
+  const setStreak = (v) => {
+    root.dataset.streak = v;
+    document.querySelectorAll('[data-set-streak]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setStreak === v)));
+  };
+  document.querySelectorAll('[data-set-streak]').forEach((b) => b.addEventListener('click', () => { setStreak(b.dataset.setStreak); b.blur(); }));
+  setStreak(params.get('streak') === 'open' ? 'open' : 'today');
   const dataSel = document.querySelector('[data-set-data]');
   if (dataSel) {
     if (root.dataset.data) dataSel.value = root.dataset.data;
@@ -450,6 +457,7 @@
   const REWARDS = {
     xp: { cls: '', html: '<b>+12 XP</b><span>Clean run on ea</span>' },
     quest: { cls: 'reward--right', html: '<b>Quest done</b><span>Bring e under 392 ms, +30 XP</span>' },
+    streak: { cls: 'reward--right', html: '<b><svg class="flame is-lit" viewBox="0 0 16 16" aria-hidden="true"><path d="M8.6 1.1c.4 2.9 4.6 4.5 4.6 8.7a5.2 5.2 0 0 1-10.4 0c0-2.1 1-3.5 2.2-4.5.1 1.2.6 1.9 1.4 2.2-.3-2.5.4-4.8 2.2-6.4z"/></svg> Day 23</b><span>Today counts for your streak</span>' },
     level: { cls: 'reward--level', html: '<b>Level 15</b><span>The summary has the details</span>', ripple: true },
   };
   document.querySelectorAll('[data-reward]').forEach((b) => b.addEventListener('click', () => {
