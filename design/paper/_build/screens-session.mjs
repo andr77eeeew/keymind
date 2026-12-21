@@ -107,9 +107,11 @@ const homeStats = page({
 });
 
 // ---- Session setup: one screen, one rail of modes, one Start button that never scrolls away.
-const NOW = [['words', 'Words'], ['texts', 'Texts'], ['zen', 'Zen']];
-const FUTURE = [['adaptive', 'Adaptive'], ['words', 'Words'], ['texts', 'Texts'], ['zen', 'Zen'], ['symbols', 'Symbols'], ['code', 'Code'], ['ghost', 'Ghost'], ['music', 'Music'], ['video', 'Video']];
-const firstOf = { words: 'words-count', texts: 'texts-passage', zen: 'zen' };
+// The six modes of the app, in its order. Music and Video join at stages 8 and 9. A ghost race is not
+// a mode: it starts from a summary or from Challenges (ADR-0014).
+const NOW = [['adaptive', 'Adaptive'], ['words', 'Words'], ['texts', 'Texts'], ['code', 'Code'], ['symbols', 'Symbols'], ['zen', 'Zen']];
+const FUTURE = [...NOW, ['music', 'Music'], ['video', 'Video']];
+const firstOf = { adaptive: 'adaptive', words: 'words-count', texts: 'texts-passage', code: 'code-builtin', symbols: 'symbols-count', zen: 'zen' };
 const rail = (now, list = NOW) => `<nav class="rail" aria-label="Modes">${list.map(([id, label]) => `<a class="rail__i" href="?variant=${firstOf[id] ?? 'future'}" data-go="${firstOf[id] ?? 'future'}"${id === now ? ' aria-current="page"' : ''}><span>${label}</span></a>`).join('')}</nav>`;
 const segGo = (label, opts) => `<span class="seg" role="group" aria-label="${label}">${opts.map(([text, go, on]) => `<button type="button" ${go ? `data-go="${go}"` : 'data-pick'} aria-pressed="${Boolean(on)}">${text}</button>`).join('')}</span>`;
 const row = (title, text, control) => `<div class="setting"><div><p class="setting__t">${title}</p>${text ? `<p class="setting__d">${text}</p>` : ''}</div><div class="setting__c">${control}</div></div>`;
@@ -152,9 +154,38 @@ const PASTE_HELP = 'It stays on this computer. Characters with no key on the lay
 const pasteBody = (value, attrs, help) => `${sources('t')}<div class="field paste"><label for="${attrs.id}">Your text</label><textarea id="${attrs.id}" class="input paste__area" rows="5" spellcheck="false"${attrs.invalid ? ` aria-invalid="true" aria-describedby="${attrs.id}-e"` : ''} placeholder="Paste or type a text here">${esc(value)}</textarea>${help}</div>`;
 const PASTED = 'A short note written for this mockup, with a few plain sentences to type. It could be a letter, a page of notes or anything else worth practising on.';
 
+// ---- Code: built-in snippets, or folders with the user's own code (ADR-0015, ADR-0016). A folder is a
+// link, so its row has a path and can be missing. The warning stands beside Add a folder, before the choice.
+const CODE_DESC = 'A short snippet of code, typed line by line with Enter.';
+const INDENT_NOTE = 'Enter moves you past the indent. Settings can make you type it.';
+const LANGS = ['Any', 'Python', 'TypeScript', 'Vue', 'Rust', 'SQL', 'Go'];
+const langRow = (list, on = 0, off = false) => row('Language', INDENT_NOTE, segGo('Language', list.map((label, i) => [label, '', i === on])).replaceAll('<button ', off ? '<button disabled ' : '<button '));
+const codeSource = (now) => row('Source', '', segGo('Code source', [['Built-in', now === 'b' ? '' : 'code-builtin', now === 'b'], ['Your code', now === 'y' ? '' : 'code-folders', now === 'y']]));
+const JOURNAL_NOTE = '<p class="lib__warn">The journal records every key, so the code you type can be read back from it. Lines that look like passwords or keys are left out, but do not add a folder you must keep secret.</p>';
+const FOLDERS = [['weather-station', 'D:\\Code\\weather-station'], ['recipe-box', 'D:\\Code\\recipe-box'], ['notes-api', 'C:\\Users\\me\\source\\repos\\personal\\archive\\2024\\notes-api']];
+const folderRow = ([name, path], id, { on = false, missing = false } = {}) => `<li class="lib__r lib__r--folder">
+    <label class="lib__pick"><input type="radio" name="dir-${id}"${on ? ' checked' : ''}><span class="lib__name"><span class="lib__t" title="${esc(name)}">${esc(name)}</span><span class="lib__path" title="${esc(path)}">${esc(path)}</span></span></label>
+    ${missing ? '<span class="tag">Not found</span>' : '<span></span>'}
+    <button type="button" class="btn btn--quiet btn--sm" data-go="code-empty" aria-label="Remove ${esc(name)} from the list">Remove</button>
+    ${missing ? '<p class="lib__note">It was moved or deleted, or its drive is not connected.</p>' : ''}
+  </li>`;
+const folderList = (id, { on = 0, missing = -1 } = {}) => `<ul class="lib">${FOLDERS.map((f, i) => folderRow(f, id, { on: i === on, missing: i === missing })).join('')}</ul>`;
+const folderAdd = (busy = false, error = '') => `${error ? `<p class="field__error" role="alert">${error}</p>` : ''}<div class="lib__add"><button type="button" class="btn"${busy ? ' disabled' : ' data-go="code-adding"'}>Add a folder</button><p class="field__help" role="status">${busy ? 'Waiting for your choice. A large folder takes a moment to read.' : 'Only a link is kept, and your files are never copied or changed.'}</p></div>${JOURNAL_NOTE}`;
+const OWN_LANGS = ['Any', 'Python', 'TypeScript', 'SQL'];
+const OWN_FOOT = foot({ sum: 'Your code from weather-station', href: 'typing-code.html?variant=own' });
+const NO_FOLDER = foot({ sum: '', off: true, why: 'Add a folder to start.' });
+const codePanel = (inner, footer, langs = '') => panel('Code', CODE_DESC, `${codeSource('y')}<div class="lib__wrap">${inner}</div>${langs}`, footer);
+
+// ---- Symbols: which symbols, and how long. The brain picks the weakest symbol of the set each time.
+const SYMBOLS_DESC = 'Short pieces of code built around symbols and digits. Each session works on the weakest symbol of the set.';
+const SETS = row('Symbols', 'The symbol in focus comes in about two pieces of three.', segGo('Symbol set', [['All'], ['Brackets', '', true], ['Operators'], ['Punctuation'], ['Digits'], ['Shift']]));
+const PIECES = row('Length', '', `${segGo('Length by', [['By count', '', true], ['By time', 'symbols-time']])}${segGo('Number of pieces', [['10'], ['25', '', true], ['50'], ['100']])}`);
+const PIECES_TIME = row('Length', 'The clock starts with your first key.', `${segGo('Length by', [['By count', 'symbols-count'], ['By time', '', true]])}${segGo('Time limit', [['15 s'], ['30 s'], ['60 s', '', true], ['120 s']])}`);
+
 const SETUP = [
   ['words-count', 'Words, by count'], ['words-time', 'Words, by time'], ['texts-passage', 'Texts, passages'], ['texts-paste', 'Paste, empty'], ['paste-filled', 'Paste, with text'], ['paste-partial', 'Paste, some characters left out'], ['paste-none', 'Paste, nothing to type'],
-  ['file-list', 'Library'], ['file-empty', 'Library, empty'], ['file-loading', 'Library, loading'], ['file-error', 'Library, could not be read'], ['file-importing', 'File importing'], ['file-imported', 'File imported, characters left out'], ['file-unreadable', 'File not readable'], ['file-drm', 'File protected by DRM'], ['file-notext', 'File with nothing to type'], ['file-finished', 'Book finished'], ['file-long', 'Very long title'], ['file-delete', 'Confirm delete'], ['zen', 'Zen'], ['start-error', 'Start failed'], ['future', 'Later: all modes on the rail'],
+  ['file-list', 'Library'], ['file-empty', 'Library, empty'], ['file-loading', 'Library, loading'], ['file-error', 'Library, could not be read'], ['file-importing', 'File importing'], ['file-imported', 'File imported, characters left out'], ['file-unreadable', 'File not readable'], ['file-drm', 'File protected by DRM'], ['file-notext', 'File with nothing to type'], ['file-finished', 'Book finished'], ['file-long', 'Very long title'], ['file-delete', 'Confirm delete'], ['code-builtin', 'Code, built-in'], ['code-folders', 'Your code'], ['code-missing', 'Your code, folder not found'], ['code-empty', 'Your code, no folders'], ['code-loading', 'Your code, loading'], ['code-adding', 'Your code, adding a folder'], ['code-nothing', 'Your code, nothing to type'], ['code-error', 'Your code, list could not be read'], ['code-start-error', 'Your code, start failed'],
+  ['symbols-count', 'Symbols, by count'], ['symbols-time', 'Symbols, by time'], ['adaptive', 'Adaptive'], ['zen', 'Zen'], ['start-error', 'Start failed'], ['future', 'Later: Music and Video on the rail'],
 ];
 const vs = variantsOf(SETUP);
 const views = {
@@ -182,15 +213,27 @@ const views = {
     </li>${SAMPLE.slice(1).map((item) => libRow({ ...item, id: 'i' })).join('')}</ul>${libAdd()}`)),
   zen: shellSetup('zen', panel('Zen', 'Type anything. There is no text to follow, and no figures on the screen.', '<p class="setup__none">Zen has nothing to set up. Backspace always works here.</p>', foot({ sum: 'Free typing, for as long as you like', href: 'typing-zen.html' }))),
   'start-error': shellSetup('texts', panel('Texts', TEXTS_DESC, `${sources('p')}${row('Difficulty', 'Passages from public-domain books.', segGo('Difficulty', [['Any'], ['Easy'], ['Medium'], ['Hard', '', true]]))}<p class="field__error" role="alert">The passage could not be prepared. Nothing was started. Try again or pick another mode.</p>`, foot({ sum: 'A hard passage', label: 'Try again', href: 'plain-text.html' }))),
+  'code-builtin': shellSetup('code', panel('Code', CODE_DESC, `${codeSource('b')}${langRow(LANGS)}`, foot({ sum: 'A snippet in any language', href: 'typing-code.html' }))),
+  'code-folders': shellSetup('code', codePanel(`${folderList('1')}${folderAdd()}`, OWN_FOOT, langRow(OWN_LANGS))),
+  'code-missing': shellSetup('code', codePanel(`${folderList('2', { on: 1, missing: 1 })}${folderAdd()}`, foot({ sum: '', off: true, why: 'recipe-box was not found. Choose another folder.' }), langRow(['Any'], 0, true))),
+  'code-empty': shellSetup('code', codePanel(`<div class="state"><p class="state__h">No folders yet</p><p>Add a folder with your code. Each session takes a block of 5 to 15 lines from one of its files.</p></div>${folderAdd()}`, NO_FOLDER)),
+  'code-loading': shellSetup('code', codePanel('<div aria-busy="true"><span class="visually-hidden">Loading</span><div class="sk"><i style="--w:92%"></i><i style="--w:74%"></i></div></div>', foot({ sum: '', off: true, why: 'Reading your list of folders.' }))),
+  'code-adding': shellSetup('code', codePanel(`${folderList('3')}${folderAdd(true)}`, OWN_FOOT, langRow(OWN_LANGS))),
+  'code-nothing': shellSetup('code', codePanel(`${folderList('4')}${folderAdd(false, 'Nothing to type was found in that folder, so it was not added. It needs source files with blocks of 5 to 15 lines.')}`, OWN_FOOT, langRow(OWN_LANGS))),
+  'code-error': shellSetup('code', codePanel('<div class="state state--error"><p class="state__h">Your list of folders could not be read</p><p>The folders are not touched. Built-in code works as usual.</p><div class="state__a"><button class="btn" type="button" data-go="code-folders">Try again</button></div></div>', NO_FOLDER)),
+  'code-start-error': shellSetup('code', codePanel(`${folderList('5')}${folderAdd()}`, foot({ sum: 'SQL from weather-station', label: 'Try again', href: 'typing-code.html?variant=own' }), `${langRow(OWN_LANGS, 3)}<p class="field__error" role="alert">weather-station has no SQL code to type. Choose another language or folder.</p>`)),
+  'symbols-count': shellSetup('symbols', panel('Symbols', SYMBOLS_DESC, `${SETS}${PIECES}`, foot({ sum: '25 pieces with brackets', href: 'typing-symbols.html' }))),
+  'symbols-time': shellSetup('symbols', panel('Symbols', SYMBOLS_DESC, `${SETS}${PIECES_TIME}`, foot({ sum: '60 seconds with brackets', href: 'typing-symbols.html?variant=time' }))),
+  adaptive: shellSetup('adaptive', panel('Adaptive', 'Sessions built from your weak keys. The brain picks everything, so there is nothing to set up.', '<p class="setup__none">The next session works on <b class="gram">e</b>. Home starts it with one action, and this screen is only a second way in.</p>', foot({ sum: 'A session of about three minutes', href: 'typing-words.html' }))),
   future: shellSetup('adaptive', panel('Adaptive', 'Sessions built from your weak keys. The brain picks everything, so there is nothing to set up.', '<p class="setup__none">The next session works on <b class="gram">e</b>. Home starts it with one action, and this screen is only a second way in.</p>', foot({ sum: 'A session of about three minutes', href: 'typing-words.html' })), FUTURE),
 };
 const sessionSetup = page({
   title: 'Keymind: session setup',
   description: 'Choose a mode and its options. Every mode remembers its own setup, and Home starts the last one directly.',
   variants: SETUP,
-  note: 'Controls that change the panel work. The rail holds nine modes without scrolling at 720 x 480.',
-  body: shell('home', `<div class="cv cv--setup">${head({ title: display('Set up a session'), actions: '<a class="link" href="home-now.html">Back to home</a>' })}
-<div>${Object.entries(views).map(([id, html]) => vs(id, html)).join('\n')}</div></div>`, { nav: ['home', 'settings'], gam: false }),
+  note: 'Controls that change the panel work. The rail holds eight modes without scrolling at 720 x 480.',
+  body: shell('home', `<div class="cv cv--setup">${head({ title: display('Set up a session'), actions: '<a class="link" href="home.html">Back to home</a>' })}
+<div>${Object.entries(views).map(([id, html]) => vs(id, html)).join('\n')}</div></div>`),
 });
 
 // ---- Typing without a keyboard: the main screen until the keyboard arrives.

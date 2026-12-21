@@ -52,7 +52,7 @@ export const part = (title, inner, more = '', cls = '') => `<section${cls ? ` cl
 export const band = (title, inner, more = '', cls = '') => `<section class="cv-band ${cls}"><header class="cv-h"><h2 class="cv-title">${title}</h2>${more}</header>${inner}</section>`;
 // Rows: a name in Piazzolla, a quiet line under it, and what to do or a figure on the right. A row is not
 // a link itself, so Start and Change can both be links in it.
-export const lines = (rows) => `<ul class="lines">${rows.join('')}</ul>`;
+export const lines = (rows, cls = '') => `<ul class="lines${cls ? ` ${cls}` : ''}">${rows.join('')}</ul>`;
 export const line = (name, sub, right = '') => `<li class="line"><span class="line__t"><b>${name}</b><small>${sub}</small></span>${right}</li>`;
 export const go = (name, start, change) => `<span class="line__a">${change ? `<a class="link" href="${change}" aria-label="Change ${name}">Change</a>` : ''}<a class="line__go" href="${start}" aria-label="Start ${name}">Start</a></span>`;
 export const fig = (n, unit, href) => (href ? `<a class="line__fig" href="${href}" aria-label="${n} ${unit}, open the summary"><em>${n}</em><small>${unit}</small></a>` : `<span class="line__fig"><em>${n}</em><small>${unit}</small></span>`);

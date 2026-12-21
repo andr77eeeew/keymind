@@ -533,6 +533,11 @@ html[data-kbd="error"] .deck.is-showing .kbdwrap, html[data-kbd="error"] .deck.i
 .lib__note { grid-column: 1 / -1; font-size: var(--text-xs); color: var(--color-muted); padding-left: calc(18px + var(--space-xs)); }
 .lib__add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
 .lib__add .field__help { min-height: 0; }
+/* A folder with code: the name over its path, which is a link to the folder and not a copy. */
+.lib__r--folder { grid-template-columns: minmax(0, 1fr) auto auto; }
+.lib__name { display: grid; gap: 1px; min-width: 0; }
+.lib__path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); color: var(--color-muted); }
+.lib__warn { max-width: 68ch; font-size: var(--text-sm); color: var(--color-ink-2); }
 .lib__r.is-importing, .lib__r.is-error, .lib__r.is-confirm { grid-template-columns: minmax(0, 1fr) auto; padding-block: var(--space-xs); }
 .lib__r.is-importing > *, .lib__r.is-confirm > * { grid-column: 1 / -1; }
 .lib__r.is-error .lib__t { grid-column: 1 / -1; }
@@ -742,6 +747,11 @@ html[data-embed] .review { display: none; }
 .line__fig em { font-style: normal; font-family: var(--font-display); font-weight: var(--weight-display); font-size: 1.875rem; line-height: 1; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .line__fig small { font-size: var(--text-xs); color: var(--color-muted); }
 a.line__fig:hover em { text-decoration: underline; text-decoration-thickness: var(--stroke-ink); text-underline-offset: 4px; }
+/* Home names every other mode, so its rows are closer and a 720-pixel-high window holds them all. */
+.lines--close .line { min-height: 3.25rem; padding-block: var(--space-xs); }
+.lines--close .line__t b { font-size: var(--text-lg); }
+.lines--close .line__t small { margin-top: 1px; }
+.lines--close .line__fig em { font-size: 1.625rem; }
 /* Figures side by side under one rule */
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); padding-top: var(--space-sm); border-top: var(--stroke-ink) solid var(--color-ink); }
 .tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -756,6 +766,9 @@ a.line__fig:hover em { text-decoration: underline; text-decoration-thickness: va
 .cv-trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-xl) var(--space-2xl); }
 .cv-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-xl) clamp(var(--space-xl), 6vw, var(--space-3xl)); }
 .cv-open { display: grid; gap: var(--space-lg); min-width: 0; }
+/* Setup is a screen of controls: the opening stays short, so a list of files or folders has the room. */
+.cv--setup { gap: var(--space-lg); }
+.cv--setup .cv-head > .cv-slot { width: 150px; height: 150px; }
 .goals { padding-top: var(--space-sm); border-top: var(--stroke-ink) solid var(--color-ink); }
 .cv-pair > *, .cv-trio > * { min-width: 0; }
 .cv-num { margin: 0 0 var(--space-sm); font-family: var(--font-display); font-weight: var(--weight-heavy); font-size: var(--text-5xl); line-height: 0.9; letter-spacing: -0.04em; font-variant-numeric: lining-nums; }

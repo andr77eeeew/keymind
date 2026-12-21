@@ -56,40 +56,65 @@ function walk(start, end, noise, s, dec = 0) {
 
 const SESSIONS = [
   ['Today, 12:04', 'Adaptive', '03:06', 58, '97%', 'e −24 ms'],
-  ['Yesterday, 18:40', 'Code', '14:20', 41, '94%', '{ −31 ms'],
+  ['Yesterday, 18:40', 'Code', '02:41', 41, '94%', 'none', 'code'],
   ['Yesterday, 12:01', 'Adaptive', '03:00', 56, '96%', 's −9 ms'],
   ['Nov 2, 20:15', 'Music', '03:48', 52, '93%', 'none'],
   ['Nov 2, 12:10', 'Words', '05:00', 61, '98%', 'none'],
 ];
 
 // ---- Home
-// Home in the canvas style: one big idea on the left (the key the next session works on), the rows of
+// In the canvas style: one big idea on the left (the key the next session works on), the rows of
 // sessions on the right, and the rest of the dashboard below the fold, each part in its own band.
-const home = page({
-  title: 'Keymind: home',
-  description: 'Dashboard: the key the next session works on, other and recent sessions, the relief, level, goals, quests and the event.',
-  data: true,
-  gam: true,
-  body: shell('home', `<div class="cv">
-  ${hero({
-    align: 'end',
-    label: '<span data-show="full">Your next session works on</span><span data-show="empty">Before your first session</span><span data-show="loading error">Your next session</span>',
-    title: `<span data-show="full">${huge('e')}<span class="cv-headline">your slowest key right now</span></span><span data-show="empty">${display('One minute to start')}</span><span data-show="loading error">${display('Adaptive words')}</span>`,
-    body: '<span data-show="full">It takes about 412 ms, and the bar is 343 ms. <mark class="mark">About 3 minutes</mark>, mostly words with e.</span><span data-show="empty">Your first session draws the map of your keys. A short test can draw it first.</span><span data-show="loading">About 3 minutes. The brain is still reading your statistics.</span><span data-show="error">About 3 minutes. Your statistics could not be read, so the brain starts from the most frequent letters.</span>',
-    actions: '<a class="btn btn--primary btn--big" href="typing-words.html" autofocus>Start session</a><a class="link" data-show="full loading error" href="brain-later.html">Why this key</a><a class="link" data-show="empty" href="onboarding-test.html">Take the starting test</a>',
-    note: 'Enter starts it.',
-    side: `${part('Other sessions', lines([
-      line('Words', '25 words from the 1,000 most common', go('Words', 'plain-words.html', 'session-setup.html')),
-      line('Texts', 'Walden, continues at 36%', go('Texts', 'plain-text.html', 'session-setup.html?variant=file-list')),
-      line('Zen', 'No setup and no figures', go('Zen', 'typing-zen.html', '')),
-    ]), '<a class="link" href="session-setup.html">All modes</a>')}
+// The other modes keep the order they were used in, and each row says what it would repeat. A Symbols
+// row names the set and the length, because its focus is picked again. When the last session was in
+// another mode, that mode takes the lead; if its folder is gone, the lead says so (ADR-0007, ADR-0016).
+const HOME = [['adaptive', 'Adaptive leads'], ['code', 'Last session was Code'], ['symbols', 'Last session was Symbols'], ['folder-removed', 'Code folder removed from the list'], ['folder-missing', 'Code folder not found'], ['folder-device', 'Code folder on another computer'], ['folder-row', 'A Code row cannot repeat']];
+const vh = variantsOf(HOME);
+const START = (href, label = 'Start session') => `<a class="btn btn--primary btn--big" href="${href}" autofocus>${label}</a>`;
+const change = (href) => `<a class="link" href="${href}">Change setup</a>`;
+const choose = (label, href) => `<span class="line__a"><a class="line__go" href="${href}">${label}</a></span>`;
+const ROW = {
+  adaptive: line('Adaptive', 'The brain picks the session', go('Adaptive', 'typing-words.html', '')),
+  words: line('Words', '25 words from the 1,000 most common', go('Words', 'plain-words.html', 'session-setup.html')),
+  texts: line('Texts', 'Walden, continues at 36%', go('Texts', 'plain-text.html', 'session-setup.html?variant=file-list')),
+  code: line('Code', 'A Rust snippet', go('Code', 'typing-code.html', 'session-setup.html?variant=code-builtin')),
+  folder: line('Code', 'The folder is no longer on your list', choose('Choose', 'session-setup.html?variant=code-folders')),
+  symbols: line('Symbols', '25 pieces with brackets', go('Symbols', 'typing-symbols.html', 'session-setup.html?variant=symbols-count')),
+  zen: line('Zen', 'No setup and no figures', go('Zen', 'typing-zen.html', '')),
+};
+const homeSide = (rows) => `${part('Other sessions', lines(rows.map((id) => ROW[id]), 'lines--close'), '<a class="link" href="session-setup.html">All modes</a>')}
     ${part('Recent sessions', region({
-      full: lines(SESSIONS.slice(0, 2).map(([when, mode, time, wpm, acc]) => line(mode, `${when}. ${time} at ${acc}`, fig(wpm, 'WPM', 'session-summary.html')))),
+      full: lines(SESSIONS.slice(0, 2).map(([when, mode, time, wpm, acc, , v]) => line(mode, `${when}. ${time} at ${acc}`, fig(wpm, 'WPM', v ? `summary-saved.html?variant=${v}` : 'session-summary.html'))), 'lines--close'),
       rows: 3,
       empty: ['No sessions yet', 'Your first session shows up here.', ''],
       error: ['Sessions could not be loaded', 'Your journal is safe. Rebuild the statistics from it.', '<button class="btn" type="button">Rebuild from the journal</button>'],
-    }), '<a class="link" href="statistics-later.html">Statistics</a>')}`,
-  })}
+    }), '<a class="link" href="statistics-later.html">Statistics</a>')}`;
+const homeLead = (lead, rows) => hero({ align: 'end', note: 'Enter starts it.', ...lead, side: homeSide(rows) });
+const adaptiveLead = {
+  label: '<span data-show="full">Your next session works on</span><span data-show="empty">Before your first session</span><span data-show="loading error">Your next session</span>',
+  title: `<span data-show="full">${huge('e')}<span class="cv-headline">your slowest key right now</span></span><span data-show="empty">${display('One minute to start')}</span><span data-show="loading error">${display('Adaptive words')}</span>`,
+  body: '<span data-show="full">It takes about 412 ms, and the bar is 343 ms. <mark class="mark">About 3 minutes</mark>, mostly words with e.</span><span data-show="empty">Your first session draws the map of your keys. A short test can draw it first.</span><span data-show="loading">About 3 minutes. The brain is still reading your statistics.</span><span data-show="error">About 3 minutes. Your statistics could not be read, so the brain starts from the most frequent letters.</span>',
+  actions: `${START('typing-words.html')}<a class="link" data-show="full loading error" href="brain-later.html">Why this key</a><a class="link" data-show="empty" href="onboarding-test.html">Take the starting test</a>`,
+};
+const folderLead = (title, body, label = 'Choose a folder', href = 'session-setup.html?variant=code-folders') => ({ label: 'Code', title: display(title), body, actions: START(href, label), note: 'Enter opens it.' });
+const REST = ['adaptive', 'words', 'texts', 'symbols', 'zen'];
+const homeHeros = [
+  vh('adaptive', homeLead(adaptiveLead, ['code', 'symbols', 'words', 'texts', 'zen'])),
+  vh('code', homeLead({ label: 'Start where you left off', title: display('A Rust snippet'), body: 'Another one each time, so the same snippet does not come twice in a row.', actions: `${START('typing-code.html')}${change('session-setup.html?variant=code-builtin')}` }, REST)),
+  vh('symbols', homeLead({ label: 'Start where you left off', title: `${huge('25')}<span class="cv-headline">pieces with brackets</span>`, body: 'The brain picks the weakest symbol of the set each time.', actions: `${START('typing-symbols.html')}${change('session-setup.html?variant=symbols-count')}` }, ['adaptive', 'code', 'words', 'texts', 'zen'])),
+  vh('folder-removed', homeLead(folderLead('Choose a folder with code', 'The folder from your last session is no longer on your list.'), REST)),
+  vh('folder-missing', homeLead(folderLead('weather-station was not found', 'The folder was moved or deleted, or its drive is not connected.', 'Choose a folder', 'session-setup.html?variant=code-missing'), REST)),
+  vh('folder-device', homeLead(folderLead('Your code is on another computer', 'Folders stay on the computer they were added on.', 'Add a folder', 'session-setup.html?variant=code-empty'), REST)),
+  vh('folder-row', homeLead(adaptiveLead, ['folder', 'symbols', 'words', 'texts', 'zen'])),
+].join('\n  ');
+const home = page({
+  title: 'Keymind: home',
+  description: 'Dashboard: the key the next session works on, the other modes with their last setups, recent sessions, the relief, level, goals, quests and the event.',
+  data: true,
+  gam: true,
+  variants: HOME,
+  body: shell('home', `<div class="cv">
+  ${homeHeros}
 
   ${band('Your keys', region({
     full: `<div class="map">
@@ -159,7 +184,7 @@ const summary = page({
     label: 'Adaptive session, today at 12:04',
     title: `${huge('24')}<span class="cv-headline">ms faster on ${gram('e')}</span>`,
     body: `<b class="cv-gram">re</b> sped up too, by <mark class="mark" data-tone="teal">27 ms</mark>. <b class="cv-gram">he</b> was 4 ms slower this time.`,
-    actions: '<a class="btn btn--primary btn--big" href="typing-words.html" autofocus>Next session</a><a class="btn btn--big" href="session-setup.html?variant=future">Change setup</a><a class="link" href="home.html">Back to home</a>',
+    actions: '<a class="btn btn--primary btn--big" href="typing-words.html" autofocus>Next session</a><a class="btn btn--big" href="session-setup.html?variant=adaptive">Change setup</a><a class="link" href="home.html">Back to home</a>',
     side: `<div class="gam" role="status">${lines([line('<mark class="mark">Level 15</mark>', 'Reached in this session', '<a class="link" href="achievements.html">See what opened</a>')])}</div>
     ${part('This session', tiles([['58', 'WPM'], ['97%', 'Accuracy'], ['72%', 'Rhythm evenness'], ['03:06', 'Time']]))}
     ${part('Targets', `${lines([
