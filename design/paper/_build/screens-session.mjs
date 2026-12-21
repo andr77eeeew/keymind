@@ -1,6 +1,6 @@
 // What the first builds of the app need: starting a session, Home before there is data, the typing
 // screen without a keyboard, Zen, messages while typing, and plain summaries.
-import { esc, keyboard, meter, page, region, relief, runBar, sec, shell, textStream, typedStage, typingScreen, variantsOf } from './lib.mjs';
+import { band, display, esc, fig, go, head, hero, huge, keyboard, line, lines, meter, page, part, region, relief, runBar, shell, textStream, tiles, typedStage, typingScreen, variantsOf } from './lib.mjs';
 
 // ---- Sample copy, written for the mockups or in the public domain
 const WALDEN = 'I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.';
@@ -9,19 +9,19 @@ const LONG_TITLE = 'The Complete and Unabridged Illustrated Works of an Unusuall
 const SHORT_LONG = 'The Complete and Unabridged Illustrated Works of an Unusually Verbose Victorian Naturalist';
 const ZEN_TEXT = 'Nothing on this screen is keeping score, so the sentence can wander for as long as it likes.\nThe older lines drift up and leave, and only the last few words stay close to the hands.\nWhen the thought runs out, a new line is one key away';
 
-// ---- Home: the remembered setups. A row starts its session at once; Change opens that mode's setup.
-export const quickRows = (rows, more = true) => `<section class="sec quickwrap"><header class="sec__h"><h2>Other sessions</h2>${more ? '<a class="link" href="session-setup.html">All modes</a>' : ''}</header>
-  <ul class="quick">${rows.map(([mode, setup, start, change, choose]) => `<li class="quick__r"><b class="quick__m">${mode}</b><span class="quick__s" title="${esc(setup)}">${setup}</span>${start ? `<a class="btn btn--sm" href="${start}" aria-label="Start ${mode}">Start</a>${change ? `<a class="link" href="${change}" aria-label="Change the ${mode} setup">Change</a>` : '<span></span>'}` : `<a class="btn btn--sm" href="${change}" aria-label="${choose} for ${mode}">${choose}</a><span></span>`}</li>`).join('')}</ul>
-</section>`;
-
-const startSheet = ({ mode, setup, href, change, head, label = 'Start session' }) => `<section class="sheet start">
-  <div class="start__copy">
-    ${head}
-    <p class="start__setup"><b>${mode}</b><span>${setup}</span></p>
-    <div class="start__a"><a class="btn btn--primary" href="${href}" autofocus>${label}</a>${change ? `<a class="btn btn--quiet" href="${change}">Change setup</a>` : ''}</div>
-  </div>
-  <div class="start__ground" aria-hidden="true">${relief({ weak: [], seedValue: 31, density: 5 })}</div>
-</section>`;
+// ---- Home: the remembered setups. Start begins a session at once; Change opens that mode's setup. A row
+// that cannot repeat has one link, to choose something new.
+const otherSessions = (rows) => part('Other sessions', lines(rows.map(([mode, setup, start, change, choose]) => line(mode, setup, start ? go(mode, start, change) : `<span class="line__a"><a class="line__go" href="${change}">${choose}</a></span>`))), '<a class="link" href="session-setup.html">All modes</a>');
+// The lead of Home: what starts, in the largest type, and the button that starts it.
+const startLead = ({ mode, title, headline, body, href, change, label = 'Start session' }) => ({
+  label: mode,
+  title,
+  headline,
+  body,
+  align: 'end',
+  actions: `<a class="btn btn--primary btn--big" href="${href}" autofocus>${label}</a>${change ? `<a class="link" href="${change}">Change setup</a>` : ''}`,
+  note: 'Enter starts it.',
+});
 
 // What Home does when the last setup cannot start again (ADR-0007). The primary opens the setup of
 // that mode, and Other sessions still hold a session that starts at once. The journal keeps a file's
@@ -29,22 +29,23 @@ const startSheet = ({ mode, setup, href, change, head, label = 'Start session' }
 const LAST = [['repeat', 'Last setup can start'], ['paste', 'Last text was pasted'], ['deleted', 'File was deleted'], ['device', 'File on another computer'], ['device-empty', 'Another computer, empty library'], ['finished', 'Book finished'], ['finished-long', 'Book finished, very long title'], ['row', 'Another mode cannot repeat']];
 const vh = variantsOf(LAST);
 const CHOOSE_FILE = 'session-setup.html?variant=file-list';
-const finishedHead = (title) => `<h1 class="clamp-2" title="${esc(title)}">You finished ${esc(title)}</h1>`;
+const finishedHead = (title) => display(`You finished ${esc(title)}`, ` title="${esc(title)}"`).replace('class="', 'class="clamp-2 ');
 const AWAY = 'Your file is on another computer';
 const NO_REPEAT = {
-  paste: { head: '<h1>Paste a new text</h1>', setup: 'A pasted text is not kept, so the last one cannot start again.', label: 'Paste a text', href: 'session-setup.html?variant=texts-paste' },
-  deleted: { head: '<h1>Choose a new text</h1>', setup: 'The file from your last session was deleted.', label: 'Choose a text', href: CHOOSE_FILE },
-  device: { head: `<h1>${AWAY}</h1>`, setup: 'Files stay on the computer they were added to.', label: 'Choose a text', href: CHOOSE_FILE },
-  'device-empty': { head: `<h1>${AWAY}</h1>`, setup: 'Files stay on the computer they were added to, and this one has none yet.', label: 'Add a file', href: 'session-setup.html?variant=file-empty' },
-  finished: { head: finishedHead('Walden'), setup: 'Choose what to read next, or read it again.', label: 'Choose a text', href: 'session-setup.html?variant=file-finished' },
-  'finished-long': { head: finishedHead(LONG_TITLE), setup: 'Choose what to read next, or read it again.', label: 'Choose a text', href: 'session-setup.html?variant=file-finished' },
+  paste: { title: display('Paste a new text'), body: 'A pasted text is not kept, so the last one cannot start again.', label: 'Paste a text', href: 'session-setup.html?variant=texts-paste' },
+  deleted: { title: display('Choose a new text'), body: 'The file from your last session was deleted.', label: 'Choose a text', href: CHOOSE_FILE },
+  device: { title: display(AWAY), body: 'Files stay on the computer they were added to.', label: 'Choose a text', href: CHOOSE_FILE },
+  'device-empty': { title: display(AWAY), body: 'Files stay on the computer they were added to, and this one has none yet.', label: 'Add a file', href: 'session-setup.html?variant=file-empty' },
+  finished: { title: finishedHead('Walden'), body: 'Choose what to read next, or read it again.', label: 'Choose a text', href: 'session-setup.html?variant=file-finished' },
+  'finished-long': { title: finishedHead(LONG_TITLE), body: 'Choose what to read next, or read it again.', label: 'Choose a text', href: 'session-setup.html?variant=file-finished' },
 };
-const WORDS_SHEET = startSheet({
-  mode: 'Words',
-  setup: '25 words from the 1,000 most common',
+const noRepeatLead = (o) => ({ ...startLead({ mode: 'Texts', ...o }), note: 'Enter opens it.' });
+const WORDS_LEAD = startLead({
+  mode: '<span data-show="full loading">Start where you left off</span><span data-show="empty">Your first session</span><span data-show="error">Start a session</span>',
+  title: huge('25'),
+  headline: 'words from the 1,000 most common',
   href: 'plain-words.html',
   change: 'session-setup.html',
-  head: '<h1><span data-show="full loading">Start where you left off</span><span data-show="empty">Your first session</span><span data-show="error">Start a session</span></h1>',
 });
 const ROW_WORDS = ['Words', '25 words from the 1,000 most common', 'plain-words.html', 'session-setup.html'];
 const ROW_ZEN = ['Zen', 'No setup and no figures', 'typing-zen.html', ''];
@@ -54,21 +55,19 @@ const ROW_NO_REPEAT = ['Texts', 'A pasted text is not kept', null, 'session-setu
 
 // Stage 1, now: no statistics and no adaptive mode. Only what the app really knows is on the screen.
 // While the setup loads, or if it cannot be read, Home has the default setup, so nothing is in the way.
+const wordsNow = (full) => hero({
+  ...WORDS_LEAD,
+  side: `<div data-show="error"><div class="state state--error"><p class="state__h">Your last setup could not be read</p><p>The default setup is in place. Your journal is safe, and nothing else changes.</p></div></div>
+  ${region({ full, rows: 3, empty: otherSessions([ROW_TEXTS_DEFAULT, ROW_ZEN]), error: otherSessions([ROW_TEXTS_DEFAULT, ROW_ZEN]) })}`,
+});
 const homeNow = page({
   title: 'Keymind: home now',
   description: 'Home while there are no statistics yet: the last setup one action away, what it does when that setup cannot repeat, and the other modes.',
   data: true,
   variants: LAST,
-  note: 'This is what the app can show today. The ground is not data: it has no keys and no hills.',
-  body: shell('home', `${vh('repeat row', WORDS_SHEET)}
-  ${Object.entries(NO_REPEAT).map(([id, sheet]) => vh(id, `<div data-show="full">${startSheet({ mode: 'Texts', ...sheet })}</div><div data-show="loading empty error">${WORDS_SHEET}</div>`)).join('\n  ')}
-  <div data-show="error"><div class="state state--error"><p class="state__h">Your last setup could not be read</p><p>The default setup is in place. Your journal is safe, and nothing else changes.</p></div></div>
-  ${region({
-    full: `${vh('repeat', quickRows([ROW_WALDEN, ROW_ZEN]))}${vh('paste deleted device device-empty finished finished-long', quickRows([ROW_WORDS, ROW_ZEN]))}${vh('row', quickRows([ROW_NO_REPEAT, ROW_ZEN]))}`,
-    rows: 3,
-    empty: quickRows([ROW_TEXTS_DEFAULT, ROW_ZEN]),
-    error: quickRows([ROW_TEXTS_DEFAULT, ROW_ZEN]),
-  })}`, { nav: ['home', 'settings'], gam: false }),
+  note: 'This is what the app can show today. The figure is decoration: there is no data to draw yet.',
+  body: shell('home', `<div class="cv">${vh('repeat row', wordsNow(vh('repeat', otherSessions([ROW_WALDEN, ROW_ZEN])) + vh('row', otherSessions([ROW_NO_REPEAT, ROW_ZEN]))))}
+  ${Object.entries(NO_REPEAT).map(([id, o]) => vh(id, `<div data-show="full">${hero({ ...noRepeatLead(o), side: otherSessions([ROW_WORDS, ROW_ZEN]) })}</div><div data-show="loading empty error">${wordsNow(otherSessions([ROW_WORDS, ROW_ZEN]))}</div>`)).join('\n  ')}</div>`, { nav: ['home', 'settings'], gam: false }),
 });
 
 // Stage 2 onward: Statistics joins the menu, and the sheet gains the map. The start stays first.
@@ -76,33 +75,34 @@ const STAGE2 = [['many', 'Ten sessions or more'], ['few', 'Fewer than ten sessio
 const v2 = variantsOf(STAGE2);
 const flatMap = (caption) => `<div class="map map--flat">${relief({ weak: [], seedValue: 7 })}${keyboard({ targets: [], cls: 'kbd--map' })}<p class="map__note">${caption}</p></div>`;
 const RECENT = [['Today, 12:04', 'Words', '00:27', 58, '97%', 'home-words'], ['Today, 11:58', 'Texts', '00:46', 52, '98%', 'home'], ['Yesterday, 18:40', 'Words', '01:00', 61, '96%', 'home-words'], ['Yesterday, 18:20', 'Zen', '04:12', 49, 'None', 'home-words']];
-const recentTable = (rows) => `<table class="tbl tbl--rows"><thead><tr><th>When</th><th>Mode</th><th class="n">Time</th><th class="n">WPM</th><th class="n">Accuracy</th></tr></thead><tbody>${rows.map(([a, b, c, d, e, v]) => `<tr><td><a class="link" href="summary-saved.html?variant=${v}">${a}</a></td><td>${b}</td><td class="n">${c}</td><td class="n">${d}</td><td class="n">${e}</td></tr>`).join('')}</tbody></table>`;
+const recentLines = (rows) => lines(rows.map(([when, mode, time, wpm, acc, v]) => line(mode, `${when}. ${time}${acc === 'None' ? '' : ` at ${acc}`}`, fig(wpm, 'WPM', `summary-saved.html?variant=${v}`))));
 const pin = (x, y, text) => `<span class="pin" style="left:calc(50% + ${(x - 7.5).toFixed(2)} * (var(--key) + var(--key-gap)));top:calc(50% + ${(y - 3.5).toFixed(2)} * (var(--key) + var(--key-gap)))">${text}</span>`;
+// The last three sessions fit beside the start; Statistics has the rest.
+const homeStatsHero = (leadOf, rows) => hero({
+  ...leadOf,
+  side: `${otherSessions(rows)}
+  ${part('Recent sessions', region({
+    full: `${v2('many paste', recentLines(RECENT.slice(0, 3)))}${v2('few', recentLines(RECENT.slice(0, 2)))}`,
+    rows: 4,
+    empty: ['No sessions yet', 'Your first session shows up here.', ''],
+    error: ['Sessions could not be loaded', 'Your journal is safe. Rebuild the statistics from it.', ''],
+  }), '<a class="link" href="statistics.html">Statistics</a>')}`,
+});
 const homeStats = page({
   title: 'Keymind: home with statistics',
   description: 'Home once statistics exist: the relief appears, recent sessions follow, and the start stays first.',
   data: true,
   variants: STAGE2,
   note: 'Empty is the state before the first session. There is no adaptive mode yet.',
-  body: shell('home', `<section class="sheet next">
-    <div class="next__h"><h1>${v2('many few', '<span data-show="full loading error">Start where you left off</span><span data-show="empty">Your first session</span>', true)}${v2('paste', '<span data-show="full">Paste a new text</span><span data-show="loading error">Start where you left off</span><span data-show="empty">Your first session</span>', true)}</h1><p class="start__setup start__setup--inline">${v2('many few', '<b>Words</b><span>25 words from the 1,000 most common</span>', true)}${v2('paste', '<b data-show="full">Texts</b><span data-show="full">A pasted text is not kept, so the last one cannot start again.</span><b data-show="loading empty error">Words</b><span data-show="loading empty error">25 words from the 1,000 most common</span>', true)}</p></div>
-    ${region({
-      full: `${v2('many paste', `<div class="map">${relief({ seedValue: 7 })}${keyboard({ targets: ['KeyE', 'KeyS'], cls: 'kbd--map' })}${pin(3.5, 1.5, '<b>E</b> 212 ms')}${pin(2.25, 2.5, '<b>S</b> 188 ms')}</div>`)}
-        ${v2('few', `<div class="map">${relief({ weak: [['KeyE', 0.5], ['KeyP', 0.35]], seedValue: 7 })}${keyboard({ targets: [], cls: 'kbd--map' })}<p class="map__note">Drawn from 3 sessions, so it will shift as you type more.</p></div>`)}`,
-      loading: '<div class="sk"><i style="--w:100%;height:190px"></i></div>',
-      empty: flatMap('The ground is flat for now. Your first session raises the first hills.'),
-      error: ['The statistics could not be read', 'Your journal is safe. Rebuild the statistics from it and the map comes back.', '<button class="btn" type="button">Rebuild from the journal</button>'],
-    })}
-    <div class="next__a"><div class="start__a">${v2('many few', '<a class="btn btn--primary" href="plain-words.html" autofocus>Start session</a><a class="btn btn--quiet" href="session-setup.html">Change setup</a>', true)}${v2('paste', '<span data-show="full"><a class="btn btn--primary" href="session-setup.html?variant=texts-paste" autofocus>Paste a text</a></span><span data-show="loading empty error"><span class="start__a"><a class="btn btn--primary" href="plain-words.html" autofocus>Start session</a><a class="btn btn--quiet" href="session-setup.html">Change setup</a></span></span>', true)}</div><a class="link" href="statistics.html">Open statistics</a></div>
-  </section>
-  <div class="twocol">
-    ${v2('many few', quickRows([ROW_WALDEN, ROW_ZEN]))}${v2('paste', quickRows([ROW_WORDS, ROW_ZEN]))}
-    ${sec('Recent sessions', region({
-      full: `${v2('many paste', recentTable(RECENT))}${v2('few', recentTable(RECENT.slice(0, 3)))}`,
-      rows: 4,
-      empty: ['No sessions yet', 'Your first session shows up here.', ''],
-      error: ['Sessions could not be loaded', 'Your journal is safe. Rebuild the statistics from it.', ''],
-    }))}
+  body: shell('home', `<div class="cv">
+  ${v2('many few', homeStatsHero(WORDS_LEAD, [ROW_WALDEN, ROW_ZEN]))}${v2('paste', `<div data-show="full">${homeStatsHero(noRepeatLead(NO_REPEAT.paste), [ROW_WORDS, ROW_ZEN])}</div><div data-show="loading empty error">${homeStatsHero(WORDS_LEAD, [ROW_WALDEN, ROW_ZEN])}</div>`)}
+  ${band('Your keys', region({
+    full: `${v2('many paste', `<div class="map">${relief({ seedValue: 7 })}${keyboard({ targets: ['KeyE', 'KeyS'], cls: 'kbd--map' })}${pin(3.5, 1.5, '<b>E</b> 212 ms')}${pin(2.25, 2.5, '<b>S</b> 188 ms')}</div>`)}
+      ${v2('few', `<div class="map">${relief({ weak: [['KeyE', 0.5], ['KeyP', 0.35]], seedValue: 7 })}${keyboard({ targets: [], cls: 'kbd--map' })}<p class="map__note">Drawn from 3 sessions, so it will shift as you type more.</p></div>`)}`,
+    loading: '<div class="sk"><i style="--w:100%;height:190px"></i></div>',
+    empty: flatMap('The ground is flat for now. Your first session raises the first hills.'),
+    error: ['The statistics could not be read', 'Your journal is safe. Rebuild the statistics from it and the map comes back.', '<button class="btn" type="button">Rebuild from the journal</button>'],
+  }), '<a class="link" href="statistics.html">Open statistics</a>')}
   </div>`, { nav: ['home', 'stats', 'settings'], gam: false }),
 });
 
@@ -110,7 +110,7 @@ const homeStats = page({
 const NOW = [['words', 'Words'], ['texts', 'Texts'], ['zen', 'Zen']];
 const FUTURE = [['adaptive', 'Adaptive'], ['words', 'Words'], ['texts', 'Texts'], ['zen', 'Zen'], ['symbols', 'Symbols'], ['code', 'Code'], ['ghost', 'Ghost'], ['music', 'Music'], ['video', 'Video']];
 const firstOf = { words: 'words-count', texts: 'texts-passage', zen: 'zen' };
-const rail = (now, list = NOW) => `<nav class="rail" aria-label="Modes">${list.map(([id, label]) => `<a class="rail__i" href="?variant=${firstOf[id] ?? 'future'}" data-go="${firstOf[id] ?? 'future'}"${id === now ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
+const rail = (now, list = NOW) => `<nav class="rail" aria-label="Modes">${list.map(([id, label]) => `<a class="rail__i" href="?variant=${firstOf[id] ?? 'future'}" data-go="${firstOf[id] ?? 'future'}"${id === now ? ' aria-current="page"' : ''}><span>${label}</span></a>`).join('')}</nav>`;
 const segGo = (label, opts) => `<span class="seg" role="group" aria-label="${label}">${opts.map(([text, go, on]) => `<button type="button" ${go ? `data-go="${go}"` : 'data-pick'} aria-pressed="${Boolean(on)}">${text}</button>`).join('')}</span>`;
 const row = (title, text, control) => `<div class="setting"><div><p class="setting__t">${title}</p>${text ? `<p class="setting__d">${text}</p>` : ''}</div><div class="setting__c">${control}</div></div>`;
 const foot = ({ sum, label = 'Start session', href = 'plain-words.html', off = false, why = '' }) => `<div class="setup__foot">
@@ -189,8 +189,8 @@ const sessionSetup = page({
   description: 'Choose a mode and its options. Every mode remembers its own setup, and Home starts the last one directly.',
   variants: SETUP,
   note: 'Controls that change the panel work. The rail holds nine modes without scrolling at 720 x 480.',
-  body: shell('home', `<div class="page-head page-head--setup"><h1>Set up a session</h1><a class="link" href="home-now.html">Back to home</a></div>
-${Object.entries(views).map(([id, html]) => vs(id, html)).join('\n')}`, { nav: ['home', 'settings'], gam: false, figure: { shape: 'sphere', paint: 'amber', x: 0.95, y: -60, size: 220 } }),
+  body: shell('home', `<div class="cv cv--setup">${head({ title: display('Set up a session'), actions: '<a class="link" href="home-now.html">Back to home</a>' })}
+<div>${Object.entries(views).map(([id, html]) => vs(id, html)).join('\n')}</div></div>`, { nav: ['home', 'settings'], gam: false }),
 });
 
 // ---- Typing without a keyboard: the main screen until the keyboard arrives.
@@ -309,11 +309,18 @@ const messages = page({
   }),
 });
 
-// ---- Plain summaries: only what a Words, Texts or Zen session really has. A result is drawn in teal.
-const RESULT = { shape: 'sphere', paint: 'teal', x: 0.88, y: 10, size: 280 };
-const fig = (value, label, lead = false) => `<div class="figure${lead ? ' figure--lead' : ''}"><b>${value}</b><span>${label}</span></div>`;
+// ---- Plain summaries: only what a Words, Texts or Zen session really has. A result is drawn in teal: the
+// speed is the one big figure, the rest are tiles beside it.
+const RESULT = { paint: 'teal' };
 const RHYTHM_NOTE = 'Rhythm evenness is how steady the gaps between your keys were. Higher is steadier.';
-const result = ({ lead, rest, note = RHYTHM_NOTE }) => `<div class="result"><div class="result__lead">${lead.map(([value, label]) => fig(value, label, true)).join('')}</div><div class="result__rest">${rest.map(([value, label]) => fig(value, label)).join('')}</div>${note ? `<p class="result__note">${note}</p>` : ''}</div>`;
+// A state other than full has no figure to show, so the heading takes its place.
+const resultHero = ({ h, wait = h, sub, fig: { lead: [[value, unit], ...lead], rest, note = RHYTHM_NOTE }, extra, states, actions }) => hero({
+  label: `<span data-show="full">${h}</span>`,
+  title: `<span data-show="full">${huge(value)}<span class="cv-headline cv-unit">${unit}</span></span><span data-show="loading empty error">${display(wait)}</span>`,
+  body: `<span data-show="full">${sub}</span>`,
+  actions,
+  side: region({ full: `${part('This session', tiles([...lead, ...rest]))}${extra ? `<div class="cv-extra">${extra}</div>` : ''}${note ? `<p class="cv-muted">${note}</p>` : ''}`, rows: 3, ...states }),
+});
 const SUMMARY = [['words', 'Words, by count'], ['time', 'Words, by time'], ['text', 'Text, passage'], ['file', 'Text, from a file'], ['zen', 'Zen'], ['early-count', 'Ended early, by count'], ['early-time', 'Ended early, by time'], ['early-file', 'Ended early, from a file'], ['short', 'Ended very early']];
 const vr = variantsOf(SUMMARY);
 const summaryBody = {
@@ -333,14 +340,14 @@ const summaryPlain = page({
   data: true,
   variants: SUMMARY,
   note: 'The adaptive summary with transitions and XP is a separate mockup.',
-  body: shell('home', `${Object.entries(summaryBody).map(([id, s]) => vr(id, `<div class="page-head page-head--stack"><h1>${s.h}</h1><p>${s.sub}</p></div>
-    ${region({
-      full: `${result(s.fig)}${s.extra ? `<div class="result__extra">${s.extra}</div>` : ''}`,
-      rows: 3,
+  body: shell('home', `<div class="cv">${Object.entries(summaryBody).map(([id, r]) => vr(id, resultHero({
+    ...r,
+    states: {
       empty: ['Nothing was typed', 'No session was recorded, so there is nothing to show. The app goes straight home in this case.', ''],
       error: ['The summary could not be read', 'Your typing is safe in the journal. Later sessions are not affected.', ''],
-    })}
-    <div class="row row--next"><a class="btn btn--primary btn--big" href="${s.next}">${s.nextLabel}</a><a class="btn btn--big" href="session-setup.html">Change setup</a><a class="link" href="home-now.html">Back to home</a></div>`)).join('\n')}`, { nav: ['home', 'settings'], gam: false, figure: RESULT }),
+    },
+    actions: `<a class="btn btn--primary btn--big" href="${r.next}">${r.nextLabel}</a><a class="btn btn--big" href="session-setup.html">Change setup</a><a class="link" href="home-now.html">Back to home</a>`,
+  }))).join('\n')}</div>`, { nav: ['home', 'settings'], gam: false, figure: RESULT }),
 });
 
 // ---- Saved summaries: the numbers from the sessions table, with no journal read (ADR-0009). The text,
@@ -357,20 +364,19 @@ const savedBody = {
   'home-words': { from: 'home', h: 'Session complete', sub: 'Words, 25 words from the 1,000 most common. Today, 12:04.', fig: { lead: [['58', 'WPM'], ['97.2%', 'Accuracy']], rest: [['291', 'CPM'], ['84%', 'Rhythm evenness'], ['00:27', 'Time']] } },
 };
 // The heading waits for the row, so a loading or unreadable session is only "Session".
+const UNREADABLE = ['This session could not be read', 'Your journal is safe. Rebuild the statistics from it.', '<button class="btn" type="button">Rebuild from the journal</button>'];
 const summarySaved = page({
   title: 'Keymind: saved session summary',
   description: 'A past session opened from Recent sessions or a record: the saved figures, what the session was, when, and the way back.',
   data: true,
   variants: SAVED,
   note: 'Empty cannot happen here: a row that is missing reads as could not be read.',
-  body: Object.entries(savedBody).map(([id, s]) => vsv(id, shell(s.from, `<div class="page-head page-head--stack"><h1><span data-show="full">${s.h}</span><span data-show="loading empty error">Session</span></h1><p data-show="full">${s.sub}</p></div>
-    ${region({
-      full: result(s.fig),
-      rows: 3,
-      empty: ['This session could not be read', 'Your journal is safe. Rebuild the statistics from it.', '<button class="btn" type="button">Rebuild from the journal</button>'],
-      error: ['This session could not be read', 'Your journal is safe. Rebuild the statistics from it.', '<button class="btn" type="button">Rebuild from the journal</button>'],
-    })}
-    <div class="row row--next"><a class="btn btn--primary btn--big" href="${s.from === 'stats' ? 'statistics.html' : 'home-stats.html'}" autofocus>${s.from === 'stats' ? 'Back to statistics' : 'Back to home'}</a></div>`, { nav: ['home', 'stats', 'brain', 'settings'], gam: false, figure: RESULT }))).join('\n'),
+  body: Object.entries(savedBody).map(([id, r]) => vsv(id, shell(r.from, `<div class="cv">${resultHero({
+    ...r,
+    wait: 'Session',
+    states: { empty: UNREADABLE, error: UNREADABLE },
+    actions: `<a class="btn btn--primary btn--big" href="${r.from === 'stats' ? 'statistics.html' : 'home-stats.html'}" autofocus>${r.from === 'stats' ? 'Back to statistics' : 'Back to home'}</a>`,
+  })}</div>`, { nav: ['home', 'stats', 'brain', 'settings'], gam: false, figure: RESULT }))).join('\n'),
 });
 
 export const sessionPages = {

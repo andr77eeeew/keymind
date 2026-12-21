@@ -1,7 +1,7 @@
 // Paper & Airbrush, part 2: onboarding and every typing screen with a keyboard. Onboarding draws a
 // live figure: amber on the theme and layout steps,
 // teal on the result.
-import { ROWS, codeStream, fingerOf, hand, keyboard, LEFT, page, paper, region, relief, RIGHT, textStream, typedStage, typingScreen, variantsOf } from './lib.mjs';
+import { ROWS, codeStream, display, fingerOf, hand, head, keyboard, LEFT, page, paper, region, relief, RIGHT, textStream, tiles, typedStage, typingScreen, variantsOf } from './lib.mjs';
 
 export function codeOf(ch) {
   for (const row of ROWS) for (const k of row) if (k.base === ch || k.shift === ch) return k.code;
@@ -26,14 +26,11 @@ const onboardingTheme = page({
   description: 'First launch: choose how Keymind looks. The choice applies at once, and System is already selected.',
   variants: THEME_STEP,
   note: 'The whole page repaints when a choice changes, as it does in the app. Continue goes to the first Home.',
-  body: `<div class="ob">${paper({ shape: 'sphere', paint: 'amber', x: 0.92, y: -30, size: 240 })}<header class="top"><span class="wordmark">Keymind</span></header>
+  body: `<div class="ob">${paper({ paint: 'amber', x: 0.92, y: -30, size: 240, slot: true })}<header class="top"><span class="wordmark">Keymind</span></header>
 <main class="ob__body ob__body--narrow">
   <form class="ob__form" action="home-now.html" method="get">
     <input type="hidden" name="data" value="empty">
-    <div class="stack">
-      <h1>How should Keymind look?</h1>
-      <p class="muted">You can change this at any time in Settings.</p>
-    </div>
+    ${head({ title: display('How should Keymind look?'), body: 'You can change this at any time in Settings.' })}
     <fieldset class="pick pick--theme">
       <legend class="visually-hidden">Theme</legend>
       ${themeCard('light', 'Light', 'Dark text on a light page', themePic('light'))}
@@ -41,7 +38,7 @@ const onboardingTheme = page({
       ${themeCard('system', 'System', 'Like Windows, now <span data-scheme-now>light</span>', themeSplit)}
     </fieldset>
     ${vth('save-error', '<div class="state state--error" role="status"><p class="state__h">Your choice could not be saved</p><p>Keymind keeps it for now and asks again at the next launch.</p></div>')}
-    <div class="ob__foot"><button type="submit" class="btn btn--primary">Continue</button></div>
+    <div class="ob__foot"><button type="submit" class="btn btn--primary btn--big">Continue</button></div>
   </form>
 </main></div>`,
 });
@@ -49,13 +46,10 @@ const onboardingTheme = page({
 const onboardingLayout = page({
   title: 'Keymind setup: layout',
   description: 'First run: choose the keyboard layout.',
-  body: `<div class="ob">${paper({ shape: 'sphere', paint: 'amber', x: 0.92, y: -30, size: 240 })}${obTop(0)}
+  body: `<div class="ob">${paper({ paint: 'amber', x: 0.92, y: -30, size: 240, slot: true })}${obTop(0)}
 <main class="ob__body">
-  <div class="stack">
-    <h1>Which layout do you type on?</h1>
-    <p class="muted">Keymind stores the physical key with every press, so adding a layout later keeps your statistics.</p>
-  </div>
-  <fieldset class="pick" style="border:0;padding:0;margin:0">
+  ${head({ title: display('Which layout do you type on?'), body: 'Keymind stores the physical key with every press, so adding a layout later keeps your statistics.' })}
+  <fieldset class="pick pick--rows">
     <legend class="visually-hidden">Keyboard layout</legend>
     <label><input type="radio" name="layout" checked><b>English, QWERTY</b><span>Available now</span></label>
     <label><input type="radio" name="layout" disabled><b>Russian</b><span>Planned</span></label>
@@ -68,7 +62,7 @@ const onboardingLayout = page({
   </div>
   <div class="ob__foot">
     <span class="muted" style="font-size:var(--text-sm)">You can change this in Settings.</span>
-    <a class="btn btn--primary" href="onboarding-test.html">Continue to the test</a>
+    <a class="btn btn--primary btn--big" href="onboarding-test.html">Continue to the test</a>
   </div>
 </main></div>`,
 });
@@ -94,28 +88,22 @@ const onboardingTest = page({
 const onboardingResult = page({
   title: 'Keymind setup: your relief',
   description: 'First run: the starting skill relief and the figures of the test.',
-  body: `<div class="ob">${paper({ shape: 'sphere', paint: 'teal', x: 0.92, y: -30, size: 240 })}${obTop(2)}
+  body: `<div class="ob">${paper({ paint: 'teal', x: 0.92, y: -30, size: 240, slot: true })}${obTop(2)}
 <main class="ob__body">
-  <div class="page-head">
-    <h1>This is your starting relief</h1>
-    <p>The higher the ground under a key, the slower or less accurate you are on it.</p>
-  </div>
+  ${head({
+    title: display('This is your starting relief'),
+    body: 'The higher the ground under a key, the slower or less accurate you are on it.',
+    extra: `<div class="cv-extra">${tiles([['34', 'WPM'], ['93%', 'Accuracy'], ['61%', 'Rhythm evenness']])}</div>`,
+  })}
   <div class="map">
     ${relief({ seedValue: 11 })}
     ${keyboard({ targets: ['KeyE', 'KeyS', 'KeyP'], cls: 'kbd--map' })}
     ${mapPin(4, 1.5, '<b>E</b> 212 ms')}
     ${mapPin(10.5, 1.5, '<b>P</b> 205 ms')}
   </div>
-  <div class="grid">
-    <div class="figures s6">
-      <div class="figure"><b>34</b><span>WPM</span></div>
-      <div class="figure"><b>93%</b><span>Accuracy</span></div>
-      <div class="figure"><b>61%</b><span>Rhythm evenness</span></div>
-    </div>
-  </div>
   <div class="ob__foot">
-    <a class="btn btn--quiet" href="onboarding-test.html">Retake the test</a>
-    <a class="btn btn--primary" href="typing-words.html">Start your first session</a>
+    <a class="link" href="onboarding-test.html">Retake the test</a>
+    <a class="btn btn--primary btn--big" href="typing-words.html">Start your first session</a>
   </div>
 </main></div>`,
 });
