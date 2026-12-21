@@ -1,6 +1,7 @@
 // What the first builds of the app need: starting a session, Home before there is data, the typing
 // screen without a keyboard, Zen, messages while typing, and plain summaries.
 import { band, display, esc, fig, go, head, hero, huge, keyboard, line, lines, meter, page, part, region, relief, runBar, shell, textStream, tiles, typedStage, typingScreen, variantsOf } from './lib.mjs';
+import { codeChar, codeGram, errorsPart } from './screens-practice.mjs';
 
 // ---- Sample copy, written for the mockups or in the public domain
 const WALDEN = 'I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.';
@@ -357,12 +358,12 @@ const messages = page({
 const RESULT = { paint: 'teal' };
 const RHYTHM_NOTE = 'Rhythm evenness is how steady the gaps between your keys were. Higher is steadier.';
 // A state other than full has no figure to show, so the heading takes its place.
-const resultHero = ({ h, wait = h, sub, fig: { lead: [[value, unit], ...lead], rest, note = RHYTHM_NOTE }, extra, states, actions }) => hero({
+const resultHero = ({ h, wait = h, result = null, sub, fig: { lead: [[value, unit], ...lead], rest, note = RHYTHM_NOTE }, extra, states, actions }) => hero({
   label: `<span data-show="full">${h}</span>`,
-  title: `<span data-show="full">${huge(value)}<span class="cv-headline cv-unit">${unit}</span></span><span data-show="loading empty error">${display(wait)}</span>`,
+  title: `<span data-show="full">${result ?? `${huge(value)}<span class="cv-headline cv-unit">${unit}</span>`}</span><span data-show="loading empty error">${display(wait)}</span>`,
   body: `<span data-show="full">${sub}</span>`,
   actions,
-  side: region({ full: `${part('This session', tiles([...lead, ...rest]))}${extra ? `<div class="cv-extra">${extra}</div>` : ''}${note ? `<p class="cv-muted">${note}</p>` : ''}`, rows: 3, ...states }),
+  side: region({ full: `${part('This session', tiles([...(result ? [[value, unit]] : []), ...lead, ...rest]))}${extra ? `<div class="cv-extra">${extra}</div>` : ''}${note ? `<p class="cv-muted">${note}</p>` : ''}`, rows: 3, ...states }),
 });
 const SUMMARY = [['words', 'Words, by count'], ['time', 'Words, by time'], ['text', 'Text, passage'], ['file', 'Text, from a file'], ['zen', 'Zen'], ['early-count', 'Ended early, by count'], ['early-time', 'Ended early, by time'], ['early-file', 'Ended early, from a file'], ['short', 'Ended very early']];
 const vr = variantsOf(SUMMARY);
@@ -396,7 +397,7 @@ const summaryPlain = page({
 // ---- Saved summaries: the numbers from the sessions table, with no journal read (ADR-0009). The text,
 // the cursor and the book title are not in that row, so there is no reading progress, and a passage is
 // named in general words. The only way on is back to where it was opened from.
-const SAVED = [['words', 'From Statistics'], ['closed', 'The app closed during it'], ['file', 'Text from a file'], ['home', 'From Home, a passage'], ['home-words', 'From Home, words']];
+const SAVED = [['words', 'From Statistics'], ['closed', 'The app closed during it'], ['file', 'Text from a file'], ['home', 'From Home, a passage'], ['home-words', 'From Home, words'], ['code', 'Code'], ['symbols', 'Symbols'], ['challenge', 'A challenge'], ['challenge-left', 'A challenge left early'], ['race', 'A ghost race']];
 const vsv = variantsOf(SAVED);
 const CLOSED_NOTE = 'The app closed before this session ended. These figures cover what you typed.';
 const savedBody = {
@@ -405,6 +406,12 @@ const savedBody = {
   file: { from: 'stats', h: 'Session complete', sub: 'Walden, your file. Yesterday, 21:30.', fig: { lead: [['52', 'WPM'], ['99.1%', 'Accuracy']], rest: [['262', 'CPM'], ['87%', 'Rhythm evenness'], ['04:02', 'Time']] } },
   home: { from: 'home', h: 'Session complete', sub: 'A passage from a public-domain book. Today, 11:58.', fig: { lead: [['52', 'WPM'], ['98.1%', 'Accuracy']], rest: [['262', 'CPM'], ['87%', 'Rhythm evenness'], ['00:46', 'Time']] } },
   'home-words': { from: 'home', h: 'Session complete', sub: 'Words, 25 words from the 1,000 most common. Today, 12:04.', fig: { lead: [['58', 'WPM'], ['97.2%', 'Accuracy']], rest: [['291', 'CPM'], ['84%', 'Rhythm evenness'], ['00:27', 'Time']] } },
+  // Code, Symbols, challenges and races keep what is special to them: errors, the target, the result.
+  code: { from: 'home', h: 'Session complete', sub: 'Code, a Rust snippet. Yesterday, 18:40.', fig: { lead: [['41', 'WPM'], ['94.1%', 'Accuracy']], rest: [['205', 'CPM'], ['68%', 'Rhythm evenness'], ['02:41', 'Time']] }, more: errorsPart({ kinds: [22, 7, 4], recovery: ['{', 410], shift: 6 }) },
+  symbols: { from: 'stats', h: 'Session complete', result: `${huge('24')}<span class="cv-headline">ms faster on ${codeGram('(')}</span>`, sub: `Symbols, brackets, focus on ${codeChar('(')}. Nov 4, 19:12.`, fig: { lead: [['34', 'WPM'], ['96.2%', 'Accuracy']], rest: [['171', 'CPM'], ['71%', 'Rhythm evenness'], ['00:52', 'Time']] }, more: `${errorsPart({ kinds: [5, 1, 0], recovery: ['(', 286], shift: 3 })}${part('Targets', `${lines([line(codeChar('('), '312 ms before, 288 ms now. 4.0% errors', fig('−24', 'ms'))])}<p class="cv-muted">Before is the brain's estimate at the start.</p>`)}` },
+  challenge: { from: 'stats', h: 'Sudden death', result: `${huge('212')}<span class="cv-headline">characters</span>`, sub: 'The first error ended the run. Nov 3, 12:30.', fig: { lead: [['56', 'WPM'], ['99.5%', 'Accuracy']], rest: [['280', 'CPM'], ['80%', 'Rhythm evenness'], ['00:45', 'Time']] }, more: errorsPart({ kinds: [1, 0, 0] }) },
+  'challenge-left': { from: 'stats', h: 'Speed ladder', result: display('Session ended early'), sub: 'Left before the end, so this run has no result. Nov 3, 12:22.', fig: { lead: [['49', 'WPM'], ['96.1%', 'Accuracy']], rest: [['244', 'CPM'], ['77%', 'Rhythm evenness'], ['00:52', 'Time']], note: `These figures cover what you typed. ${RHYTHM_NOTE}` }, more: errorsPart({ kinds: [6, 2, 0] }) },
+  race: { from: 'stats', h: 'You beat your ghost', result: `${huge('1.8')}<span class="cv-headline">seconds faster than your ghost</span>`, sub: 'Words, 25 words from the 1,000 most common. Nov 1, 09:05.', ghost: true, fig: { lead: [['63', 'WPM'], ['98.6%', 'Accuracy']], rest: [['314', 'CPM'], ['86%', 'Rhythm evenness'], ['00:25', 'Time']] }, more: errorsPart({ kinds: [2, 0, 0] }) },
 };
 // The heading waits for the row, so a loading or unreadable session is only "Session".
 const UNREADABLE = ['This session could not be read', 'Your journal is safe. Rebuild the statistics from it.', '<button class="btn" type="button">Rebuild from the journal</button>'];
@@ -412,14 +419,15 @@ const summarySaved = page({
   title: 'Keymind: saved session summary',
   description: 'A past session opened from Recent sessions or a record: the saved figures, what the session was, when, and the way back.',
   data: true,
+  gam: true,
   variants: SAVED,
   note: 'Empty cannot happen here: a row that is missing reads as could not be read.',
   body: Object.entries(savedBody).map(([id, r]) => vsv(id, shell(r.from, `<div class="cv">${resultHero({
     ...r,
     wait: 'Session',
     states: { empty: UNREADABLE, error: UNREADABLE },
-    actions: `<a class="btn btn--primary btn--big" href="${r.from === 'stats' ? 'statistics.html' : 'home-stats.html'}" autofocus>${r.from === 'stats' ? 'Back to statistics' : 'Back to home'}</a>`,
-  })}</div>`, { nav: ['home', 'stats', 'brain', 'settings'], gam: false, figure: RESULT }))).join('\n'),
+    actions: `<a class="btn btn--primary btn--big" href="${r.from === 'stats' ? 'statistics-later.html' : 'home.html'}" autofocus>${r.from === 'stats' ? 'Back to statistics' : 'Back to home'}</a>${r.ghost ? '<a class="btn btn--big gam" href="typing-race.html">Race your ghost</a>' : ''}`,
+  })}${r.more ? `<div data-show="full"><div class="cv-band cv-pair">${r.more}</div></div>` : ''}</div>`, { figure: RESULT }))).join('\n'),
 });
 
 export const sessionPages = {
