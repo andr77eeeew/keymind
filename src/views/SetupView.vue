@@ -298,7 +298,7 @@ function confirmDelete(id: string): void {
           href="#"
           :aria-current="session.mode === item.mode ? 'page' : undefined"
           @click.prevent="session.mode = item.mode"
-          >{{ item.label }}</a
+          ><span>{{ item.label }}</span></a
         >
       </nav>
       <section class="setup__p">

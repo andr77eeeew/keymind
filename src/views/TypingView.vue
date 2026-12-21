@@ -297,12 +297,9 @@ function endSession(): void {
 onMounted(async () => {
   // Wrapping is measured, so it has to happen with the real font.
   try {
-    await (isCode
-      ? Promise.all([
-          document.fonts.load('400 21px "JetBrains Mono"'),
-          document.fonts.load('600 21px "JetBrains Mono"'),
-        ])
-      : document.fonts.load('400 30px "Golos Text"'));
+    await document.fonts.load(
+      isCode ? '400 21px "JetBrains Mono"' : '500 30px "Piazzolla"',
+    );
   } catch {
     // The fallback font still works, and a resize would remeasure anyway.
   }

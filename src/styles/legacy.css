@@ -1,0 +1,207 @@
+/* The layouts of Relief, in the colours of Paper & Airbrush, for screens that have not moved to the
+   canvas layouts yet (ADR-0019). Each port takes its part away, and the last one takes the file. */
+
+/* Shared */
+.page-head--stack {
+  display: grid;
+  gap: var(--space-3xs);
+  justify-content: start;
+}
+.stack--secs {
+  gap: var(--space-lg);
+}
+.twocol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md) var(--space-lg);
+}
+@media (max-width: 60rem) {
+  .twocol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Home */
+.next {
+  display: grid;
+  gap: var(--space-md);
+}
+.next__h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-lg);
+}
+.next__a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.start__setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+}
+.start__setup b {
+  font-weight: var(--weight-strong);
+}
+.start__setup span {
+  color: var(--color-muted);
+}
+.start__a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.quick__r {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) auto 3.5rem;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+  padding-block: var(--space-xs);
+  border-top: var(--stroke-hair) solid var(--color-rule);
+  font-size: var(--text-sm);
+}
+.quick__r:first-child {
+  border-top: 0;
+}
+.quick__m {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-md);
+}
+.quick__s {
+  min-width: 0;
+  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-gam="off"] .cleanwide {
+  grid-column: span 12;
+}
+
+/* Setup */
+.page-head--setup {
+  max-width: 1040px;
+}
+
+/* Summaries */
+.result {
+  display: grid;
+  gap: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: var(--stroke-ink) solid var(--color-ink);
+}
+.result__lead,
+.result__rest {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 11rem));
+  gap: var(--space-sm) var(--space-md);
+}
+.figure--lead b {
+  font-size: var(--text-4xl);
+  line-height: 1.1;
+}
+.result__note {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  max-width: 62ch;
+}
+.result__extra {
+  max-width: 420px;
+  margin-top: var(--space-md);
+}
+.levelup {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border-radius: var(--radius-ui);
+  animation: levelup var(--dur-long) var(--ease-settle) both;
+  overflow: clip;
+}
+.levelup b {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  letter-spacing: var(--tracking-display);
+}
+.levelup .link {
+  color: inherit;
+}
+@keyframes levelup {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+html[data-reward-motion="off"] .levelup {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .levelup {
+    animation: none;
+  }
+}
+
+/* Statistics and the Brain */
+.trends-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.grams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-xs);
+  align-items: baseline;
+}
+
+/* Progress */
+.quest {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.quest__t {
+  font-weight: var(--weight-strong);
+}
+.quest__d {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  grid-column: 1 / -1;
+}
+.quest .meter {
+  grid-column: 1 / -1;
+}
+.ach-bar {
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
+.tbl--challenge {
+  table-layout: fixed;
+}
+.tbl--challenge th:nth-child(1) {
+  width: 20%;
+}
+.tbl--challenge th:nth-child(2) {
+  width: 46%;
+}
+.tbl--challenge th:nth-child(4) {
+  width: 14%;
+}

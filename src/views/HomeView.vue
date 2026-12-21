@@ -153,7 +153,7 @@ onMounted(() => {
             @click.prevent="app.go('brain')"
             >Why this session</a
           >
-          <p class="start__setup start__setup--inline">
+          <p class="start__setup">
             <b>{{ primary.name }}</b>
             <span>{{ why }}</span>
           </p>
