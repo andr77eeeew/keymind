@@ -1,14 +1,14 @@
 // Achievements, quests, events, challenges, settings, tray, in Paper & Airbrush, in the canvas layouts.
-import { band, display, fig, gram, head, huge, line, lines, meter, page, part, progressTabs, region, sec, shell, tierMark, variantsOf } from './lib.mjs';
+import { band, display, fig, flame, gram, head, huge, line, lines, meter, page, part, progressTabs, region, sec, shell, streak, streakNote, tierMark, variantsOf } from './lib.mjs';
 
 const TIER = { 1: 'Bronze', 2: 'Silver', 3: 'Gold', 4: 'Platinum' };
-const ach = ({ tier, title, text, state = 'locked', when, value, max, label }) => `<li class="ach is-${state}">
+const ach = ({ tier, title, text, state = 'locked', when, value, max, label, unit = '' }) => `<li class="ach is-${state}">
   ${tierMark(tier)}
   <div>
     <p class="ach__t">${title}</p>
     <p class="ach__d">${text}</p>
     <div class="ach__m"><span class="tag${state === 'earned' ? ' tag--accent' : ''}">${TIER[tier]}</span>${when ? `<span class="muted">${when}</span>` : ''}</div>
-    ${value !== undefined ? meter({ label, value, max, text: `${value} of ${max}` }) : ''}
+    ${value !== undefined ? meter({ label, value, max, text: `${value.toLocaleString('en')} of ${max.toLocaleString('en')}${unit}` }) : ''}
   </div>
 </li>`;
 const hiddenAch = (i) => `<li class="ach is-locked">${tierMark(1, true)}<div><p class="ach__t">Hidden achievement ${i}</p><p class="ach__d">Revealed only after you earn it.</p></div></li>`;
@@ -24,27 +24,32 @@ const achievements = page({
   data: true,
   gam: true,
   body: progress('achievements', {
-    label: '<span data-show="full loading error">Level 14, 2,340 of 3,000 XP</span><span data-show="empty">Level 1, 0 of 500 XP</span>',
-    title: `<span data-show="full">${huge('14')}<span class="cv-headline">of 62 achievements earned</span></span><span data-show="loading empty error">${display('Achievements')}</span>`,
-  }, `<div class="row" style="justify-content:space-between">
+    label: '<span data-show="full loading error">Level 14, 2,340 of 3,100 XP</span><span data-show="empty">Level 1, 0 of 500 XP</span>',
+    title: `<span data-show="full">${huge('14')}<span class="cv-headline">of 42 achievements earned</span></span><span data-show="loading empty error">${display('Achievements')}</span>`,
+  }, `<div data-show="full loading"><div class="row" style="justify-content:space-between">
   <div class="tier-key" aria-label="Tiers are counted by rings">${[1, 2, 3, 4].map((t) => `<span>${tierMark(t)}${TIER[t]}</span>`).join('')}</div>
   <span class="seg" data-toggle role="group" aria-label="Show"><button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Earned</button><button type="button" aria-pressed="false">In progress</button></span>
-</div>
+</div></div>
 ${region({
+    // Real achievements of content/rules/achievements.toml. A limit of a best result says what the number
+    // is: Accuracy, Speed or Best run, and not Best session, which reads oddly beside a challenge.
     full: `${sec('Earned', `<ul class="ach-grid">
       ${ach({ tier: 1, title: 'First steps', text: 'Finish your first session.', state: 'earned', when: 'Sep 12' })}
-      ${ach({ tier: 1, title: 'Ten clean minutes', text: 'Type 10 minutes at 96% or better.', state: 'earned', when: 'Sep 30' })}
-      ${ach({ tier: 2, title: 'Bracket mender', text: 'Cut recovery after { by 100 ms.', state: 'earned', when: 'Oct 21' })}
-      ${ach({ tier: 2, title: 'Three weeks running', text: 'Keep a 21-day streak.', state: 'earned', when: 'Nov 2' })}
-      ${ach({ tier: 3, title: 'Even hand', text: 'Hold 80% rhythm for a 10-minute session.', state: 'earned', when: 'Nov 3' })}
+      ${ach({ tier: 1, title: 'Careful start', text: 'Type 2 minutes in one session at 96% or better.', state: 'earned', when: 'Sep 14' })}
+      ${ach({ tier: 1, title: 'Forty', text: 'Finish a session at 40 WPM.', state: 'earned', when: 'Sep 30' })}
+      ${ach({ tier: 2, title: 'Two weeks running', text: 'Keep a 14-day streak.', state: 'earned', when: 'Oct 26' })}
+      ${ach({ tier: 2, title: 'Still standing', text: 'Type 500 characters in Sudden death.', state: 'earned', when: 'Nov 3' })}
+      ${ach({ tier: 1, title: 'Past self', text: 'Beat your ghost.', state: 'earned', when: 'Nov 4' })}
     </ul>`)}
     ${sec('In progress', `<ul class="ach-grid">
-      ${ach({ tier: 2, title: 'Level ground', text: 'Bring 10 weak transitions under 150 ms.', value: 6, max: 10, label: 'Transitions' })}
-      ${ach({ tier: 3, title: 'Long practice', text: 'Practice for 100 hours.', value: 62, max: 100, label: 'Hours' })}
-      ${ach({ tier: 4, title: 'Flat map', text: 'Every key under 150 ms at 98% accuracy.', value: 31, max: 49, label: 'Keys' })}
-      ${ach({ tier: 4, title: 'Sudden death, 500', text: 'Type 500 characters without one error.', value: 212, max: 500, label: 'Best run' })}
+      ${ach({ tier: 2, title: 'Level ground', text: 'Bring 10 transitions under 150 ms.', value: 6, max: 10, label: 'Transitions' })}
+      ${ach({ tier: 2, title: 'Sixty', text: 'Finish a session at 60 WPM.', value: 58, max: 60, label: 'Best speed', unit: ' WPM' })}
+      ${ach({ tier: 2, title: 'Eyes closed', text: 'Finish Blind mode at 95% accuracy.', value: 94.2, max: 95, label: 'Best run', unit: '%' })}
+      ${ach({ tier: 2, title: 'Climber', text: 'Hold 50 WPM on the speed ladder.', value: 45, max: 50, label: 'Best run', unit: ' WPM' })}
+      ${ach({ tier: 3, title: 'Long practice', text: 'Practice for 100 hours in all.', value: 62, max: 100, label: 'Hours' })}
+      ${ach({ tier: 4, title: 'Flat map', text: 'Every letter under 150 ms at 98% accuracy.', value: 9, max: 26, label: 'Letters' })}
     </ul>`)}
-    ${sec('Hidden', `<ul class="ach-grid">${hiddenAch(1)}${hiddenAch(2)}${hiddenAch(3)}</ul>`, '<span class="muted" style="font-size:var(--text-sm)">9 still hidden</span>')}`,
+    ${sec('Hidden', `<ul class="ach-grid">${hiddenAch(1)}${hiddenAch(2)}${hiddenAch(3)}${hiddenAch(4)}${hiddenAch(5)}</ul>`, '<span class="muted" style="font-size:var(--text-sm)">5 still hidden</span>')}`,
     rows: 6,
     empty: ['No achievements yet', 'Your first one comes with your first session.', '<a class="btn btn--primary" href="typing-words.html">Start session</a>'],
     error: ['Achievements could not be loaded', 'A rule file has an error, so nothing was granted or lost.', '<a class="btn" href="settings.html#data">Open data settings</a>'],
@@ -60,30 +65,27 @@ const quests = page({
   gam: true,
   body: progress('quests', {
     label: 'Streak',
-    title: `<span data-show="full loading error">${huge('23')}<span class="cv-headline">days in a row</span></span><span data-show="empty">${huge('0')}<span class="cv-headline">days, for now</span></span>`,
-    body: '<span data-show="full loading error">One freeze left. It saves a missed day.</span><span data-show="empty">Your first session starts it.</span>',
+    title: `<span data-show="full loading error">${streak(`<span class="huge">23${flame(true)}</span>`, `<span class="huge">22${flame(false)}</span>`)}<span class="cv-headline">days in a row</span></span><span data-show="empty">${huge('0')}<span class="cv-headline">days, for now</span></span>`,
+    body: streakNote,
+    extra: `<div class="st-off"><div data-show="full loading error" class="streak-left">${meter({ label: 'Until today counts', value: 3, max: 5, text: '3 of 5 min' })}</div></div>`,
   }, `${region({
     full: `<div class="cv">
   <div class="cv-pair">
-  ${part('From the brain', lines([
-    questRow(`Bring ${gram('{')} then Enter to 240 ms`, 'Now 262 ms. Your slowest code transition this month.', ['38', 'of 60 ms']),
-    questRow(`Bring ${gram('ss')} under 190 ms`, 'Now 196 ms. Trained in your next adaptive session.', ['9', 'of 15 ms']),
-  ]))}
+  ${part('From the brain', `${lines([questRow(`Bring ${gram('e')} under 392 ms`, 'Now 412 ms, from 436 ms on Monday. 30 XP', ['24', 'of 44 ms'])])}<p class="cv-muted">Your first adaptive session of the week sets one.</p>`)}
   ${part('Your goals', `<div class="stack goals">
-    ${meter({ label: 'Today: minutes', value: 12, max: 20, text: '12 of 20' })}
-    ${meter({ label: 'This week: sessions', value: 3, max: 5, text: '3 of 5' })}
-    ${meter({ label: 'This week: accuracy', value: 96.4, max: 97, text: '96.4 of 97%' })}
-    <p class="muted" style="font-size:var(--text-sm)">Set your own, or let the brain suggest them.</p>
-  </div>`, '<button class="btn btn--sm" type="button">Edit goals</button>')}
+    <div class="st-on">${meter({ label: 'Today', value: 12, max: 20, text: '12 of 20 min' })}</div><div class="st-off">${meter({ label: 'Today', value: 3, max: 20, text: '3 of 20 min' })}</div>
+    ${meter({ label: 'This week', value: 3, max: 5, text: '3 of 5 sessions' })}
+    <p class="muted" style="font-size:var(--text-sm)">Set your own, or let Suggest pick one from your recent days.</p>
+  </div>`, '<a class="btn btn--sm" href="settings.html#goals">Edit goals</a>')}
   </div>
   <div class="cv-pair">
   ${part('Daily', lines([
-    questRow('Type 10 minutes at 96% or better', 'Today', ['7', 'of 10 min']),
-    questRow('Finish a session with no Backspace', 'Today', ['0', 'of 1']),
+    line('Type 10 minutes at 96% or better', 'Today. 20 XP', streak(fig('7', 'of 10 min'), fig('3', 'of 10 min'))),
+    questRow('Finish a session with no Backspace', 'Today. 20 XP', ['0', 'of 1']),
   ]))}
   ${part('Weekly', lines([
-    questRow('Three code sessions', 'Until Sunday', ['1', 'of 3']),
-    questRow('Raise rhythm evenness by 2 points', 'Done', ['2', 'of 2'], true),
+    questRow('Five adaptive sessions', 'Until Sunday. 60 XP', ['3', 'of 5']),
+    questRow('Practice 5 minutes on four days', 'Done. 60 XP earned', ['4', 'of 4'], true),
   ]))}
   </div>
 </div>`,
@@ -93,31 +95,46 @@ const quests = page({
   })}`),
 });
 
+// ---- Events. Always a whole week, Monday to Sunday, like the weekly quests and goal. An event has a main
+// task, whose achievement is its memento, a second task paid like a weekly quest, and one mode with double
+// XP. A past event keeps the progress of its main task. Only Symbol week comes from SPEC: the other
+// names are samples.
+const EVENTS = [['active', 'Event on'], ['done', 'Main task done'], ['none', 'No event this week'], ['first', 'The first event']];
+const ve = variantsOf(EVENTS);
+const eventTask = (done) => part('Tasks', lines([
+  done ? questRow('Type 2,000 symbols', 'Main task. Achievement earned', ['2,000', 'of 2,000'], true) : line('Type 2,000 symbols', 'Main task. Earns the achievement', fig('840', 'of 2,000')),
+  line('Five Symbols sessions', 'Until Sunday. 60 XP', fig(done ? '4' : '3', 'of 5')),
+]));
+const eventRewards = (done) => part('Rewards', `${lines([line('Double XP', 'Every Symbols session, until Sunday', fig(done ? '+186' : '+84', 'XP so far'))])}<ul class="ach-grid">${ach({ tier: 2, title: 'Symbol week', text: 'Type 2,000 symbols during Symbol week.', ...(done ? { state: 'earned', when: 'Nov 4' } : { value: 840, max: 2000, label: 'Symbols' }) })}</ul>`);
+const upcoming = part('Coming up', lines([line('Home row week', 'Nov 16 to 22'), line('Shift week', 'Nov 30 to Dec 6'), line('Long text week', 'Dec 14 to 20')]));
+const past = part('Past events', lines([
+  line('Number week', 'Oct 12 to 18. Achievement earned', fig('1,620', 'of 1,500 digits')),
+  line('Rhythm week', 'Sep 21 to 27', fig('3', 'of 5 sessions')),
+  line('Capital week', 'Aug 31 to Sep 6', fig('212', 'of 600 capitals')),
+]));
 const events = page({
   title: 'Keymind: events',
-  description: 'Time-limited event themes with dates in local content files.',
+  description: 'A theme for a week, Monday to Sunday, with dates in local content files.',
   data: true,
   gam: true,
+  variants: EVENTS,
   body: progress('events', {
-    label: '<span data-show="full">Ends in 4 days</span><span data-show="loading empty error">Events run offline, by your local date</span>',
-    title: `<span data-show="full">${display('Symbol week')}</span><span data-show="loading empty error">${display('Events')}</span>`,
-    body: '<span data-show="full">Nov 2 to 8, 2026. Brackets and Shift pairs earn double XP, and sessions lean on symbols.</span>',
-    actions: '<span data-show="full"><a class="btn btn--primary btn--big" href="typing-code.html">Start a symbol session</a></span>',
+    label: `<span data-show="full">${ve('active done first', 'Until Sunday, Nov 8', true)}${ve('none', 'Events run from Monday to Sunday', true)}</span><span data-show="loading empty error">Events run offline, by your local date</span>`,
+    title: `<span data-show="full">${ve('active done first', display('Symbol week'), true)}${ve('none', display('No event this week'), true)}</span><span data-show="loading empty error">${display('Events')}</span>`,
+    body: `<span data-show="full">${ve('active done first', 'Sessions in the Symbols mode earn double XP. Adaptive keeps to letters.', true)}${ve('none', 'Home row week starts on Monday, Nov 16. Practice earns XP as usual.', true)}</span>`,
+    actions: `<span data-show="full">${ve('active done first', '<a class="btn btn--primary btn--big" href="typing-symbols.html">Start a Symbols session</a>', true)}</span>`,
   }, `${region({
     full: `<div class="cv">
-  <div class="cv-pair">
-  ${part('Your progress', lines([line('Symbols typed', 'A silver achievement at 2,000', fig('840', 'of 2,000')), line('Clean bracket pairs', 'One extra streak freeze at 100', fig('64', 'of 100'))]))}
-  ${part('Rewards', lines([line('Double XP on symbols', 'While the event runs', '<span class="tag tag--accent">Active</span>'), line('Silver achievement, Symbol week', 'At 2,000 symbols'), line('One extra streak freeze', 'At 100 clean pairs')]))}
-  </div>
-  ${band('Other events', lines([line('Home row month', 'Dec 1 to 31', '<span class="tag">Upcoming</span>'), line('Number sprint', 'Oct 12 to 18. Ended', fig('1,620', 'digits')), line('Rhythm week', 'Sep 21 to 27. Ended', fig('+4', 'points'))]))}
+  ${ve('active first', `<div class="cv-pair">${eventTask(false)}${eventRewards(false)}</div>`)}${ve('done', `<div class="cv-pair">${eventTask(true)}${eventRewards(true)}</div>`)}
+  <div class="cv-pair">${upcoming}<div>${ve('active done none', past)}${ve('first', part('Past events', '<p class="cv-muted">An event stays here after its week, with how far you got.</p>'))}</div></div>
 </div>`,
     rows: 5,
-    empty: ['No event this week', 'The next one starts on Dec 1. Practice still earns XP as usual.', ''],
-    error: ['The event could not be read', 'Its content file has an error, so the event is off. Practice still counts.', ''],
+    empty: ['No events are planned', 'Events come from local content files, and none were found. Practice earns XP as usual.', ''],
+    error: ['The events could not be read', 'Their content file has an error, so events are off. Practice still counts.', ''],
   })}`),
 });
 
-const challenge = (name, rule, best, unit) => line(name, rule, `<span class="line__a">${fig(best, unit)}<a class="line__go" href="typing-words.html" aria-label="Start ${name}">Start</a></span>`);
+const challenge = (name, rule, best, unit, href = 'typing-race.html') => line(name, rule, `<span class="line__a">${fig(best, unit)}<a class="line__go" href="${href}" aria-label="Start ${name}">Start</a></span>`);
 const challenges = page({
   title: 'Keymind: challenges',
   description: 'Special conditions: no errors, sudden death, blind mode, speed ladder, ghost race.',
@@ -126,15 +143,16 @@ const challenges = page({
   body: progress('challenges', { title: display('Challenges'), headline: 'Special rules, on purpose' }, `${region({
     full: `<div class="cv-pair">
   ${part('Pick one', lines([
-    challenge('No errors', 'Finish a passage without one mistake.', '312', 'characters'),
-    challenge('Sudden death', 'The first error ends the run.', '212', 'characters'),
-    challenge('Blind mode', 'What you type stays hidden until the end.', '94%', 'accuracy'),
-    challenge('Speed ladder', 'The target speed climbs every 30 seconds.', '62', 'WPM'),
+    challenge('No errors', 'Finish a passage without one mistake.', '312', 'characters', 'typing-challenge.html'),
+    challenge('Sudden death', 'The first error ends the run.', '512', 'characters', 'typing-challenge.html?variant=sudden-death'),
+    challenge('Blind mode', 'What you type stays hidden until the end.', '94.2%', 'accuracy', 'typing-challenge.html?variant=blind'),
+    challenge('Speed ladder', 'The target speed climbs every 30 seconds.', '45', 'WPM', 'typing-challenge.html?variant=speed-ladder'),
   ]), '<span class="cv-muted">The figure is your best.</span>')}
   ${part('Race your ghost', lines([
-    challenge('Walden, passage 12', 'Ghost set on Oct 29.', '64', 'WPM'),
-    challenge('Top 200 words', 'Ghost set on Nov 1.', '71', 'WPM'),
-  ]), '<span class="cv-muted">Your own past run.</span>')}
+    challenge('Walden', 'Ghost set on Oct 29.', '64', 'WPM'),
+    challenge('25 words, top 1,000', 'Ghost set on Nov 4.', '63', 'WPM'),
+    challenge('Adaptive, focus e', 'Ghost set on Nov 4.', '58', 'WPM'),
+  ]), '<span class="cv-muted">The figure is your best run.</span>')}
 </div>`,
     rows: 6,
     empty: ['No challenges available', 'Challenges come from local content files, and none were found.', '<a class="btn" href="settings.html#data">Open data settings</a>'],
@@ -143,23 +161,32 @@ const challenges = page({
 });
 
 // ---- Settings
+// A switch takes the title of its row as its name: On and Off alone say nothing to a screen reader.
 const sw = (id, on = true, attrs = '') => `<label class="switch"><input type="checkbox" role="switch" id="${id}"${on ? ' checked' : ''} ${attrs}><span class="switch__t"></span><span class="switch__state">${on ? 'On' : 'Off'}</span></label>`;
 const seg = (label, opts, active = 0, dis = []) => `<span class="seg" data-toggle role="group" aria-label="${label}">${opts.map((o, i) => `<button type="button" aria-pressed="${i === active}"${dis.includes(i) ? ' disabled' : ''}>${o}</button>`).join('')}</span>`;
 const sel = (id, label, opts, active = 0) => `<select class="select" id="${id}" aria-label="${label}">${opts.map((o, i) => `<option${i === active ? ' selected' : ''}>${o}</option>`).join('')}</select>`;
-const setting = (title, text, control, { dep, labelFor } = {}) => `<div class="setting${dep ? ' setting--dep' : ''}"${dep ? ` data-dep="${dep}"` : ''}><div>${labelFor ? `<label class="setting__t" for="${labelFor}">${title}</label>` : `<p class="setting__t">${title}</p>`}${text ? `<p class="setting__d">${text}</p>` : ''}</div><div class="setting__c">${control}</div></div>`;
+const setting = (title, text, control, { dep, labelFor } = {}) => `<div class="setting${dep ? ' setting--dep' : ''}"${dep ? ` data-dep="${dep}"` : ''}><div>${labelFor ? `<label class="setting__t" for="${labelFor}">${title}</label>` : `<p class="setting__t">${title}</p>`}${text ? `<p class="setting__d">${text}</p>` : ''}</div><div class="setting__c">${control.replace('role="switch"', `role="switch" aria-label="${title}"`)}</div></div>`;
 const group = (id, title, inner) => `<section class="sec" id="${id}"><header class="sec__h"><h2>${title}</h2></header>${inner}</section>`;
 // Settings, Data: the statistics row in each state of a rebuild. A rebuild never blocks typing, so only
 // the button waits. Lines left out stay said under the row until the journal changes.
-const DATA = [['idle', 'Data, as usual'], ['rebuilding', 'Data, rebuilding'], ['rebuilt', 'Data, rebuilt'], ['rebuild-error', 'Data, rebuild failed'], ['damaged', 'Data, journal lines left out']];
+const DATA = [['idle', 'As usual'], ['goal-error', 'Goals, not a number in range'], ['goal-none', 'Goals, nothing to suggest yet'], ['rebuilding', 'Data, rebuilding'], ['rebuilt', 'Data, rebuilt'], ['rebuild-error', 'Data, rebuild failed'], ['damaged', 'Data, journal lines left out']];
 const vd = variantsOf(DATA);
 const REBUILD = '<button class="btn" type="button">Rebuild from the journal</button>';
 const statsRow = (extra = '', button = REBUILD) => `<div class="setting"><div><p class="setting__t">Statistics</p><p class="setting__d">Worked out from your journal. Rebuilding reads the journal again and does not change it.</p>${extra}</div><div class="setting__c">${button}</div></div>`;
 const STATS_ROW = [
-  vd('idle', statsRow()),
+  vd('idle goal-error goal-none', statsRow()),
   vd('rebuilding', statsRow('<p class="setting__d" role="status">Rebuilding. You can keep typing.</p>', '<button class="btn" type="button" disabled>Rebuild from the journal</button>')),
   vd('rebuilt', statsRow('<p class="setting__d" role="status">The statistics were rebuilt.</p>')),
   vd('rebuild-error', statsRow('<p class="field__error" role="alert">The statistics could not be rebuilt: the journal folder could not be read at C:\\Users\\me\\AppData\\Roaming\\Keymind\\journal: Access is denied.</p>')),
   vd('damaged', statsRow('<p class="setting__d">3 lines of the journal could not be read and were left out.</p>')),
+].join('');
+// Goals: minutes a day and sessions a week. A number is saved when the field is left, and only in range.
+const goalMinutes = ({ value = 20, help = 'Suggest sets 25 minutes, the middle of your recent days.', off = false, error = false }, id) => `<div class="setting setting--dep" data-dep="s-gam"><div><label class="setting__t" for="${id}">Daily goal, minutes</label><p class="setting__d">${help}</p>${error ? `<p class="field__error" id="${id}-e" role="alert">Use a whole number from 1 to 600.</p>` : ''}</div><div class="setting__c"><input class="input input--num" id="${id}" type="number" inputmode="numeric" min="1" max="600" value="${value}"${error ? ` aria-invalid="true" aria-describedby="${id}-e"` : ''}><button type="button" class="btn btn--sm"${off ? ' disabled' : ''}>Suggest</button></div></div>`;
+const GOALS_ROWS = [
+  vd('idle rebuilding rebuilt rebuild-error damaged', goalMinutes({}, 's-goal-1')),
+  vd('goal-error', goalMinutes({ value: 0, error: true }, 's-goal-2')),
+  vd('goal-none', goalMinutes({ value: 15, help: 'Suggest needs three days of practice to go on.', off: true }, 's-goal-3')),
+  setting('Weekly goal, sessions', 'Sessions of at least ten seconds of practice, Monday to Sunday.', '<input class="input input--num" id="s-week" type="number" inputmode="numeric" min="1" max="100" value="5">', { dep: 's-gam', labelFor: 's-week' }),
 ].join('');
 const NAV = [['typing', 'Typing'], ['code', 'Code'], ['progress', 'Progress'], ['brain', 'Brain'], ['reminders', 'Reminders'], ['app', 'App'], ['layouts', 'Layouts'], ['sync', 'Sync'], ['integrations', 'Integrations'], ['data', 'Data']];
 
@@ -168,30 +195,33 @@ const settings = page({
   description: 'Every policy and feature, on by default and switchable.',
   gam: true,
   variants: DATA,
-  note: 'The states change only the Statistics row under Data.',
-  body: shell('settings', `<div class="cv">${head({ figure: false, title: display('Settings'), body: 'Everything can be turned off. Only sync starts off, until you pick a target.' })}
+  note: 'The states change the goal rows under Progress and the Statistics row under Data.',
+  body: shell('settings', `<div class="cv">${head({ figure: false, title: display('Settings'), body: 'Everything can be turned off. Two things start off: auto-closing brackets, and sync until you pick a target.' })}
 <div class="set-layout">
   <nav class="set-nav" aria-label="Settings sections">${NAV.map(([id, label]) => `<a href="#${id}">${label}</a>`).join('')}</nav>
   <div class="set-body">
     ${group('typing', 'Typing', [
-    setting('Backspace', 'Corrections are allowed everywhere. The original error is always counted.', seg('Backspace', ['Allowed', 'Blocked in Adaptive'])),
+    setting('Backspace', 'When blocked, a correction does nothing in Adaptive. The other modes always allow it. The original error is always counted.', seg('Backspace', ['Allowed', 'Blocked in Adaptive'])),
     setting('On error', 'Keep typing, or wait for the right key.', seg('On error', ['Keep going', 'Stop until correct'])),
+    setting('Letters', 'Adaptive starts with six common letters and opens the next one when all of them are learned. Any letter you already type well opens at once.', seg('Letters', ['By frequency', 'All at once'])),
     setting('Live figures', 'WPM, accuracy and elapsed time while you type. A time limit always shows, and the summary keeps every figure.', sw('s-figures')),
     setting('On-screen keyboard', 'The finger hint is part of the keyboard.', sel('s-kbd', 'On-screen keyboard', ['On, with finger hint', 'Only on error', 'Off']), { labelFor: 's-kbd' }),
     setting('Sounds', '', sw('s-sound')),
     setting('Sound set', '', sel('s-soundset', 'Sound set', ['Soft', 'Mechanical', 'Tick']), { dep: 's-sound', labelFor: 's-soundset' }),
   ].join(''))}
     ${group('code', 'Code', [
-    setting('Indents', 'Auto-indent moves you past the indent after Enter.', seg('Indents', ['Automatic', 'Type them'])),
-    setting('Indent with', '', seg('Indent with', ['Spaces', 'Tabs'])),
-    setting('Auto-close brackets', 'Typing { also places }.', sw('s-brackets')),
-    setting('Show special symbols', 'Line ends and indent dots.', sw('s-symbols')),
+    setting('Indents', 'Automatic moves you past the indent after Enter.', seg('Indents', ['Automatic', 'Type them'])),
+    setting('Indent with', 'For indents you type. One Tab is one level.', seg('Indent with', ['Spaces', 'Tabs'], 0, [0, 1])),
+    setting('Auto-close brackets', 'Typing { also places }, and the cursor jumps over it. You get no practice on closing brackets then.', sw('s-brackets', false)),
+    setting('Show special symbols', 'Line ends, indent dots and bolder symbols.', sw('s-symbols')),
   ].join(''))}
     ${group('progress', 'Progress', [
-    setting('Gamification', 'Off is clean mode: no XP, levels, quests, events or achievements anywhere.', sw('s-gam')),
-    setting('Streaks', '', sw('s-streak'), { dep: 's-gam' }),
-    setting('Streak freeze', 'A freeze saves a missed day.', sw('s-freeze'), { dep: 's-gam' }),
-    setting('Reward animations', 'Shown away from the text and never over it.', sw('s-reward'), { dep: 's-gam' }),
+    setting('Gamification', 'Off is clean mode: no XP, levels, quests, events or achievements anywhere. Turned back on, it grants what you earned meanwhile.', sw('s-gam')),
+    setting('Events', 'A theme for one week, with two tasks and double XP in one mode. Off hides the tab and the extra XP.', sw('s-events'), { dep: 's-gam' }),
+    setting('Streaks', 'A day counts at five minutes of practice. Off hides the streak.', sw('s-streak'), { dep: 's-gam' }),
+    setting('Streak freeze', 'A freeze saves a missed day. You earn one every 7 days and keep up to two.', sw('s-freeze'), { dep: 's-gam' }),
+    `<div id="goals">${GOALS_ROWS}</div>`,
+    setting('Reward animations', 'Rewards show at the bottom edge, never over the text. Off shows them without movement.', sw('s-reward'), { dep: 's-gam' }),
     setting('Tips', 'Each tip shows the data behind it.', sw('s-tips')),
   ].join(''))}
     ${group('brain', 'Brain', [
@@ -214,7 +244,7 @@ const settings = page({
     setting('Layout', 'Statistics use the physical key, so they carry over.', `<select class="select" id="s-layout"><option selected>English, QWERTY</option><option disabled>Russian, planned</option><option disabled>Ukrainian, planned</option></select>`, { labelFor: 's-layout' }),
   ].join(''))}
     ${group('sync', 'Sync', [
-    setting('Sync journals', 'Off until you pick a target. Only journals sync, the database stays on this PC.', seg('Sync journals', ['Off', 'Folder', 'Git'], 1)),
+    setting('Sync journals', 'Off until you pick a target. Only journals sync, the database stays on this computer.', seg('Sync journals', ['Off', 'Folder', 'Git'], 1)),
     `<div class="setting setting--dep"><div><label class="setting__t" for="s-folder">Folder</label><p class="setting__d">Google Drive for desktop, OneDrive or Dropbox.</p></div><div class="setting__c"><input class="input" id="s-folder" value="G:\\My Drive\\keymind" aria-invalid="true" aria-describedby="s-folder-e"><p class="field__error" id="s-folder-e">This folder is not available. Is the drive mounted?</p></div></div>`,
     `<div class="setting setting--dep"><div><label class="setting__t" for="s-git">Git remote</label><p class="setting__d">A private repository. Used when the target is Git.</p></div><div class="setting__c"><input class="input" id="s-git" placeholder="git@example.com:me/journals.git" disabled></div></div>`,
   ].join(''))}
@@ -227,7 +257,7 @@ const settings = page({
     setting('Export everything', 'One ZIP with journals and settings.', '<button class="btn" type="button">Export ZIP</button>'),
     setting('Import', 'Merges journals from a ZIP. Nothing is overwritten.', '<button class="btn" type="button">Import ZIP</button>'),
     STATS_ROW,
-    setting('Telemetry', 'None. Your data only leaves this PC through the sync you choose.', '<span class="muted" style="font-size:var(--text-sm)">No telemetry</span>'),
+    setting('Telemetry', 'None. Your data only leaves this computer through the sync you choose.', '<span class="muted" style="font-size:var(--text-sm)">No telemetry</span>'),
   ].join(''))}
   </div>
 </div></div>`),
@@ -245,7 +275,7 @@ const tray = page({
       <li><span>Open Keymind</span></li>
       <li class="sep"></li>
       <li class="is-disabled gam"><span>Today: 12 of 20 min</span></li>
-      <li class="is-disabled gam"><span>Streak: 23 days</span></li>
+      <li class="is-disabled gam"><span>Streak: 23 days, today counts</span></li>
       <li class="sep"></li>
       <li><span>Reminders</span><span class="chk">on</span></li>
       <li><span>Quiet until tomorrow</span></li>
@@ -255,7 +285,7 @@ const tray = page({
     <p class="muted" style="font-size:var(--text-xs);margin-top:var(--space-sm);max-width:44ch">A native menu in Tauri 2: text items, checks and separators, in the system look. The two status lines are read-only and update in the background.</p>`)}
   ${sec('Reminder', `<div class="stack">
       <div class="toast"><small>Keymind</small><b>Ten minutes on ea?</b><span>Your weak spot from yesterday. Click to start a short session.</span></div>
-      <div class="toast"><small>Keymind, streak on</small><b>Day 24 is waiting</b><span>Five minutes keeps your streak. Click to start.</span></div>
+      <div class="toast"><small>Keymind, streak on</small><b>Day 23 is waiting</b><span>Five minutes keeps your streak. Click to start.</span></div>
       <div class="toast"><small>Keymind, clean mode</small><b>Time for practice</b><span>Click to start a short session.</span></div>
     </div>
     <p class="muted" style="font-size:var(--text-xs);margin-top:var(--space-sm);max-width:44ch">Title and body only: notification action buttons in the Tauri 2 plugin are mobile only.</p>`)}

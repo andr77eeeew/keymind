@@ -67,6 +67,12 @@ Keymind's rules:
   coordinates put the figure under the text at some window sizes; a box in the layout cannot.
 - Nothing on the typing screen moves on its own. The text no longer glides to the next line, and the
   figure tick is gone.
+- Symbols are typed in the code font, where a bracket, a quote and a backtick are easy to tell apart.
+  Words, Texts and Zen keep Piazzolla.
+- The rule of a challenge stands in the message slot under the text. A whole sentence does not fit the
+  bar at 1100 px, and it has to stay readable while typing.
+- The setup rail has only modes. A ghost race starts from a summary or from Challenges, as in the app
+  (ADR-0014), so "Ghost" is not on it.
 - The primary button is filled with ink, as in the system. The accent, amber, marks what is "now":
   the current character, the next key and the current selection.
 

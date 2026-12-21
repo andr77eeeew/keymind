@@ -1,5 +1,5 @@
 // Home, the adaptive session summary, statistics and the brain panel, in Paper & Airbrush, in the canvas layouts.
-import { band, display, esc, fig, fingerAvg, fingerErrAvg, fingerNames, go, gram, head, hero, huge, keyboard, keyErr, keyMedian, keyMs, line, lines, medianOf, meter, msStep, errStep, page, part, region, relief, reseed, rnd, sec, shell, tiles, variantsOf } from './lib.mjs';
+import { band, display, errStep, esc, fig, fingerAvg, fingerErrAvg, fingerNames, flame, go, gram, head, hero, huge, keyboard, keyErr, keyMedian, keyMs, line, lines, medianOf, meter, msStep, page, part, region, relief, reseed, rnd, sec, shell, streak, STREAK_KEPT, streakNote, tiles, variantsOf } from './lib.mjs';
 import { mapPin } from './screens-typing.mjs';
 
 // ---- Line chart: one axis, 2px line, last point marked and labelled
@@ -56,40 +56,65 @@ function walk(start, end, noise, s, dec = 0) {
 
 const SESSIONS = [
   ['Today, 12:04', 'Adaptive', '03:06', 58, '97%', 'e −24 ms'],
-  ['Yesterday, 18:40', 'Code', '14:20', 41, '94%', '{ −31 ms'],
+  ['Yesterday, 18:40', 'Code', '02:41', 41, '94%', 'none', 'code'],
   ['Yesterday, 12:01', 'Adaptive', '03:00', 56, '96%', 's −9 ms'],
   ['Nov 2, 20:15', 'Music', '03:48', 52, '93%', 'none'],
   ['Nov 2, 12:10', 'Words', '05:00', 61, '98%', 'none'],
 ];
 
 // ---- Home
-// Home in the canvas style: one big idea on the left (the key the next session works on), the rows of
+// In the canvas style: one big idea on the left (the key the next session works on), the rows of
 // sessions on the right, and the rest of the dashboard below the fold, each part in its own band.
-const home = page({
-  title: 'Keymind: home',
-  description: 'Dashboard: the key the next session works on, other and recent sessions, the relief, level, goals, quests and the event.',
-  data: true,
-  gam: true,
-  body: shell('home', `<div class="cv">
-  ${hero({
-    align: 'end',
-    label: '<span data-show="full">Your next session works on</span><span data-show="empty">Before your first session</span><span data-show="loading error">Your next session</span>',
-    title: `<span data-show="full">${huge('e')}<span class="cv-headline">your slowest key right now</span></span><span data-show="empty">${display('One minute to start')}</span><span data-show="loading error">${display('Adaptive words')}</span>`,
-    body: '<span data-show="full">It takes about 412 ms, and the bar is 343 ms. <mark class="mark">About 3 minutes</mark>, mostly words with e.</span><span data-show="empty">Your first session draws the map of your keys. A short test can draw it first.</span><span data-show="loading">About 3 minutes. The brain is still reading your statistics.</span><span data-show="error">About 3 minutes. Your statistics could not be read, so the brain starts from the most frequent letters.</span>',
-    actions: '<a class="btn btn--primary btn--big" href="typing-words.html" autofocus>Start session</a><a class="link" data-show="full loading error" href="brain-later.html">Why this key</a><a class="link" data-show="empty" href="onboarding-test.html">Take the starting test</a>',
-    note: 'Enter starts it.',
-    side: `${part('Other sessions', lines([
-      line('Words', '25 words from the 1,000 most common', go('Words', 'plain-words.html', 'session-setup.html')),
-      line('Texts', 'Walden, continues at 36%', go('Texts', 'plain-text.html', 'session-setup.html?variant=file-list')),
-      line('Zen', 'No setup and no figures', go('Zen', 'typing-zen.html', '')),
-    ]), '<a class="link" href="session-setup.html">All modes</a>')}
+// The other modes keep the order they were used in, and each row says what it would repeat. A Symbols
+// row names the set and the length, because its focus is picked again. When the last session was in
+// another mode, that mode takes the lead; if its folder is gone, the lead says so (ADR-0007, ADR-0016).
+const HOME = [['adaptive', 'Adaptive leads'], ['code', 'Last session was Code'], ['symbols', 'Last session was Symbols'], ['folder-removed', 'Code folder removed from the list'], ['folder-missing', 'Code folder not found'], ['folder-device', 'Code folder on another computer'], ['folder-row', 'A Code row cannot repeat']];
+const vh = variantsOf(HOME);
+const START = (href, label = 'Start session') => `<a class="btn btn--primary btn--big" href="${href}" autofocus>${label}</a>`;
+const change = (href) => `<a class="link" href="${href}">Change setup</a>`;
+const choose = (label, href) => `<span class="line__a"><a class="line__go" href="${href}">${label}</a></span>`;
+const ROW = {
+  adaptive: line('Adaptive', 'The brain picks the session', go('Adaptive', 'typing-words.html', '')),
+  words: line('Words', '25 words from the 1,000 most common', go('Words', 'plain-words.html', 'session-setup.html')),
+  texts: line('Texts', 'Walden, continues at 36%', go('Texts', 'plain-text.html', 'session-setup.html?variant=file-list')),
+  code: line('Code', 'A Rust snippet', go('Code', 'typing-code.html', 'session-setup.html?variant=code-builtin')),
+  folder: line('Code', 'The folder is no longer on your list', choose('Choose', 'session-setup.html?variant=code-folders')),
+  symbols: line('Symbols', '25 pieces with brackets<span class="gam" data-show="full">. Double XP this week</span>', go('Symbols', 'typing-symbols.html', 'session-setup.html?variant=symbols-count')),
+  zen: line('Zen', 'No setup and no figures', go('Zen', 'typing-zen.html', '')),
+};
+const homeSide = (rows) => `${part('Other sessions', lines(rows.map((id) => ROW[id]), 'lines--close'), '<a class="link" href="session-setup.html">All modes</a>')}
     ${part('Recent sessions', region({
-      full: lines(SESSIONS.slice(0, 2).map(([when, mode, time, wpm, acc]) => line(mode, `${when}. ${time} at ${acc}`, fig(wpm, 'WPM', 'session-summary.html')))),
+      full: lines(SESSIONS.slice(0, 2).map(([when, mode, time, wpm, acc, , v]) => line(mode, `${when}. ${time} at ${acc}`, fig(wpm, 'WPM', v ? `summary-saved.html?variant=${v}` : 'session-summary.html'))), 'lines--close'),
       rows: 3,
       empty: ['No sessions yet', 'Your first session shows up here.', ''],
       error: ['Sessions could not be loaded', 'Your journal is safe. Rebuild the statistics from it.', '<button class="btn" type="button">Rebuild from the journal</button>'],
-    }), '<a class="link" href="statistics-later.html">Statistics</a>')}`,
-  })}
+    }), '<a class="link" href="statistics-later.html">Statistics</a>')}`;
+const homeLead = (lead, rows) => hero({ align: 'end', note: 'Enter starts it.', ...lead, side: homeSide(rows) });
+const adaptiveLead = {
+  label: '<span data-show="full">Your next session works on</span><span data-show="empty">Before your first session</span><span data-show="loading error">Your next session</span>',
+  title: `<span data-show="full">${huge('e')}<span class="cv-headline">your weakest key right now</span></span><span data-show="empty">${display('One minute to start')}</span><span data-show="loading error">${display('Adaptive words')}</span>`,
+  body: '<span data-show="full">It takes about 412 ms, and the bar is 343 ms. <mark class="mark">About 3 minutes</mark>, mostly words with e.</span><span data-show="empty">Your first session draws the map of your keys. A short test can draw it first.</span><span data-show="loading">About 3 minutes. The brain is still reading your statistics.</span><span data-show="error">About 3 minutes. Your statistics could not be read, so the brain starts from the most frequent letters.</span>',
+  actions: `${START('typing-words.html')}<a class="link" data-show="full loading error" href="brain-later.html">Why this key</a><a class="link" data-show="empty" href="onboarding-test.html">Take the starting test</a>`,
+};
+const folderLead = (title, body, label = 'Choose a folder', href = 'session-setup.html?variant=code-folders') => ({ label: 'Code', title: display(title), body, actions: START(href, label), note: 'Enter opens it.' });
+const REST = ['adaptive', 'words', 'texts', 'symbols', 'zen'];
+const homeHeros = [
+  vh('adaptive', homeLead(adaptiveLead, ['code', 'symbols', 'words', 'texts', 'zen'])),
+  vh('code', homeLead({ label: 'Start where you left off', title: display('A Rust snippet'), body: 'Another one each time, so the same snippet does not come twice in a row.', actions: `${START('typing-code.html')}${change('session-setup.html?variant=code-builtin')}` }, REST)),
+  vh('symbols', homeLead({ label: 'Start where you left off', title: `${huge('25')}<span class="cv-headline">pieces with brackets</span>`, body: 'The brain picks the weakest symbol of the set each time.', actions: `${START('typing-symbols.html')}${change('session-setup.html?variant=symbols-count')}` }, ['adaptive', 'code', 'words', 'texts', 'zen'])),
+  vh('folder-removed', homeLead(folderLead('Choose a folder with code', 'The folder from your last session is no longer on your list.'), REST)),
+  vh('folder-missing', homeLead(folderLead('weather-station was not found', 'The folder was moved or deleted, or its drive is not connected.', 'Choose a folder', 'session-setup.html?variant=code-missing'), REST)),
+  vh('folder-device', homeLead(folderLead('Your code is on another computer', 'Folders stay on the computer they were added on.', 'Add a folder', 'session-setup.html?variant=code-empty'), REST)),
+  vh('folder-row', homeLead(adaptiveLead, ['folder', 'symbols', 'words', 'texts', 'zen'])),
+].join('\n  ');
+const home = page({
+  title: 'Keymind: home',
+  description: 'Dashboard: the key the next session works on, the other modes with their last setups, recent sessions, the relief, level, goals, quests and the event.',
+  data: true,
+  gam: true,
+  variants: HOME,
+  body: shell('home', `<div class="cv">
+  ${homeHeros}
 
   ${band('Your keys', region({
     full: `<div class="map">
@@ -106,17 +131,17 @@ const home = page({
     <div class="cv-stat">
       <header class="cv-h"><h2 class="cv-label">Level</h2><a class="link" href="achievements.html">Achievements</a></header>
       <p class="cv-num"><span data-show="full loading error">14</span><span data-show="empty">1</span></p>
-      <div data-show="full loading error">${meter({ label: 'XP to level 15', value: 2340, max: 3000, text: '2,340 of 3,000' })}</div><div data-show="empty">${meter({ label: 'XP to level 2', value: 0, max: 500, text: '0 of 500' })}</div>
+      <div data-show="full loading error">${meter({ label: 'XP to level 15', value: 2340, max: 3100, text: '2,340 of 3,100' })}</div><div data-show="empty">${meter({ label: 'XP to level 2', value: 0, max: 500, text: '0 of 500' })}</div>
     </div>
     <div class="cv-stat">
       <header class="cv-h"><h2 class="cv-label">Streak</h2></header>
-      <p class="cv-num"><span data-show="full loading error">23</span><span data-show="empty">0</span><small>days</small></p>
-      <p class="cv-muted"><span data-show="full loading error">One freeze left. It saves a missed day.</span><span data-show="empty">Your first session starts it.</span></p>
+      <p class="cv-num"><span data-show="full loading error">${streak(`${flame(true)}23`, `${flame(false)}22`)}</span><span data-show="empty">${flame(false)}0</span><small>days</small></p>
+      <p class="cv-muted">${streakNote}</p>
     </div>
     <div class="cv-stat">
       <header class="cv-h"><h2 class="cv-label">Goals</h2><a class="link" href="quests.html">Edit</a></header>
       <div class="stack" style="gap:var(--space-md)">
-        <div data-show="full loading error">${meter({ label: 'Today', value: 12, max: 20, text: '12 of 20 min' })}</div><div data-show="empty">${meter({ label: 'Today', value: 0, max: 15, text: '0 of 15 min' })}</div>
+        <div data-show="full loading error"><div class="st-on">${meter({ label: 'Today', value: 12, max: 20, text: '12 of 20 min' })}</div><div class="st-off">${meter({ label: 'Today', value: 3, max: 20, text: '3 of 20 min' })}</div></div><div data-show="empty">${meter({ label: 'Today', value: 0, max: 15, text: '0 of 15 min' })}</div>
         <div data-show="full loading error">${meter({ label: 'This week', value: 3, max: 5, text: '3 of 5 sessions' })}</div><div data-show="empty">${meter({ label: 'This week', value: 0, max: 5, text: '0 of 5 sessions' })}</div>
       </div>
     </div>
@@ -127,20 +152,20 @@ const home = page({
       <header class="cv-h"><h2 id="quests-h" class="cv-title">Quests</h2><a class="link" href="quests.html">All quests</a></header>
       ${region({
         full: `<ul class="lines">
-          ${line('Bring ss under 190 ms', 'From the brain. Now 196 ms', fig(8, 'of 15 ms'))}
-          ${line('Type 10 minutes at 96% or better', 'Daily', fig(7, 'of 10 min'))}
-          ${line('Three code sessions', 'Weekly', fig(1, 'of 3'))}
+          ${line('Bring e under 392 ms', 'From the brain. Now 412 ms', fig(24, 'of 44 ms'))}
+          ${line('Type 10 minutes at 96% or better', 'Daily', streak(fig(7, 'of 10 min'), fig(3, 'of 10 min')))}
+          ${line('Five adaptive sessions', 'Weekly', fig(3, 'of 5'))}
         </ul>`,
         empty: ['No quests right now', 'New daily quests appear tomorrow.', ''],
         error: ['Quests could not be loaded', 'A rule file has an error. Practice still counts.', '<a class="btn" href="settings.html#data">Open data settings</a>'],
       })}
     </section>
     <section aria-labelledby="event-h">
-      <header class="cv-h"><h2 id="event-h" class="cv-title">Symbol week</h2><a class="link" href="events.html">Open event</a></header>
+      <header class="cv-h"><h2 id="event-h" class="cv-title"><span data-show="full">Symbol week</span><span data-show="loading empty error">Event</span></h2><a class="link" href="events.html">Open event</a></header>
       ${region({
-        full: `<p class="cv-body" style="margin-top:0">Nov 2 to 8. Brackets and Shift pairs earn double XP.</p>
-          <div style="margin-top:var(--space-md)">${meter({ label: 'Symbols typed', value: 840, max: 2000, text: '840 of 2,000' })}</div>`,
-        empty: ['No event this week', 'Dates live in local files, so events run offline.', ''],
+        full: `<p class="cv-body" style="margin-top:0">Until Sunday, sessions in the Symbols mode earn double XP.</p>
+          <div style="margin-top:var(--space-md)">${meter({ label: 'Type 2,000 symbols', value: 840, max: 2000, text: '840 of 2,000' })}</div>`,
+        empty: ['No event this week', 'Home row week starts on Monday, Nov 16.', ''],
         error: ['The event could not be read', 'Its content file has an error.', ''],
       })}
     </section>
@@ -154,12 +179,13 @@ const summary = page({
   description: 'What the session did to its focus key and the pairs into it, then the speed, accuracy, XP, goals and a tip.',
   gam: true,
   data: true,
+  // This session reached level 15, so the bar says it too.
   body: shell('home', `<div class="cv">
   ${hero({
     label: 'Adaptive session, today at 12:04',
     title: `${huge('24')}<span class="cv-headline">ms faster on ${gram('e')}</span>`,
     body: `<b class="cv-gram">re</b> sped up too, by <mark class="mark" data-tone="teal">27 ms</mark>. <b class="cv-gram">he</b> was 4 ms slower this time.`,
-    actions: '<a class="btn btn--primary btn--big" href="typing-words.html" autofocus>Next session</a><a class="btn btn--big" href="session-setup.html?variant=future">Change setup</a><a class="link" href="home.html">Back to home</a>',
+    actions: '<a class="btn btn--primary btn--big" href="typing-words.html" autofocus>Next session</a><a class="btn btn--big" href="session-setup.html?variant=adaptive">Change setup</a><a class="link" href="home.html">Back to home</a>',
     side: `<div class="gam" role="status">${lines([line('<mark class="mark">Level 15</mark>', 'Reached in this session', '<a class="link" href="achievements.html">See what opened</a>')])}</div>
     ${part('This session', tiles([['58', 'WPM'], ['97%', 'Accuracy'], ['72%', 'Rhythm evenness'], ['03:06', 'Time']]))}
     ${part('Targets', `${lines([
@@ -170,10 +196,10 @@ const summary = page({
     ])}<p class="cv-muted">Before is the brain's estimate at the start.</p>`)}`,
   })}
   <div class="cv-band cv-trio">
-    ${part('XP', `<p class="cv-num">41<small>XP</small></p><table class="tbl"><tbody>
+    ${part('XP', `<p class="cv-num">49<small>XP</small></p><table class="tbl"><tbody>
       <tr><td>3 min of practice</td><td class="n">30</td></tr>
       <tr><td>Accuracy 97%</td><td class="n">× 0.97</td></tr>
-      <tr><td>Gain on the focus key</td><td class="n">+12</td></tr>
+      <tr><td>Focus gain, up to 20</td><td class="n">+20</td></tr>
     </tbody></table>`, '', 'gam')}
     ${part('Errors', `<p class="cv-num">21<small>errors</small></p><div class="bars">
       <div><span>Substitution</span><i class="bar-h" style="--v:.72"></i><b>13</b></div>
@@ -181,12 +207,14 @@ const summary = page({
       <div><span>Transposition</span><i class="bar-h" style="--v:.17"></i><b>3</b></div>
     </div>`)}
     ${part('Goals', `<div class="stack">
-      ${meter({ label: 'Today', value: 22, max: 20, text: '22 of 20 min', state: 'done' })}
-      ${meter({ label: 'Quest: bring ss under 190 ms', value: 9, max: 15, text: '9 of 15 ms' })}
+      <div class="st-on">${meter({ label: 'Today', value: 22, max: 20, text: '22 of 20 min', state: 'done' })}</div><div class="st-off">${meter({ label: 'Today', value: 3, max: 20, text: '3 of 20 min' })}</div>
+      ${meter({ label: 'This week', value: 3, max: 5, text: '3 of 5 sessions' })}
+      ${meter({ label: 'Quest: bring e under 392 ms', value: 44, max: 44, text: 'Done, +30 XP', state: 'done' })}
+      ${STREAK_KEPT}
     </div>`, '', 'gam')}
   </div>
-  ${band('Tip', '<p>Your left ring finger is 22 ms slower than your left index. Try the S and X drill.</p><p class="cv-muted">Based on 412 presses across your last 5 sessions.</p>', '<a class="link" href="settings.html#progress">Tips settings</a>')}
-</div>`, { figure: { paint: 'teal' } }),
+  ${band('Tip', '<p>Your left ring finger is 22 ms slower than your left index.</p><p class="cv-muted">Based on 412 presses across your last 5 sessions.</p>', '<a class="link" href="settings.html#progress">Tips settings</a>')}
+</div>`, { figure: { paint: 'teal' } }).replace('<span data-show="full loading error">14</span>', '<span data-show="full loading error">15</span>'),
 });
 
 // ---- Statistics
@@ -256,12 +284,33 @@ const trends = (one) => [
   ? oneDay({ title, value: today, unit: word, date: 'Nov 4' })
   : lineChart({ title, series: [{ name, values }], labels: days, unit, ceiling })}</section>`).join('\n  ');
 
+// Trends of the statistics count text, or Code and Symbols: a line of both would only show which of them
+// was typed that day. The switch appears once a Code or Symbols session exists (ADR-0017, ADR-0018).
+const CODE_DAYS = days.filter((_, i) => i % 3 === 2);
+const codeWalk = (values) => values.filter((_, i) => i % 3 === 2);
+const codeTrends = () => [
+  ['Speed, WPM', 'WPM', '', codeWalk(walk(33, 41, 3, 13)), undefined],
+  ['Accuracy, %', 'Accuracy', '%', codeWalk(walk(91, 94, 1.6, 15, 1)), 100],
+  ['Rhythm evenness, %', 'Rhythm evenness', '%', codeWalk(walk(57, 68, 5, 19)), 100],
+].map(([title, name, unit, values, ceiling]) => `<section>${lineChart({ title, series: [{ name, values }], labels: CODE_DAYS, unit, ceiling })}</section>`).join('\n  ');
+const noTrends = (text) => ['Speed, WPM', 'Accuracy, %', 'Rhythm evenness, %'].map((title) => `<section><p class="chart__t">${title}</p><p class="sec__note">${text}</p></section>`).join('\n  ');
+const LATER = [['text', 'Trends of text'], ['code', 'Trends of code and symbols'], ['code-empty', 'No code or symbols in this period'], ['few', 'Fatigue without data yet']];
+const vl = variantsOf(LATER);
+const trendsOf = (now) => `<span class="seg" role="group" aria-label="Trends of"><button type="button" ${now === 't' ? 'data-pick' : 'data-go="text"'} aria-pressed="${now === 't'}">Text</button><button type="button" ${now === 'c' ? 'data-pick' : 'data-go="code"'} aria-pressed="${now === 'c'}">Code &amp; symbols</button></span>`;
+const trendsBand = (now, inner) => band('Trends', `<div class="cv-trio">${inner}</div>`, trendsOf(now));
+
+// The most typed symbols and digits. The figures under a name are the same four the app has: time,
+// errors, recovery and what Shift costs against the plain character on the same key.
+const SYMBOL_ROWS = [['(', '286 ms', '4.0%', '286 ms', '+94 ms'], [')', '241 ms', '2.8%', '120 ms', '+61 ms'], ['.', '172 ms', '1.1%', '38 ms', '—'], [',', '181 ms', '1.4%', '44 ms', '—'], ['=', '263 ms', '3.2%', '152 ms', '—'], ['"', '277 ms', '3.9%', '164 ms', '+72 ms'], ['{', '342 ms', '6.1%', '410 ms', '+118 ms'], ['}', '318 ms', '4.4%', '97 ms', '+104 ms'], [':', '255 ms', '2.6%', '110 ms', '+58 ms'], ['_', '331 ms', '5.7%', '205 ms', '+87 ms'], ['1', '294 ms', '3.3%', '71 ms', '—'], ['0', '301 ms', '3.8%', '66 ms', '—']];
+const symbolsTable = `<table class="tbl tbl--symbols"><thead><tr><th>Symbol</th><th class="n">Time</th><th class="n">Errors</th><th class="n">Recovery</th><th class="n">Shift cost</th></tr></thead><tbody>${SYMBOL_ROWS.map(([c, ...rest]) => `<tr><td><span class="code-char">${esc(c)}</span></td>${rest.map((v) => `<td class="n">${v}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="sec__note sec__note--after">Recovery is the time lost in the four presses after a symbol. Shift cost compares a character with the plain one on its key, such as { with [.</p>`;
+const fatigue = lineChart({ title: 'Fatigue: accuracy by minute in session', series: [{ name: 'Accuracy', values: [98, 98, 97.8, 97.6, 97.5, 97.2, 97.1, 96.8, 96.4, 96, 95.6, 95.1, 94.7, 94.4, 94.1] }], labels: Array.from({ length: 15 }, (_, i) => `min ${i + 1}`), unit: '%', ceiling: 100, w: 1060, h: 200 });
+
 const STATS = [['many', 'Thirty days'], ['one-day', 'One day of data']];
 const vst = variantsOf(STATS);
 const statsGrid = (later) => `<div class="cv">
-  <div class="cv-trio">
-  ${later ? trends(false) : `${vst('many', trends(false))}${vst('one-day', trends(true))}`}
-  </div>
+  ${later ? `${vl('text few', trendsBand('t', trends(false)))}${vl('code', trendsBand('c', codeTrends()))}${vl('code-empty', trendsBand('c', noTrends('No Code or Symbols session in this period.')))}` : `<div class="cv-trio">
+  ${vst('many', trends(false))}${vst('one-day', trends(true))}
+  </div>`}
   <div class="grid">
   ${sec('Keyboard', `<div class="sec__tools">
       <span class="row">
@@ -277,19 +326,20 @@ const statsGrid = (later) => `<div class="cv">
       <span class="sec__note">${later ? 'Row is the first key. Outlined cells are in focus.' : 'Row is the first key.'}</span>
     </div>${matrix(later)}`, '', 's6')}
   ${later ? sec('Slowest transitions', slowestTable(false), '', 's6') : `${vst('many', sec('Slowest transitions', slowestTable(false), '', 's6'))}${vst('one-day', sec('Slowest transitions', slowestTable(true), '', 's6'))}`}
-  ${later ? `${sec('Errors by type', `<div class="bars">
+  ${later ? `${sec('Symbols', `${vl('text code few', symbolsTable)}${vl('code-empty', '<p class="sec__note">No symbols or digits were typed in this period.</p>')}`, '', 's8')}
+  ${sec('Errors by type', `<div class="bars">
       <div><span>Substitution</span><i class="bar-h" style="--v:.68"></i><b>68%</b></div>
       <div><span>Omission</span><i class="bar-h" style="--v:.2"></i><b>20%</b></div>
       <div><span>Transposition</span><i class="bar-h" style="--v:.12"></i><b>12%</b></div>
     </div>`, '', 's4')}
-  <section class="sec s8">${lineChart({ title: 'Fatigue: accuracy by minute in session', series: [{ name: 'Accuracy', values: [98, 98, 97.8, 97.6, 97.5, 97.2, 97.1, 96.8, 96.4, 96, 95.6, 95.1, 94.7, 94.4, 94.1] }], labels: Array.from({ length: 15 }, (_, i) => `min ${i + 1}`), unit: '%', ceiling: 100, w: 640 })}</section>` : ''}
+  <section class="sec s12">${vl('text code code-empty', fatigue)}${vl('few', '<p class="chart__t">Fatigue: accuracy by minute in session</p><p class="sec__note">A minute shows up once 5 sessions have reached it.</p>')}</section>` : ''}
   </div>
   <div class="cv-pair">
   <section><header class="cv-h"><h2 class="cv-title">Records</h2></header><ul class="lines">
       ${record('Best speed', '67', 'WPM', 'Nov 4', '')}
       ${record('Best accuracy', '99.1%', 'accuracy', later ? 'Nov 3' : `${vst('many', 'Nov 3', true)}${vst('one-day', 'Nov 4', true)}`, 'file')}
-      ${later ? `${record('Fastest recovery after {', '310', 'ms', 'Nov 3')}${record('Longest streak', '23', 'days', 'Now').replace('class="line"', 'class="line gam"')}` : ''}
-    </ul></section>
+      ${later ? `${record('Fastest recovery after <span class="code-char">{</span>', '310', 'ms', 'Nov 3')}${record('Longest streak', '23', 'days', 'Now').replace('class="line"', 'class="line gam"')}` : ''}
+    </ul>${later ? '<p class="cv-muted">Speed and accuracy records count text, not code or symbols.</p>' : ''}</section>
   <section><header class="cv-h"><h2 class="cv-title">Recent sessions</h2></header>${later ? recentStats(true) : `${vst('many', recentStats(false))}${vst('one-day', recentStats(false, ONE_DAY_RECENT))}`}</section>
   </div>
 </div>`;
@@ -314,10 +364,11 @@ const statistics = page({
   body: shell('stats', `<div class="cv">${statsHead}${statsRegion(false)}</div>`, { nav: ['home', 'stats', 'brain', 'settings'], gam: false }),
 });
 const statisticsLater = page({
-  title: 'Keymind: statistics, later stages',
-  description: 'What the statistics screen gains once the data exists: recovery, streak, errors by type, fatigue, cells in focus and the gain on targets.',
+  title: 'Keymind: statistics with code and symbols',
+  description: 'Statistics once Code and Symbols are practised: trends of either kind, the symbols table, recovery, errors by type, fatigue, cells in focus and the gain on targets.',
   data: true,
   gam: true,
+  variants: LATER,
   body: shell('stats', `<div class="cv">${statsHead}${statsRegion(true)}</div>`),
 });
 
@@ -340,7 +391,8 @@ const pickBars = `<div class="bars">
         <div><span>Shift needed</span><i class="bar-h" style="--v:.04"></i><b>4%</b></div>
       </div>`;
 const mlSections = `${sec('ML against the heuristic', `<p class="tag tag--strong" style="margin-block:var(--space-xs) var(--space-sm)">Not conclusive yet</p>
-    <p style="font-size:var(--text-sm);margin-bottom:var(--space-md)">ML leads by 5 ms, with an interval of 6 ms each way. That still includes zero, so ML cannot be called better.</p>
+    <p style="font-size:var(--text-sm);margin-bottom:var(--space-md)">Too close to call. ML saves 5 ms more so far, but that is within chance.</p>
+    <p class="cv-muted" style="margin-bottom:var(--space-md)">The difference is 5 ms, give or take 6.</p>
     <table class="tbl"><thead><tr><th>Sessions alternate</th><th class="n">Sessions</th><th class="n">Gain on targets</th><th class="n">Session WPM</th></tr></thead><tbody>
       <tr><td>ML</td><td class="n">42</td><td class="n">−14 ms ± 5</td><td class="n">55</td></tr>
       <tr><td>Heuristic</td><td class="n">41</td><td class="n">−9 ms ± 4</td><td class="n">56</td></tr>
