@@ -17,7 +17,7 @@
 </defs></svg>
 <div class="page">
 <div class="shell">
-<canvas class="paper" data-figure="sphere" data-paint="lilac" data-x="0.95" data-y="-60" data-size="220" aria-hidden="true"></canvas>
+<canvas class="paper" data-figure="sphere" data-paint="lilac" data-x="0.95" data-y="-60" data-size="220" data-slot aria-hidden="true"></canvas>
 <header class="top">
   <a class="wordmark" href="home.html" aria-label="Keymind home">Keymind</a>
   <nav class="nav" aria-label="Main"><a class="nav__item" href="home.html">Home</a><a class="nav__item" href="statistics-later.html">Statistics</a><a class="nav__item" href="brain-later.html">Brain</a><a class="nav__item gam" href="achievements.html" aria-current="page">Progress</a><a class="nav__item" href="settings.html">Settings</a></nav>
@@ -27,23 +27,16 @@
   </div>
 </header>
 <main class="content">
-<div class="page-head"><h1>Progress</h1><p>Special rules, on purpose</p></div>
-<nav class="tabs" aria-label="Progress"><a class="tab" href="achievements.html">Achievements</a><a class="tab" href="quests.html">Quests</a><a class="tab" href="events.html">Events</a><a class="tab" href="challenges.html" aria-current="page">Challenges</a></nav>
+<div class="cv"><div class="cv-open"><nav class="tabs" aria-label="Progress"><a class="tab" href="achievements.html">Achievements</a><a class="tab" href="quests.html">Quests</a><a class="tab" href="events.html">Events</a><a class="tab" href="challenges.html" aria-current="page">Challenges</a></nav><header class="cv-head"><div class="cv-lead"><h1><span class="cv-display">Challenges</span><span class="cv-headline">Special rules, on purpose</span></h1></div><div class="cv-slot" data-figure-slot="end" aria-hidden="true"></div></header></div>
 <div class="region">
-<div data-when="full"><div class="stack stack--secs"><section class="sec "><header class="sec__h"><h2>Challenges</h2></header><table class="tbl tbl--rows tbl--challenge"><thead><tr><th>Challenge</th><th>Rule</th><th class="n">Your best</th><th class="n"><span class="visually-hidden">Action</span></th></tr></thead><tbody>
-      <tr><td><b style="font-weight:var(--weight-medium)">No errors</b></td><td>Finish a passage without one mistake.</td><td class="n">312 characters</td><td class="n"><a class="btn btn--sm" href="typing-words.html">Start</a></td></tr>
-      <tr><td><b style="font-weight:var(--weight-medium)">Sudden death</b></td><td>The first error ends the run.</td><td class="n">212 characters</td><td class="n"><a class="btn btn--sm" href="typing-words.html">Start</a></td></tr>
-      <tr><td><b style="font-weight:var(--weight-medium)">Blind mode</b></td><td>What you type stays hidden until the end.</td><td class="n">94%</td><td class="n"><a class="btn btn--sm" href="typing-words.html">Start</a></td></tr>
-      <tr><td><b style="font-weight:var(--weight-medium)">Speed ladder</b></td><td>The target speed climbs every 30 seconds.</td><td class="n">62 WPM</td><td class="n"><a class="btn btn--sm" href="typing-words.html">Start</a></td></tr>
-    </tbody></table></section>
-    <section class="sec "><header class="sec__h"><h2>Ghost</h2></header><table class="tbl tbl--rows tbl--challenge"><thead><tr><th>Text</th><th>Race your own past run</th><th class="n">Your best</th><th class="n"><span class="visually-hidden">Action</span></th></tr></thead><tbody>
-      <tr><td><b style="font-weight:var(--weight-medium)">Walden, passage 12</b></td><td>Ghost set on Oct 29.</td><td class="n">64 WPM</td><td class="n"><a class="btn btn--sm" href="typing-words.html">Start</a></td></tr>
-      <tr><td><b style="font-weight:var(--weight-medium)">Top 200 words</b></td><td>Ghost set on Nov 1.</td><td class="n">71 WPM</td><td class="n"><a class="btn btn--sm" href="typing-words.html">Start</a></td></tr>
-    </tbody></table></section></div></div>
+<div data-when="full"><div class="cv-pair">
+  <section><header class="cv-h"><h2 class="cv-label">Pick one</h2><span class="cv-muted">The figure is your best.</span></header><ul class="lines"><li class="line"><span class="line__t"><b>No errors</b><small>Finish a passage without one mistake.</small></span><span class="line__a"><span class="line__fig"><em>312</em><small>characters</small></span><a class="line__go" href="typing-words.html" aria-label="Start No errors">Start</a></span></li><li class="line"><span class="line__t"><b>Sudden death</b><small>The first error ends the run.</small></span><span class="line__a"><span class="line__fig"><em>212</em><small>characters</small></span><a class="line__go" href="typing-words.html" aria-label="Start Sudden death">Start</a></span></li><li class="line"><span class="line__t"><b>Blind mode</b><small>What you type stays hidden until the end.</small></span><span class="line__a"><span class="line__fig"><em>94%</em><small>accuracy</small></span><a class="line__go" href="typing-words.html" aria-label="Start Blind mode">Start</a></span></li><li class="line"><span class="line__t"><b>Speed ladder</b><small>The target speed climbs every 30 seconds.</small></span><span class="line__a"><span class="line__fig"><em>62</em><small>WPM</small></span><a class="line__go" href="typing-words.html" aria-label="Start Speed ladder">Start</a></span></li></ul></section>
+  <section><header class="cv-h"><h2 class="cv-label">Race your ghost</h2><span class="cv-muted">Your own past run.</span></header><ul class="lines"><li class="line"><span class="line__t"><b>Walden, passage 12</b><small>Ghost set on Oct 29.</small></span><span class="line__a"><span class="line__fig"><em>64</em><small>WPM</small></span><a class="line__go" href="typing-words.html" aria-label="Start Walden, passage 12">Start</a></span></li><li class="line"><span class="line__t"><b>Top 200 words</b><small>Ghost set on Nov 1.</small></span><span class="line__a"><span class="line__fig"><em>71</em><small>WPM</small></span><a class="line__go" href="typing-words.html" aria-label="Start Top 200 words">Start</a></span></li></ul></section>
+</div></div>
 <div data-when="loading" aria-busy="true"><span class="visually-hidden">Loading</span><div class="sk" aria-hidden="true"><i style="--w:92%"></i><i style="--w:74%"></i><i style="--w:84%"></i><i style="--w:60%"></i><i style="--w:78%"></i><i style="--w:92%"></i></div></div>
 <div data-when="empty"><div class="state state--empty"><p class="state__h">No challenges available</p><p>Challenges come from local content files, and none were found.</p><div class="state__a"><a class="btn" href="settings.html#data">Open data settings</a></div></div></div>
 <div data-when="error"><div class="state state--error"><p class="state__h">Challenges could not be loaded</p><p>A rule file has an error. Other modes still work.</p><div class="state__a"><a class="btn" href="settings.html#data">Open data settings</a></div></div></div>
-</div>
+</div></div>
 </main>
 </div>
 </div>
