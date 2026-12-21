@@ -27,7 +27,8 @@ error if one fails.
    one already wears the new look. The layouts are still Relief's.
 2. **Part 2, done:** every group of screens has its own generator in `_build/`: typing, the
    session, data, progress and settings. `../_build/lib.mjs` still provides the shared markup
-   (keyboard, relief, tables), which `_build/lib.mjs` extends.
+   (keyboard, relief, tables), which `_build/lib.mjs` extends. The layouts then moved to those of the
+   reference canvas, see below.
 3. **Part 3:** the screens Relief never drew (see the redesign notes).
 4. **Part 4:** events, once their open questions are answered.
 
@@ -42,28 +43,42 @@ The seven principles of Relief stand, with these changes:
   screen is about. Text sits low, as in the system, where the figure leaves room.
 - **The marker says what to read first.** It is never the only signal: the words say the same.
 - **Ink is the primary action.** One filled pill per screen, and the chosen option of a segmented
-  control or a rail is ink too. Amber marks what is happening now: the current character and the
-  next key.
+  control is ink too. Amber marks what is happening now: the current character, the next key and the
+  mode open in setup.
 - **Errors are calm.** A heavier ink edge and a "!" with a message, never red. Coral and the
   `bad` role are for data about errors, such as "too many errors" on a letter, and come with words.
 
 ## Canvas layouts
 
-The screens move to the layouts of the reference canvas, group by group, starting with Home and the
-typing screen.
+Every screen outside typing follows the reference canvas. Text sits on the paper with no cards, and a
+screen is built from five pieces, which `_build/lib.mjs` writes and `screens.css` styles:
 
-- **Home:** the key the next session works on, set huge on the left, with Start session under it;
-  Other sessions and Recent sessions as rows on the right; the amber sphere above the gap between
-  them. The relief map, level, streak, goals, quests and the event follow in bands below the fold.
-  The rows and bands are `.lines`, `.line` and `.cv-band` in `screens.css`.
-- **Typing:** the text is Piazzolla 500, and the screen opens without the on-screen keyboard; the
-  Mockup control brings it back as the stage 12 variant.
+| Piece               | Helper            | What it is                                                             |
+| ------------------- | ----------------- | ---------------------------------------------------------------------- |
+| Opening, two columns | `hero()`         | One big idea with its action on the left, rows on the right            |
+| Opening, one column | `head()`          | The same idea for a screen that goes straight on to its data           |
+| Big idea            | `huge()`, `display()` | A letter or a figure set huge, or a few words. One per screen      |
+| Rows                | `lines()`, `line()` | A name in Piazzolla, a quiet line, then a figure or Start on the right |
+| Tiles               | `tiles()`         | Two to four figures under one ink rule                                 |
+
+`part()` puts a small label over a group, and `band()` starts a wide section with a large title.
+
+- **The figure has a slot.** An opening keeps an empty box for it, `[data-figure-slot]`, and
+  `figure.js` draws the figure inside. The layout keeps it off the text at every window size, so no
+  screen places its figure by hand. In a narrow window the slot moves to the top right corner.
+- **The action stays above the fold,** from 720 × 480 up. Rows and bands go below it.
+- **One-sided lines are borders or backgrounds,** never inset shadows: those leave a hairline down the
+  side at 125% Windows scaling.
+- **A long book title** in the big idea is cut after three lines, two in a short window; the full title
+  is in the tooltip.
 
 ## Typing screens
 
 Every typing screen, with or without the keyboard, and the starting test. The frame is Relief's, with
 these changes:
 
+- **The text is Piazzolla 500,** and the screen opens without the on-screen keyboard; the Mockup
+  control brings it back as the stage 12 variant.
 - **A still figure in the top right corner,** an amber sphere (a glow above the text in Zen). It is
   drawn once and again only on a resize or a theme change. The figures of the session sit on a solid
   glass pill, so they stay readable over the paint. Video has no figure: the player is the picture,
@@ -86,13 +101,16 @@ layout; the screens without the keyboard are the ones the app has now.
 
 ## Session screens
 
-Setup, the summaries of Words, Texts and Zen, saved summaries and onboarding. The adaptive summary
-moves with the data group, the tray with progress.
+Setup, the summaries of Words, Texts and Zen, saved summaries and onboarding.
 
-- **Each screen has a live figure in its top right corner:** amber for what comes next (setup, the
-  theme and layout steps), teal for a result (summaries, the starting relief). It sits clear of the
-  text at every window size: a figure never carries text on its paint, because light ink on a bright
-  paint fails contrast in the dark theme.
+- **Amber for what comes next** (setup, the theme and layout steps), **teal for a result** (summaries,
+  the starting relief). A figure never carries text on its paint, because light ink on a bright paint
+  fails contrast in the dark theme.
+- **A summary opens with its result,** set huge: the speed, or the time in Zen. The other figures are
+  tiles beside it.
+- **The modes in setup are rows of names,** with the marker on the open one. In a short window they
+  step down in size, so all nine and Start fit at 720 × 480 without scrolling.
+- **The layout step sizes its keyboard to the window,** so Continue stays in view.
 - **The menu bar is clear while the page is at its top,** so the figure shows through it. Once the
   page scrolls, the bar fills with paper over the first 48 px; the scroll position drives it, so
   nothing runs while the page is still.
@@ -105,17 +123,26 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
 
 - **The figure follows the section:** amber on Home, blue on Statistics, lilac on the Brain, teal on
   the adaptive summary. `shell()` picks it from the menu item, so a new screen in a section gets it
-  without asking.
+  without asking. The Brain has the halo, every other section the sphere.
+- **Home** opens with the key the next session works on. Other sessions and Recent sessions are the
+  rows beside it; the relief map, level, streak, goals, quests and the event follow in bands.
+- **The adaptive summary** opens with the gain on the focus key, and the targets are its rows. XP,
+  Errors, Goals and the tip follow in that order.
+- **Statistics** opens with the latest day of the trends right below it. Records and Recent sessions
+  are rows, not tables.
+- **The Brain** opens with the key in focus and who chose it. The open letters are tiles: amber is
+  slow, coral has too many errors, green is within the bar, and the words under each say the same.
 - **Level and streak sit on a glass pill,** like the figures of a typing session, because the figure
   is behind them.
 - **The relief stays where it shows data:** the map on Home and the heat keyboard on Statistics are
   drawn in ink, with no figure under them.
-- Start session on Home and Next session on the summary are big pills; Back to home is a link.
 
 ## Progress, settings and the tray
 
 - **Progress has the lilac figure,** like the Brain: quests, achievements, events and challenges are
   the special part of the app.
+- **Each tab has its own big idea:** 14 achievements, a streak of 23 days, the event itself, the name of
+  the challenges. Quests, rewards, past events and challenges are rows.
 - **Settings keeps the paper bare.** A screen of controls has nothing to illustrate; the tray page,
   which lives under Settings, has none either.
 - The reminder notifications shrink to the window, so the tray page fits 720 px.
@@ -133,7 +160,8 @@ inside a parent with `class="has-paper"` (or `.shell`, `.app`, `.ob`, which isol
 | `data-paint` | amber, blue, lilac, coral, teal                                                   |
 | `data-x`     | Centre as a fraction of the width                                                 |
 | `data-y`     | Centre in pixels from the top                                                     |
-| `data-size`  | Size in pixels at 1100 px wide; narrower windows draw it smaller, down to 60%                                                                    |
+| `data-size`  | Size in pixels at 1100 px wide; narrower windows draw it smaller, down to 60%     |
+| `data-slot`  | Draw inside the visible `[data-figure-slot]`, `start` or `end`. The three above stay for a window with no slot in view |
 | `data-sky`   | Minute of the day: the sun, dusk or moon of that hour, in place of a shape        |
 | `data-still` | Draw once, again only on a resize or a theme change. Every typing screen uses it |
 
@@ -144,7 +172,7 @@ afford (ADR-0004). A still figure is one shader frame. Without WebGL the script 
 | ----- | ---------------------------------------- | ------------------------------- |
 | amber | Now: the session, the key in focus       | Home, typing                    |
 | teal  | A result                                 | Summaries                       |
-| lilac | What the brain picked, something special | Brain, quests and achievements  |
+| lilac | What the brain picked, something special | Brain, Progress                 |
 | blue  | History                                  | Statistics                      |
 | coral | A warning about data                     | Rare: never for an app error    |
 

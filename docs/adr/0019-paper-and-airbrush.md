@@ -63,6 +63,8 @@ Keymind's rules:
 - Screens follow the reference canvas: text sits on the paper with no cards, one big idea on the left,
   rows under ink rules on the right, and the rest of a screen in bands below. Home keeps everything
   SPEC puts on it; the relief map, level, streak, goals, quests and the event move below the fold.
+- The layout reserves a box for the figure (`data-figure-slot`), and `figure.js` draws inside it. Fixed
+  coordinates put the figure under the text at some window sizes; a box in the layout cannot.
 - Nothing on the typing screen moves on its own. The text no longer glides to the next line, and the
   figure tick is gone.
 - The primary button is filled with ink, as in the system. The accent, amber, marks what is "now":
@@ -79,6 +81,6 @@ Keymind's rules:
 - A still figure costs one shader frame at start and on a resize. The latency bench (ADR-0004) has to
   run again on the typing screen once the app draws it.
 - Part 1 of the redesign changes the stylesheet only, so every Relief screen already wears the new
-  look. Part 2 redraws the layouts group by group.
+  look. Part 2 redraws the layouts group by group, and they then move to those of the canvas.
 - The typing font changes from Golos Text to Piazzolla, so the latency bench and the line measuring
   have to run with Piazzolla when the app takes it.
