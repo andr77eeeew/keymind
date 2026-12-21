@@ -21,6 +21,7 @@ function bound<K extends keyof Settings>(key: K) {
 const backspace = bound("backspace");
 const onError = bound("on_error");
 const theme = bound("theme");
+const paperFigure = bound("paper_figure");
 const liveFigures = bound("live_figures");
 const letters = bound("letters");
 const codeIndents = bound("code_indents");
@@ -111,6 +112,10 @@ const themeOptions = [
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
   { value: "system", label: "System" },
+] as const;
+const figureOptions = [
+  { value: "live", label: "Live" },
+  { value: "still", label: "Power saving" },
 ] as const;
 </script>
 
@@ -243,7 +248,7 @@ const themeOptions = [
         <div class="setting">
           <div>
             <p class="setting__t">Show special symbols</p>
-            <p class="setting__d">Line ends, indent dots and bolder symbols.</p>
+            <p class="setting__d">Line ends, indent dots and darker symbols.</p>
           </div>
           <div class="setting__c">
             <label class="switch">
@@ -410,6 +415,22 @@ const themeOptions = [
           <div><p class="setting__t">Theme</p></div>
           <div class="setting__c">
             <SegControl v-model="theme" label="Theme" :options="themeOptions" />
+          </div>
+        </div>
+        <div class="setting">
+          <div>
+            <p class="setting__t">Figure on the paper</p>
+            <p class="setting__d">
+              Live moves slowly and leans to the pointer. Power saving draws it
+              once. It never moves while you type.
+            </p>
+          </div>
+          <div class="setting__c">
+            <SegControl
+              v-model="paperFigure"
+              label="Figure on the paper"
+              :options="figureOptions"
+            />
           </div>
         </div>
       </section>

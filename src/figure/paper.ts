@@ -1,0 +1,313 @@
+import {
+  frameIsDue,
+  hexToRgb,
+  placeFigure,
+  type Figure,
+  type Rgb,
+} from "./scene";
+import { createShader, RIPPLE_LIFE, type Frame, type Shader } from "./shader";
+
+/** More pixels than this cannot be told apart in a grain, and they cost. */
+const MAX_DPR = 1.5;
+/** The moment a still figure shows. Any would do; the mockups use this one. */
+const STILL_TIME = 20;
+const TILE_PX = 256;
+
+interface Ripple {
+  x: number;
+  y: number;
+  age: number;
+}
+
+interface Colors {
+  ground: Rgb;
+  body: Rgb;
+  light: Rgb;
+}
+
+/**
+ * The paper behind a screen, with its figure (ADR-0021).
+ *
+ * There is one canvas for the whole app, and each screen takes it over. A canvas per screen would
+ * compile the shader on every screen change and leave a WebGL context behind each time, and the
+ * browser allows only a few of them.
+ *
+ * Live, the figure moves at 30 frames a second, leans to the pointer and ripples under a press. It
+ * stops while it cannot be seen or the window is not in use. Still, it is one frame, drawn again
+ * only for a new size or theme.
+ */
+class Paper {
+  private canvas: HTMLCanvasElement | null = null;
+  private shader: Shader | null = null;
+  private host: HTMLElement | null = null;
+  private figure: Figure | null = null;
+  private live = false;
+  private colors: Colors | null = null;
+
+  private raf = 0;
+  private lastFrame = 0;
+  private time = STILL_TIME;
+  private inView = true;
+  /** In CSS pixels of the window, so scrolling moves the paper under a resting pointer. */
+  private pointer = { x: 0, y: 0, toX: 0, toY: 0, on: 0, toOn: 0 };
+  private ripples: Ripple[] = [];
+
+  private watching = false;
+  private readonly calm =
+    typeof matchMedia === "function"
+      ? matchMedia("(prefers-reduced-motion: reduce)")
+      : null;
+  private sizes: ResizeObserver | null = null;
+  private views: IntersectionObserver | null = null;
+  private readonly tiles = new Map<string, string>();
+
+  /** Moves the paper to a screen. `host` is an empty box that covers one window of it. */
+  attach(host: HTMLElement, figure: Figure, live: boolean): void {
+    this.prepare();
+    if (this.host) {
+      this.sizes?.unobserve(this.host);
+      this.views?.unobserve(this.host);
+    }
+    this.host = host;
+    this.figure = figure;
+    this.live = live;
+    this.colors = null;
+    this.ripples = [];
+    if (this.shader && this.canvas) {
+      host.append(this.canvas);
+    }
+    this.inView = true;
+    this.sizes?.observe(host);
+    this.views?.observe(host);
+    this.redraw();
+    this.sync();
+  }
+
+  update(figure: Figure, live: boolean): void {
+    this.figure = figure;
+    this.live = live;
+    this.colors = null;
+    this.redraw();
+    this.sync();
+  }
+
+  detach(host: HTMLElement): void {
+    if (this.host !== host) {
+      return;
+    }
+    this.sizes?.unobserve(host);
+    this.views?.unobserve(host);
+    this.canvas?.remove();
+    this.host = null;
+    this.sync();
+  }
+
+  /** The first screen with a figure creates the canvas and the listeners. They stay for the app. */
+  private prepare(): void {
+    if (this.watching) {
+      return;
+    }
+    this.watching = true;
+    this.canvas = document.createElement("canvas");
+    this.shader = createShader(this.canvas, () => this.redraw());
+
+    this.sizes = new ResizeObserver(() => this.redraw());
+    this.views = new IntersectionObserver((entries) => {
+      this.inView = entries[entries.length - 1].isIntersecting;
+      this.sync();
+    });
+    // The theme changes the paper itself.
+    new MutationObserver(() => {
+      this.colors = null;
+      this.redraw();
+    }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    this.calm?.addEventListener("change", () => {
+      this.redraw();
+      this.sync();
+    });
+    document.addEventListener("visibilitychange", () => this.sync());
+    window.addEventListener("focus", () => this.sync());
+    window.addEventListener("blur", () => this.sync());
+
+    const passive = { passive: true };
+    window.addEventListener("pointermove", (e) => this.point(e), passive);
+    window.addEventListener(
+      "pointerdown",
+      (e) => {
+        this.point(e);
+        if (this.raf !== 0) {
+          this.ripples.push({ x: e.clientX, y: e.clientY, age: 0 });
+        }
+      },
+      passive,
+    );
+    document.documentElement.addEventListener("pointerleave", () => {
+      this.pointer.toOn = 0;
+    });
+  }
+
+  private point(event: PointerEvent): void {
+    if (!event.isPrimary || this.raf === 0) {
+      return;
+    }
+    const { pointer } = this;
+    if (pointer.on < 0.02) {
+      // The paint wakes up under the pointer instead of running to it from its last place.
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+    }
+    pointer.toX = event.clientX;
+    pointer.toY = event.clientY;
+    pointer.toOn = 1;
+  }
+
+  private get moves(): boolean {
+    return this.live && !this.calm?.matches;
+  }
+
+  /** Runs the loop only while someone can see it and uses the window. */
+  private sync(): void {
+    const wanted =
+      this.moves &&
+      this.host !== null &&
+      this.shader !== null &&
+      this.inView &&
+      !document.hidden &&
+      document.hasFocus();
+    if (wanted && this.raf === 0) {
+      this.lastFrame = performance.now();
+      this.raf = requestAnimationFrame(this.tick);
+    } else if (!wanted && this.raf !== 0) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
+  }
+
+  private readonly tick = (now: number): void => {
+    this.raf = requestAnimationFrame(this.tick);
+    const { pointer } = this;
+    const settled =
+      Math.abs(pointer.toOn - pointer.on) < 0.01 &&
+      Math.hypot(pointer.toX - pointer.x, pointer.toY - pointer.y) < 1;
+    const elapsed = now - this.lastFrame;
+    if (!frameIsDue(elapsed, settled && this.ripples.length === 0)) {
+      return;
+    }
+    this.lastFrame = now;
+    const dt = Math.min(elapsed / 1000, 0.1);
+    this.time += dt;
+    const follow = 1 - Math.exp(-dt * 7);
+    pointer.x += (pointer.toX - pointer.x) * follow;
+    pointer.y += (pointer.toY - pointer.y) * follow;
+    pointer.on += (pointer.toOn - pointer.on) * (1 - Math.exp(-dt * 4));
+    for (const ripple of this.ripples) {
+      ripple.age += dt;
+    }
+    this.ripples = this.ripples.filter((ripple) => ripple.age < RIPPLE_LIFE);
+    this.draw();
+  };
+
+  /** A new size, theme or figure. Reads the layout, so it never runs on the input path. */
+  private redraw(): void {
+    const { host, figure, canvas, shader } = this;
+    if (!host || !figure || !canvas) {
+      return;
+    }
+    const { width, height } = host.getBoundingClientRect();
+    // Hidden, as in the high contrast mode of Windows.
+    if (width === 0 || height === 0) {
+      return;
+    }
+    if (!shader) {
+      this.paintWithoutWebgl(host, figure);
+      return;
+    }
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    this.colors ??= this.readColors(figure);
+    host.parentElement?.style.setProperty(
+      "--paper-grain",
+      this.grain(shader, canvas, this.colors, dpr),
+    );
+    shader.resize(Math.round(width * dpr), Math.round(height * dpr), dpr);
+    this.draw();
+  }
+
+  private draw(): void {
+    const { host, figure, shader, colors, pointer } = this;
+    if (!host || !figure || !shader || !colors) {
+      return;
+    }
+    const box = host.getBoundingClientRect();
+    if (box.width === 0) {
+      return;
+    }
+    const { moves } = this;
+    const toShader = (x: number, y: number): [number, number] => [
+      (x - box.left - box.width / 2) / box.width,
+      -(y - box.top - box.height / 2) / box.width,
+    ];
+    const [x, y] = toShader(pointer.x, pointer.y);
+    shader.draw({
+      ...colors,
+      time: moves ? this.time : STILL_TIME,
+      shape: placeFigure(figure, box.width, box.height),
+      pointer: { x, y, on: moves ? pointer.on : 0 },
+      ripples: moves
+        ? this.ripples.map((r) => [...toShader(r.x, r.y), r.age])
+        : [],
+    });
+  }
+
+  /**
+   * The canvas covers one window, and a page can be many. Under it the same paper goes on as a tile,
+   * drawn by the same shader with the figure out of sight, so there is no seam to see. A canvas as
+   * tall as the page would redraw all of it 30 times a second.
+   */
+  private grain(
+    shader: Shader,
+    canvas: HTMLCanvasElement,
+    colors: Colors,
+    dpr: number,
+  ): string {
+    const key = JSON.stringify([colors, dpr]);
+    const known = this.tiles.get(key);
+    if (known) {
+      return known;
+    }
+    const size = Math.round(TILE_PX * dpr);
+    shader.resize(size, size, dpr);
+    const empty: Frame = {
+      ...colors,
+      time: STILL_TIME,
+      shape: [0, 100, 100, 1],
+      pointer: { x: 0, y: 0, on: 0 },
+      ripples: [],
+    };
+    shader.draw(empty);
+    const tile = `url("${canvas.toDataURL()}") 0 0 / ${size / dpr}px`;
+    this.tiles.set(key, tile);
+    return tile;
+  }
+
+  private readColors(figure: Figure): Colors {
+    const style = getComputedStyle(document.documentElement);
+    const read = (name: string, fallback: Rgb) =>
+      hexToRgb(style.getPropertyValue(name), fallback);
+    return {
+      ground: read("--color-paper", [0.965, 0.937, 0.89]),
+      body: read(`--paint-${figure.paint}`, [0.93, 0.68, 0.29]),
+      light: read(`--paint-${figure.paint}-light`, [0.97, 0.84, 0.55]),
+    };
+  }
+
+  /** A soft spot in the same place, so the screen is not bare. */
+  private paintWithoutWebgl(host: HTMLElement, figure: Figure): void {
+    const radius = Math.round(figure.size * 0.65);
+    host.style.background = `radial-gradient(circle ${radius}px at ${figure.x * 100}% ${figure.y}px, var(--paint-${figure.paint}-light), var(--paint-${figure.paint}) 45%, transparent)`;
+  }
+}
+
+export const paper = new Paper();

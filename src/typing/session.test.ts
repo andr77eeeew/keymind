@@ -19,6 +19,7 @@ const SETTINGS: Settings = {
   on_error: "continue",
   backspace: "allowed",
   theme: "light",
+  paper_figure: "live",
   live_figures: true,
   theme_chosen: false,
   test_done: false,
