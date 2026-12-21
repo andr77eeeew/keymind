@@ -24,7 +24,7 @@ export const errorsPart = ({ kinds = null, recovery = null, shift = 0 }) => {
 const goalsPart = part('Goals', `<div class="stack">
       ${meter({ label: 'Today', value: 12, max: 20, text: '12 of 20 min' })}
       ${meter({ label: 'This week', value: 3, max: 5, text: '3 of 5 sessions' })}
-      ${meter({ label: `Quest: bring e under 370 ms`, value: 24, max: 42, text: '24 of 42 ms' })}
+      ${meter({ label: `Quest: bring e under 392 ms`, value: 24, max: 44, text: '24 of 44 ms' })}
     </div>`, '', 'gam');
 const achievementPart = (tier, name, title) => part('Achievements', `<ul class="ach-grid"><li class="ach is-earned">${tierMark(tier)}<div><p class="ach__t">${title}</p><div class="ach__m"><span class="tag tag--accent">${name}</span></div></div></li></ul>`, '<a class="link" href="achievements.html">All achievements</a>', 'gam');
 

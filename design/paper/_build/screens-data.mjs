@@ -131,7 +131,7 @@ const home = page({
     <div class="cv-stat">
       <header class="cv-h"><h2 class="cv-label">Level</h2><a class="link" href="achievements.html">Achievements</a></header>
       <p class="cv-num"><span data-show="full loading error">14</span><span data-show="empty">1</span></p>
-      <div data-show="full loading error">${meter({ label: 'XP to level 15', value: 2340, max: 3000, text: '2,340 of 3,000' })}</div><div data-show="empty">${meter({ label: 'XP to level 2', value: 0, max: 500, text: '0 of 500' })}</div>
+      <div data-show="full loading error">${meter({ label: 'XP to level 15', value: 2340, max: 3100, text: '2,340 of 3,100' })}</div><div data-show="empty">${meter({ label: 'XP to level 2', value: 0, max: 500, text: '0 of 500' })}</div>
     </div>
     <div class="cv-stat">
       <header class="cv-h"><h2 class="cv-label">Streak</h2></header>
@@ -152,9 +152,9 @@ const home = page({
       <header class="cv-h"><h2 id="quests-h" class="cv-title">Quests</h2><a class="link" href="quests.html">All quests</a></header>
       ${region({
         full: `<ul class="lines">
-          ${line('Bring ss under 190 ms', 'From the brain. Now 196 ms', fig(8, 'of 15 ms'))}
+          ${line('Bring e under 392 ms', 'From the brain. Now 412 ms', fig(24, 'of 44 ms'))}
           ${line('Type 10 minutes at 96% or better', 'Daily', fig(7, 'of 10 min'))}
-          ${line('Three code sessions', 'Weekly', fig(1, 'of 3'))}
+          ${line('Five adaptive sessions', 'Weekly', fig(3, 'of 5'))}
         </ul>`,
         empty: ['No quests right now', 'New daily quests appear tomorrow.', ''],
         error: ['Quests could not be loaded', 'A rule file has an error. Practice still counts.', '<a class="btn" href="settings.html#data">Open data settings</a>'],
@@ -207,7 +207,8 @@ const summary = page({
     </div>`)}
     ${part('Goals', `<div class="stack">
       ${meter({ label: 'Today', value: 22, max: 20, text: '22 of 20 min', state: 'done' })}
-      ${meter({ label: 'Quest: bring ss under 190 ms', value: 9, max: 15, text: '9 of 15 ms' })}
+      ${meter({ label: 'This week', value: 3, max: 5, text: '3 of 5 sessions' })}
+      ${meter({ label: 'Quest: bring e under 392 ms', value: 31, max: 44, text: '31 of 44 ms' })}
     </div>`, '', 'gam')}
   </div>
   ${band('Tip', '<p>Your left ring finger is 22 ms slower than your left index. Try the S and X drill.</p><p class="cv-muted">Based on 412 presses across your last 5 sessions.</p>', '<a class="link" href="settings.html#progress">Tips settings</a>')}
@@ -281,12 +282,33 @@ const trends = (one) => [
   ? oneDay({ title, value: today, unit: word, date: 'Nov 4' })
   : lineChart({ title, series: [{ name, values }], labels: days, unit, ceiling })}</section>`).join('\n  ');
 
+// Trends of the statistics count text, or Code and Symbols: a line of both would only show which of them
+// was typed that day. The switch appears once a Code or Symbols session exists (ADR-0017, ADR-0018).
+const CODE_DAYS = days.filter((_, i) => i % 3 === 2);
+const codeWalk = (values) => values.filter((_, i) => i % 3 === 2);
+const codeTrends = () => [
+  ['Speed, WPM', 'WPM', '', codeWalk(walk(33, 41, 3, 13)), undefined],
+  ['Accuracy, %', 'Accuracy', '%', codeWalk(walk(91, 94, 1.6, 15, 1)), 100],
+  ['Rhythm evenness, %', 'Rhythm evenness', '%', codeWalk(walk(57, 68, 5, 19)), 100],
+].map(([title, name, unit, values, ceiling]) => `<section>${lineChart({ title, series: [{ name, values }], labels: CODE_DAYS, unit, ceiling })}</section>`).join('\n  ');
+const noTrends = (text) => ['Speed, WPM', 'Accuracy, %', 'Rhythm evenness, %'].map((title) => `<section><p class="chart__t">${title}</p><p class="sec__note">${text}</p></section>`).join('\n  ');
+const LATER = [['text', 'Trends of text'], ['code', 'Trends of code and symbols'], ['code-empty', 'No code or symbols in this period'], ['few', 'Fatigue without data yet']];
+const vl = variantsOf(LATER);
+const trendsOf = (now) => `<span class="seg" role="group" aria-label="Trends of"><button type="button" ${now === 't' ? 'data-pick' : 'data-go="text"'} aria-pressed="${now === 't'}">Text</button><button type="button" ${now === 'c' ? 'data-pick' : 'data-go="code"'} aria-pressed="${now === 'c'}">Code &amp; symbols</button></span>`;
+const trendsBand = (now, inner) => band('Trends', `<div class="cv-trio">${inner}</div>`, trendsOf(now));
+
+// The most typed symbols and digits. The figures under a name are the same four the app has: time,
+// errors, recovery and what Shift costs against the plain character on the same key.
+const SYMBOL_ROWS = [['(', '286 ms', '4.0%', '286 ms', '+94 ms'], [')', '241 ms', '2.8%', '120 ms', '+61 ms'], ['.', '172 ms', '1.1%', '38 ms', '—'], [',', '181 ms', '1.4%', '44 ms', '—'], ['=', '263 ms', '3.2%', '152 ms', '—'], ['"', '277 ms', '3.9%', '164 ms', '+72 ms'], ['{', '342 ms', '6.1%', '410 ms', '+118 ms'], ['}', '318 ms', '4.4%', '97 ms', '+104 ms'], [':', '255 ms', '2.6%', '110 ms', '+58 ms'], ['_', '331 ms', '5.7%', '205 ms', '+87 ms'], ['1', '294 ms', '3.3%', '71 ms', '—'], ['0', '301 ms', '3.8%', '66 ms', '—']];
+const symbolsTable = `<table class="tbl tbl--symbols"><thead><tr><th>Symbol</th><th class="n">Time</th><th class="n">Errors</th><th class="n">Recovery</th><th class="n">Shift cost</th></tr></thead><tbody>${SYMBOL_ROWS.map(([c, ...rest]) => `<tr><td><span class="code-char">${esc(c)}</span></td>${rest.map((v) => `<td class="n">${v}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="sec__note sec__note--after">Recovery is the time lost in the four presses after a symbol. Shift cost compares a character with the plain one on its key, such as { with [.</p>`;
+const fatigue = lineChart({ title: 'Fatigue: accuracy by minute in session', series: [{ name: 'Accuracy', values: [98, 98, 97.8, 97.6, 97.5, 97.2, 97.1, 96.8, 96.4, 96, 95.6, 95.1, 94.7, 94.4, 94.1] }], labels: Array.from({ length: 15 }, (_, i) => `min ${i + 1}`), unit: '%', ceiling: 100, w: 1060, h: 200 });
+
 const STATS = [['many', 'Thirty days'], ['one-day', 'One day of data']];
 const vst = variantsOf(STATS);
 const statsGrid = (later) => `<div class="cv">
-  <div class="cv-trio">
-  ${later ? trends(false) : `${vst('many', trends(false))}${vst('one-day', trends(true))}`}
-  </div>
+  ${later ? `${vl('text few', trendsBand('t', trends(false)))}${vl('code', trendsBand('c', codeTrends()))}${vl('code-empty', trendsBand('c', noTrends('No Code or Symbols session in this period.')))}` : `<div class="cv-trio">
+  ${vst('many', trends(false))}${vst('one-day', trends(true))}
+  </div>`}
   <div class="grid">
   ${sec('Keyboard', `<div class="sec__tools">
       <span class="row">
@@ -302,19 +324,20 @@ const statsGrid = (later) => `<div class="cv">
       <span class="sec__note">${later ? 'Row is the first key. Outlined cells are in focus.' : 'Row is the first key.'}</span>
     </div>${matrix(later)}`, '', 's6')}
   ${later ? sec('Slowest transitions', slowestTable(false), '', 's6') : `${vst('many', sec('Slowest transitions', slowestTable(false), '', 's6'))}${vst('one-day', sec('Slowest transitions', slowestTable(true), '', 's6'))}`}
-  ${later ? `${sec('Errors by type', `<div class="bars">
+  ${later ? `${sec('Symbols', `${vl('text code few', symbolsTable)}${vl('code-empty', '<p class="sec__note">No symbols or digits were typed in this period.</p>')}`, '', 's8')}
+  ${sec('Errors by type', `<div class="bars">
       <div><span>Substitution</span><i class="bar-h" style="--v:.68"></i><b>68%</b></div>
       <div><span>Omission</span><i class="bar-h" style="--v:.2"></i><b>20%</b></div>
       <div><span>Transposition</span><i class="bar-h" style="--v:.12"></i><b>12%</b></div>
     </div>`, '', 's4')}
-  <section class="sec s8">${lineChart({ title: 'Fatigue: accuracy by minute in session', series: [{ name: 'Accuracy', values: [98, 98, 97.8, 97.6, 97.5, 97.2, 97.1, 96.8, 96.4, 96, 95.6, 95.1, 94.7, 94.4, 94.1] }], labels: Array.from({ length: 15 }, (_, i) => `min ${i + 1}`), unit: '%', ceiling: 100, w: 640 })}</section>` : ''}
+  <section class="sec s12">${vl('text code code-empty', fatigue)}${vl('few', '<p class="chart__t">Fatigue: accuracy by minute in session</p><p class="sec__note">A minute shows up once 5 sessions have reached it.</p>')}</section>` : ''}
   </div>
   <div class="cv-pair">
   <section><header class="cv-h"><h2 class="cv-title">Records</h2></header><ul class="lines">
       ${record('Best speed', '67', 'WPM', 'Nov 4', '')}
       ${record('Best accuracy', '99.1%', 'accuracy', later ? 'Nov 3' : `${vst('many', 'Nov 3', true)}${vst('one-day', 'Nov 4', true)}`, 'file')}
-      ${later ? `${record('Fastest recovery after {', '310', 'ms', 'Nov 3')}${record('Longest streak', '23', 'days', 'Now').replace('class="line"', 'class="line gam"')}` : ''}
-    </ul></section>
+      ${later ? `${record('Fastest recovery after <span class="code-char">{</span>', '310', 'ms', 'Nov 3')}${record('Longest streak', '23', 'days', 'Now').replace('class="line"', 'class="line gam"')}` : ''}
+    </ul>${later ? '<p class="cv-muted">Speed and accuracy records count text, not code or symbols.</p>' : ''}</section>
   <section><header class="cv-h"><h2 class="cv-title">Recent sessions</h2></header>${later ? recentStats(true) : `${vst('many', recentStats(false))}${vst('one-day', recentStats(false, ONE_DAY_RECENT))}`}</section>
   </div>
 </div>`;
@@ -339,10 +362,11 @@ const statistics = page({
   body: shell('stats', `<div class="cv">${statsHead}${statsRegion(false)}</div>`, { nav: ['home', 'stats', 'brain', 'settings'], gam: false }),
 });
 const statisticsLater = page({
-  title: 'Keymind: statistics, later stages',
-  description: 'What the statistics screen gains once the data exists: recovery, streak, errors by type, fatigue, cells in focus and the gain on targets.',
+  title: 'Keymind: statistics with code and symbols',
+  description: 'Statistics once Code and Symbols are practised: trends of either kind, the symbols table, recovery, errors by type, fatigue, cells in focus and the gain on targets.',
   data: true,
   gam: true,
+  variants: LATER,
   body: shell('stats', `<div class="cv">${statsHead}${statsRegion(true)}</div>`),
 });
 

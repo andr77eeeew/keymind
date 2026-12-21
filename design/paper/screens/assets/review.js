@@ -449,7 +449,7 @@
   const rewards = document.querySelector('.rewards');
   const REWARDS = {
     xp: { cls: '', html: '<b>+12 XP</b><span>Clean run on ea</span>' },
-    quest: { cls: 'reward--right', html: '<b>Quest done</b><span>Bring ss under 190 ms</span>' },
+    quest: { cls: 'reward--right', html: '<b>Quest done</b><span>Bring e under 392 ms, +30 XP</span>' },
     level: { cls: 'reward--level', html: '<b>Level 15</b><span>The summary has the details</span>', ripple: true },
   };
   document.querySelectorAll('[data-reward]').forEach((b) => b.addEventListener('click', () => {

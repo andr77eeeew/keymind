@@ -29,7 +29,8 @@ error if one fails.
    session, data, progress and settings. `../_build/lib.mjs` still provides the shared markup
    (keyboard, relief, tables), which `_build/lib.mjs` extends. The layouts then moved to those of the
    reference canvas, see below.
-3. **Part 3:** the screens Relief never drew (see the redesign notes).
+3. **Part 3, done:** the screens Relief never drew: Code with your own folders, Symbols, challenges,
+   ghost races, their summaries, the symbols table and the goals editor. The words are those of the app.
 4. **Part 4:** events, once their open questions are answered.
 
 The app keeps importing `../tokens.css` until it is ported. The role names here are the same, so the
@@ -96,6 +97,17 @@ these changes:
 - **The smallest window** keeps the mode and the figures in the bar; the hints, such as "Esc to pause"
   and the code settings, give way.
 
+What is special to each mode:
+
+- **Code:** a tab is an arrow four characters wide, a space of an indent is a dot. The name of the
+  snippet gives way first, so the recovery figure is never cut; under 78 rem "Auto-indent" goes too.
+- **Symbols:** the pieces are in the code font, where a bracket, a quote and a backtick are easy to
+  tell apart. Before the first figure the bar says "— recovery after symbols", so nothing jumps.
+- **A challenge** names itself in place of the mode, and its rule stands in the slot under the text,
+  where a whole sentence fits. Blind mode has only the time; Speed ladder shows its target.
+- **A ghost** is a 3px lilac mark under the character it has reached. It jumps from character to
+  character, the cursor covers it, and it waits at the start until the first press.
+
 The keyboard does not fit a 720 × 480 window. It arrives with stage 12, which needs its own small-window
 layout; the screens without the keyboard are the ones the app has now.
 
@@ -109,7 +121,13 @@ Setup, the summaries of Words, Texts and Zen, saved summaries and onboarding.
 - **A summary opens with its result,** set huge: the speed, or the time in Zen. The other figures are
   tiles beside it.
 - **The modes in setup are rows of names,** with the marker on the open one. In a short window they
-  step down in size, so all nine and Start fit at 720 × 480 without scrolling.
+  step down in size, so all eight and Start fit at 720 × 480 without scrolling. A ghost race is not a
+  mode: it starts from a summary or from Challenges (ADR-0014).
+- **A folder with code is a link,** so its row shows the path and can say "Not found". What the journal
+  keeps stands beside "Add a folder", before the choice is made.
+- **Summaries of practice** (`summary-practice`) add XP, errors and goals in a band under the result,
+  in that order. A challenge opens with its result and a race with its margin; "Try again" is the
+  primary only after a challenge.
 - **The layout step sizes its keyboard to the window,** so Continue stays in view.
 - **The menu bar is clear while the page is at its top,** so the figure shows through it. Once the
   page scrolls, the bar fills with paper over the first 48 px; the scroll position drives it, so
@@ -124,12 +142,13 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
 - **The figure follows the section:** amber on Home, blue on Statistics, lilac on the Brain, teal on
   the adaptive summary. `shell()` picks it from the menu item, so a new screen in a section gets it
   without asking. The Brain has the halo, every other section the sphere.
-- **Home** opens with the key the next session works on. Other sessions and Recent sessions are the
-  rows beside it; the relief map, level, streak, goals, quests and the event follow in bands.
+- **Home** opens with the key the next session works on. The five other modes, each with what it would
+  repeat, and Recent sessions are the rows beside it; the relief map, level, streak, goals, quests and the event follow in bands.
 - **The adaptive summary** opens with the gain on the focus key, and the targets are its rows. XP,
   Errors, Goals and the tip follow in that order.
 - **Statistics** opens with the latest day of the trends right below it. Records and Recent sessions
-  are rows, not tables.
+  are rows, not tables. Trends show text, or code and symbols, never both in one line. The symbols are a
+  table, because four figures are compared down each column.
 - **The Brain** opens with the key in focus and who chose it. The open letters are tiles: amber is
   slow, coral has too many errors, green is within the bar, and the words under each say the same.
 - **Level and streak sit on a glass pill,** like the figures of a typing session, because the figure
@@ -146,8 +165,10 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
 - **Settings keeps the paper bare.** A screen of controls has nothing to illustrate; the tray page,
   which lives under Settings, has none either.
 - The reminder notifications shrink to the window, so the tray page fits 720 px.
-- The content waits for part 3 and part 4: the quests from the brain on code (stage 8), the rhythm
-  quest that is not planned, the accuracy goal, Auto-close brackets and the event texts.
+- **Quests, achievements and challenges are the real ones** of `content/rules/`. The meter of a best
+  result says "Best run" for a challenge and "Best speed" for a session, not "Best session".
+- **Goals are edited in Settings,** minutes a day and sessions a week. Quests link to them.
+- The event texts wait for part 4.
 
 ## The figure
 
@@ -206,6 +227,8 @@ the same reason.
 | Error    | Coral block, a 4px ink mark under it, the typed key in an ink pill above |
 | Fixed    | Dotted underline                                                       |
 | Skipped  | Struck through                                                         |
+| Ghost    | Lilac underline, 3px, on one character that moves                      |
+| Tab      | An arrow to a stop, four characters wide                               |
 
 ## Fonts
 
