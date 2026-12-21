@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keymind: brain</title>
+<meta name="description" content="What the heuristic works on next and why, the recipe, keys due for review and the open letters.">
+<script>(function(){var d=document.documentElement,p=new URLSearchParams(location.search),t=p.get('theme');if(!t){try{t=localStorage.getItem('keymind-mock-theme')}catch(e){}}if(!t||t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(t)d.dataset.theme=t;if(p.get('embed'))d.dataset.embed='1';if(p.get('data'))d.dataset.data=p.get('data');if(p.get('gam'))d.dataset.gam=p.get('gam');if(p.get('kbd'))d.dataset.kbd=p.get('kbd');if(p.get('figures'))d.dataset.figures=p.get('figures');})();</script>
+<link rel="stylesheet" href="assets/screens.css">
+</head>
+<body>
+<svg width="0" height="0" class="cvd-defs" aria-hidden="true"><defs>
+<filter id="cvd-protan"><feColorMatrix values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+<filter id="cvd-deutan"><feColorMatrix values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.011820 0.042940 0.968881 0 0  0 0 0 1 0"/></filter>
+<filter id="cvd-tritan"><feColorMatrix values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.303900 0 0  0 0 0 1 0"/></filter>
+<filter id="cvd-achroma"><feColorMatrix type="saturate" values="0"/></filter>
+</defs></svg>
+<div class="page">
+<div class="shell">
+<canvas class="paper" data-figure="halo" data-paint="lilac" data-x="0.95" data-y="-60" data-size="220" data-slot aria-hidden="true"></canvas>
+<header class="top">
+  <a class="wordmark" href="home.html" aria-label="Keymind home">Keymind</a>
+  <nav class="nav" aria-label="Main"><a class="nav__item" href="home.html">Home</a><a class="nav__item" href="statistics.html">Statistics</a><a class="nav__item" href="brain.html" aria-current="page">Brain</a><a class="nav__item" href="settings.html">Settings</a></nav>
+  
+</header>
+<main class="content">
+<div class="region">
+<div data-when="full"><div class="cv">
+  <div class="cv-hero"><div class="cv-lead"><div class="cv-slot" data-figure-slot="end" aria-hidden="true"></div><p class="cv-label">In focus <mark class="mark" data-tone="lilac">Chosen by the heuristic</mark></p><h1><span class="huge">e</span><span class="cv-headline">the weakest open key</span></h1><div class="cv-body">It takes about 412 ms, and the bar is 343 ms. Transitions into it: <b class="cv-gram">re</b>, <b class="cv-gram">he</b>, <b class="cv-gram">de</b>.</div><div class="cv-actions"><a class="btn btn--primary btn--big" href="typing-words.html" autofocus>Start session</a></div></div><div class="cv-side"><section><header class="cv-h"><h2 class="cv-label">Recipe for the next session</h2></header><ul class="tiles"><li><b>60%</b><span>Words with e</span></li><li><b>10%</b><span>Review</span></li><li><b>30%</b><span>Any open letters</span></li><li><b>3 min</b><span>About this long</span></li></ul></section>
+    <section><header class="cv-h"><h2 class="cv-label">Open letters</h2><a class="link" href="settings.html#brain">Letter settings</a></header><p class="cv-muted cv-muted--lead">5 of 8 keep within the bar of 343 ms and 5% errors. <span class="gram">h</span> opens once all of them do.</p><ul class="tiles tiles--letters"><li><b><mark class="mark" data-tone="amber">e</mark></b><span>412 ms, 2.4%</span><span>Too slow</span></li><li><b><mark class="mark" data-tone="ok">t</mark></b><span>251 ms, 1.8%</span><span>Within the bar</span></li><li><b><mark class="mark" data-tone="ok">a</mark></b><span>298 ms, 2.1%</span><span>Within the bar</span></li><li><b><mark class="mark" data-tone="coral">o</mark></b><span>322 ms, 5.4%</span><span>Too many errors</span></li><li><b><mark class="mark" data-tone="ok">i</mark></b><span>276 ms, 2.9%</span><span>Within the bar</span></li><li><b><mark class="mark" data-tone="ok">n</mark></b><span>305 ms, 3.1%</span><span>Within the bar</span></li><li><b><mark class="mark" data-tone="amber">s</mark></b><span>361 ms, 3.4%</span><span>Too slow</span></li><li><b><mark class="mark" data-tone="ok">r</mark></b><span>287 ms, 2.6%</span><span>Within the bar</span></li></ul></section></div></div>
+  <div class="cv-band cv-pair">
+    <section><header class="cv-h"><h2 class="cv-label">Due for review</h2></header><ul class="lines"><li class="line"><span class="line__t"><b>st</b><small>Last typed Nov 1</small></span></li><li class="line"><span class="line__t"><b>n</b><small>Last typed Oct 30</small></span></li><li class="line"><span class="line__t"><b>ta</b><small>Last typed Oct 28</small></span></li></ul></section>
+    <section><header class="cv-h"><h2 class="cv-label">Still on the heuristic</h2></header><p>For now simple rules pick each session: the weakest open key is in focus, and letters open by frequency. A learned model comes later, and it has to beat these rules before it takes over.</p></section>
+  </div>
+  
+</div></div>
+<div data-when="loading" aria-busy="true"><span class="visually-hidden">Loading</span><div class="cv"><header class="cv-head"><div class="cv-lead"><h1><span class="cv-display">Brain</span></h1></div><div class="cv-slot" data-figure-slot="end" aria-hidden="true"></div></header><div class="sk"><i style="--w:92%"></i><i style="--w:74%"></i><i style="--w:84%"></i><i style="--w:60%"></i></div></div></div>
+<div data-when="empty"><div class="cv">
+  <div class="cv-hero"><div class="cv-lead"><div class="cv-slot" data-figure-slot="end" aria-hidden="true"></div><p class="cv-label">In focus <mark class="mark" data-tone="lilac">Chosen by the heuristic</mark></p><h1><span class="huge">e</span><span class="cv-headline">the most frequent letter</span></h1><div class="cv-body">Nothing is typed yet, so the brain starts here. Your first session gives it data.</div><div class="cv-actions"><a class="btn btn--primary btn--big" href="typing-words.html" autofocus>Start session</a></div></div><div class="cv-side"><section><header class="cv-h"><h2 class="cv-label">Recipe for the next session</h2></header><ul class="tiles"><li><b>60%</b><span>Words with e</span></li><li><b>0%</b><span>Review, nothing is due</span></li><li><b>40%</b><span>Any open letters</span></li><li><b>3 min</b><span>About this long</span></li></ul></section>
+    <section><header class="cv-h"><h2 class="cv-label">Open letters</h2><a class="link" href="settings.html#brain">Letter settings</a></header><p class="cv-muted cv-muted--lead">0 of 6 keep within the bar of 343 ms and 5% errors. <span class="gram">s</span> opens once all of them do.</p><ul class="tiles tiles--letters"><li><b>e</b><span>Not typed yet</span><span>Needs samples</span></li><li><b>t</b><span>Not typed yet</span><span>Needs samples</span></li><li><b>a</b><span>Not typed yet</span><span>Needs samples</span></li><li><b>o</b><span>Not typed yet</span><span>Needs samples</span></li><li><b>i</b><span>Not typed yet</span><span>Needs samples</span></li><li><b>n</b><span>Not typed yet</span><span>Needs samples</span></li></ul></section></div></div>
+  <div class="cv-band cv-pair">
+    <section><header class="cv-h"><h2 class="cv-label">Due for review</h2></header><div class="state state--empty"><p class="state__h">Nothing is due</p><p>A key or transition comes back here once you have learned it and not typed it for a while.</p></div></section>
+    <section><header class="cv-h"><h2 class="cv-label">Still on the heuristic</h2></header><p>For now simple rules pick each session: the weakest open key is in focus, and letters open by frequency. A learned model comes later, and it has to beat these rules before it takes over.</p></section>
+  </div>
+  
+</div></div>
+<div data-when="error"><div class="cv"><header class="cv-head"><div class="cv-lead"><h1><span class="cv-display">Brain</span></h1></div><div class="cv-slot" data-figure-slot="end" aria-hidden="true"></div></header><div class="state state--error"><p class="state__h">The brain could not read your statistics</p><p>Adaptive still starts from the most frequent letters, and your journal is safe. Rebuild the statistics from it.</p><div class="state__a"><button class="btn" type="button">Rebuild from the journal</button></div></div></div></div>
+</div>
+</main>
+</div>
+</div>
+<details class="review">
+  <summary>Mockup</summary>
+  <div class="review__body">
+    
+    <div class="review__row"><span>Theme</span><span class="review__seg"><button type="button" data-set-theme="light">Light</button><button type="button" data-set-theme="dark">Dark</button><button type="button" data-set-theme="system">System</button></span></div>
+    <div class="review__row"><label for="rv-data">Data</label><select id="rv-data" data-set-data><option value="full">Full</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="error">Error</option></select></div>
+    
+    
+    
+    <div class="review__row"><label for="rv-vision">Vision</label><select id="rv-vision" data-set-vision><option value="none">Typical</option><option value="protan">Protanopia</option><option value="deutan">Deuteranopia</option><option value="tritan">Tritanopia</option><option value="achroma">No colour</option></select></div>
+    <p>Empty is the first launch: the brain starts with the most frequent letter. Error keeps the way back to the journal. Figures are sample data.</p>
+    <a href="index.html">All screens</a>
+  </div>
+</details>
+<script src="assets/review.js"></script>
+<script src="assets/paper-airbrush.js"></script>
+<script src="assets/figure.js"></script>
+</body>
+</html>
