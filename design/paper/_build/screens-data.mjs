@@ -212,7 +212,7 @@ const summary = page({
       ${meter({ label: 'Quest: bring e under 392 ms', value: 44, max: 44, text: 'Done, +30 XP', state: 'done' })}
     </div>`, '', 'gam')}
   </div>
-  ${band('Tip', '<p>Your left ring finger is 22 ms slower than your left index. Try the S and X drill.</p><p class="cv-muted">Based on 412 presses across your last 5 sessions.</p>', '<a class="link" href="settings.html#progress">Tips settings</a>')}
+  ${band('Tip', '<p>Your left ring finger is 22 ms slower than your left index.</p><p class="cv-muted">Based on 412 presses across your last 5 sessions.</p>', '<a class="link" href="settings.html#progress">Tips settings</a>')}
 </div>`, { figure: { paint: 'teal' } }).replace('<span data-show="full loading error">14</span>', '<span data-show="full loading error">15</span>'),
 });
 
@@ -390,7 +390,8 @@ const pickBars = `<div class="bars">
         <div><span>Shift needed</span><i class="bar-h" style="--v:.04"></i><b>4%</b></div>
       </div>`;
 const mlSections = `${sec('ML against the heuristic', `<p class="tag tag--strong" style="margin-block:var(--space-xs) var(--space-sm)">Not conclusive yet</p>
-    <p style="font-size:var(--text-sm);margin-bottom:var(--space-md)">ML leads by 5 ms, with an interval of 6 ms each way. That still includes zero, so ML cannot be called better.</p>
+    <p style="font-size:var(--text-sm);margin-bottom:var(--space-md)">Too close to call. ML saves 5 ms more so far, but that is within chance.</p>
+    <p class="cv-muted" style="margin-bottom:var(--space-md)">The difference is 5 ms, give or take 6.</p>
     <table class="tbl"><thead><tr><th>Sessions alternate</th><th class="n">Sessions</th><th class="n">Gain on targets</th><th class="n">Session WPM</th></tr></thead><tbody>
       <tr><td>ML</td><td class="n">42</td><td class="n">−14 ms ± 5</td><td class="n">55</td></tr>
       <tr><td>Heuristic</td><td class="n">41</td><td class="n">−9 ms ± 4</td><td class="n">56</td></tr>

@@ -45,15 +45,13 @@ The content fixes and the tab under the cursor landed with part 3, the rest with
   mark and the typed key, a finished quest says "Done".
 - Reduced motion stops the figure, the skeleton, the busy line and the idle cursor.
 
-## Open, for a decision
+## Decided after the audit
 
-1. **Symbols in the code font.** Brackets, quotes and backticks are easier to tell apart. The app sets
-   them in the text font now.
-2. **"Best run"** on the meters of challenge achievements, where the app says "Best session".
-3. **The tip after a session** offers an "S and X drill". No such drill is in SPEC. Either tips get an
-   action at stage 6, or the sentence goes.
-4. **ML against the heuristic** explains its result with an interval that "includes zero". Correct, but
-   hard to read without statistics. A plain line could lead, with the interval under it.
+1. **Symbols stay in the code font,** JetBrains Mono, like Code. Everything else is set in the fonts of
+   the design system, Piazzolla and Golos Text.
+2. **"Best run"** is the label on the meters of challenge achievements.
+3. **The tip after a session names no drill.** SPEC has none; tips may get an action at stage 6.
+4. **ML against the heuristic** opens with a plain line, "Too close to call", and the interval follows.
 
 ## Not covered
 
