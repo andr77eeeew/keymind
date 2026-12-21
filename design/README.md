@@ -1,7 +1,7 @@
 # Design
 
 > The mockups are moving to the direction **Paper & Airbrush**, in `paper/` (ADR-0019). Read
-> `paper/README.md` first. This file describes Relief, whose screens the app still follows, and its
+> `paper/README.md` first. This file describes Relief, whose layouts most screens of the app still have, and its
 > rules on behaviour hold until the new README replaces them.
 
 Design system and static mockups for the direction **Relief**, chosen in the design session.
@@ -28,10 +28,9 @@ The app icon is the next key, lit as on the typing screen, on a relief. To chang
 Copy only the five files listed in `src-tauri/tauri.conf.json` and `icon.png` into `src-tauri/icons/`:
 the command also creates Android, iOS and Windows Store sizes, which this project does not use.
 
-The app imports `tokens.css` directly. `src/styles/relief.css` is a copy of the parts of
-`screens/assets/screens.css` it uses so far, and `src/styles/app.css` holds what the mockups did not draw
-when the app was built, such as the session setup on the home screen. "Starting a session" below
-replaces that setup.
+The app no longer uses these files. It imports `paper/tokens.css`, and `src/styles/paper.css` is a copy of
+the parts of `paper/screens/assets/screens.css` it uses so far. `src/styles/legacy.css` holds the Relief
+layouts of the screens that have not moved yet.
 
 ## Principles
 
