@@ -308,6 +308,7 @@ html[data-data="loading"] .region > [data-when="loading"], html[data-data="empty
 
 .window { width: min(100%, 62ch); font-family: var(--font-typing); font-size: var(--typing-size); line-height: var(--typing-leading, 1.7); height: calc(var(--lines, 3) * var(--typing-leading, 1.7) * 1em); overflow: clip; overflow-clip-margin: 0.3em; font-variant-ligatures: none; letter-spacing: var(--typing-spacing); font-weight: var(--typing-weight); }
 .window--code { font-family: var(--font-code); font-size: var(--code-size); line-height: 1.75; height: calc(var(--lines, 10) * 1.75em); width: min(100%, 72ch); }
+.window--symbols { font-family: var(--font-code); font-size: calc(var(--typing-size) * 0.86); line-height: calc(var(--typing-leading, 1.7) / 0.86); height: calc(var(--lines, 3) * var(--typing-leading, 1.7) / 0.86 * 1em); letter-spacing: 0; font-weight: var(--weight-body, 400); }
 /* The text moves by a line with transform and no transition: a glide keeps frames busy (redesign note 4). */
 .stream { white-space: pre-wrap; }
 /* A long line of code wraps, never scrolls sideways (redesign note 8). */
@@ -336,8 +337,14 @@ html[data-figures="off"] .run:not(.run--limit) i { visibility: hidden; }
 .bar__group:first-child > span:not(.bar__mode) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* In the smallest window the bar keeps the mode and the figures; the hints (Esc to pause, the code
    settings) give way. */
-@media (max-width: 60rem) { .bar__group:last-child > span:not(.stat):not(.seg) { display: none; } .bar, .bar__group { gap: var(--space-sm); } }
+@media (max-width: 60rem) { .bar__group:last-child > span:not(.stat):not(.seg):not(.v), .bar__group:last-child > .v > span:not(.stat) { display: none; } .bar, .bar__group { gap: var(--space-sm); } }
 .bar .tag { flex: none; }
+.bar__group > .v:not([hidden]) { display: contents; }
+.code-char, .gram--code { font-family: var(--font-code); font-weight: var(--weight-strong); color: var(--color-ink); }
+.race { display: contents; }
+/* Auto-indent needs nothing from the user, so it gives its place to the name of the snippet. */
+@media (max-width: 78rem) { .bar__auto { display: none; } }
+.source b { font-weight: var(--weight-medium); color: var(--color-ink-2); }
 
 /* Message slot: one line, always reserved, under the text. A message replaces the source line. */
 .slot { display: grid; align-items: start; justify-items: start; min-height: 1.6em; width: min(100%, var(--typing-column)); font-size: var(--text-sm); line-height: 1.6; contain: layout paint; }
@@ -367,12 +374,17 @@ html[data-kbd="off"] .app.app--zen:not(.app--video) .stage > .window--zen { --li
 .c { position: relative; color: var(--color-upcoming); }
 .c.tgt { background: linear-gradient(var(--color-target) 0 0) bottom / 100% 3px no-repeat; }
 .c.done { color: var(--color-done); box-shadow: none; }
+/* The ghost of a race: a thin mark under the character it has reached (ADR-0014). The cursor covers it. */
+.c.ghost:not(.cur) { background: linear-gradient(var(--color-target) 0 0) bottom / 100% 3px no-repeat; }
 .c.cur { color: var(--color-caret-ink); background: var(--color-caret-bg); border-radius: var(--radius-glyph); box-shadow: inset 0 -3px 0 var(--color-caret-mark); }
 .c.err { color: var(--color-error-ink); background: var(--color-error-bg); border-radius: var(--radius-glyph); box-shadow: inset 0 -4px 0 var(--color-error-mark); }
 .c.err::after { content: attr(data-typed); position: absolute; left: 50%; bottom: 100%; translate: -50% 0.1em; padding-inline: 0.32em; font-family: var(--font-code); font-size: 0.46em; line-height: 1.4; font-weight: 500; color: var(--color-signal-ink); background: var(--color-signal); white-space: pre; border-radius: var(--radius-pill); }
 .c.fixed { color: var(--color-done); text-decoration: underline dotted var(--color-error-mark) 2px; text-underline-offset: 0.22em; }
 .c.miss { color: var(--color-muted); text-decoration: line-through var(--color-muted) 1px; }
 .c.ind::after { content: "·"; position: absolute; inset: 0; text-align: center; }
+/* A tab takes the room of its indent and shows an arrow to a stop, so it is not read as one space. */
+.c.ind--tab { display: inline-block; width: 4ch; }
+.c.ind--tab::after { content: none; }
 .c.nl { color: var(--color-muted); }
 .c.ind, .c.ind.done, .c.nl.done { color: color-mix(in oklab, var(--color-muted) 42%, transparent); }
 .c.sym:not(.done):not(.cur):not(.err) { color: var(--color-ink); }
@@ -384,11 +396,15 @@ html[data-kbd="off"] .app.app--zen:not(.app--video) .stage > .window--zen { --li
    middle. The last row keeps room for rewards at every window size. */
 html[data-kbd="off"] .app:not(.app--video) { --typing-size: clamp(30px, 2.7vw, 40px); grid-template-rows: minmax(0, 2fr) auto auto minmax(var(--reward-band), 3fr); grid-template-columns: minmax(0, var(--typing-column)); justify-content: center; padding-inline: var(--space-lg); }
 html[data-kbd="off"] .app:not(.app--video) .bar { grid-row: 2; height: auto; margin-inline: -12px; padding: 0 12px var(--space-sm); }
-html[data-kbd="off"] .app:not(.app--video) .stage { grid-row: 3; display: grid; gap: var(--space-xs); justify-items: stretch; padding-inline: 0; }
+html[data-kbd="off"] .app:not(.app--video) .stage { grid-row: 3; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); justify-items: stretch; padding-inline: 0; }
 html[data-kbd="off"] .app:not(.app--video) .stage > .window { width: 100%; --lines: var(--typing-lines); }
+html[data-kbd="off"] .app:not(.app--video) .stage .race > .v:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); justify-items: stretch; }
+html[data-kbd="off"] .app:not(.app--video) .stage .race > .v > .window { width: 100%; --lines: var(--typing-lines); }
 html[data-kbd="off"] .app:not(.app--video) .stage > .v > .window { width: 100%; --lines: var(--typing-lines); }
-html[data-kbd="off"] .app:not(.app--video) .stage > .v { display: grid; gap: var(--space-xs); justify-items: stretch; }
+html[data-kbd="off"] .app:not(.app--video) .stage > .v { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); justify-items: stretch; }
 html[data-kbd="off"] .window--code { width: 100%; }
+/* In the shortest window eight lines leave room for the bar and the slot. */
+@media (max-height: 40rem) { html[data-kbd="off"] .window--code { height: calc(min(var(--lines, 10), 8) * 1.75em); } }
 /* With the keyboard, a 720-pixel-high window shows eight lines of code, so the keyboard never covers them. */
 @media (max-height: 50rem) { html:not([data-kbd="off"]) .window--code { height: calc(min(var(--lines, 10), 8) * 1.75em); } }
 html[data-kbd="off"] .deck { position: fixed; inset: auto 0 var(--space-md); display: block; height: 0; padding: 0; overflow: visible; background: none; border: 0; }
@@ -415,6 +431,8 @@ html[data-kbd="error"] .deck.is-showing .kbdwrap, html[data-kbd="error"] .deck.i
 .pause p { margin-block: var(--space-xs) var(--space-md); color: var(--color-muted); font-size: var(--text-sm); }
 
 /* Mode-specific stages */
+.source:has(.source__file) { display: flex; min-width: 0; max-width: 100%; white-space: nowrap; }
+.source__file { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .source { font-size: var(--text-sm); color: var(--color-muted); }
 .lyrics { display: grid; gap: var(--space-xs); width: min(100%, 62ch); }
 .lyrics p { font-family: var(--font-display); font-weight: var(--weight-medium); font-size: var(--text-lg); line-height: 1.4; color: var(--color-muted); }

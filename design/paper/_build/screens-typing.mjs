@@ -1,7 +1,7 @@
 // Paper & Airbrush, part 2: onboarding and every typing screen with a keyboard. Onboarding draws a
 // live figure: amber on the theme and layout steps,
 // teal on the result.
-import { ROWS, codeStream, display, fingerOf, hand, head, keyboard, LEFT, page, paper, region, relief, RIGHT, textStream, tiles, typedStage, typingScreen, variantsOf } from './lib.mjs';
+import { ROWS, codeStream, display, fingerOf, hand, head, keyboard, LEFT, page, paper, region, relief, RIGHT, runBar, textStream, tiles, typedStage, typingScreen, variantsOf } from './lib.mjs';
 
 export function codeOf(ch) {
   for (const row of ROWS) for (const k of row) if (k.base === ch || k.shift === ch) return k.code;
@@ -149,19 +149,154 @@ pub fn rolling_mean(samples: &[f64], window: usize) -> Vec<f64> {
     out
 }`;
 const codeCursor = 77;
+// Code of the user's own, from a folder, and a snippet with tabs for the setting Type them, Tabs.
+const ownCode = `export async function loadForecast(city: string): Promise<Forecast> {
+  const url = new URL("/v1/forecast", BASE_URL);
+  url.searchParams.set("city", city);
+  const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  if (!response.ok) {
+    throw new Error(\`Forecast failed: \${response.status}\`);
+  }
+  return parseForecast(await response.json());
+}`;
+const tabCode = `func Reverse(items []string) []string {
+	out := make([]string, 0, len(items))
+	for i := len(items) - 1; i >= 0; i-- {
+		out = append(out, items[i])
+	}
+	return out
+}`;
+// A tab keeps the room of its indent and says what it is: a dot stands for a space (redesign notes, 6).
+const withTabs = (html) => html.replaceAll('<span class="c ind">\t</span>', '<span class="c ind ind--tab" data-ch="&#9;">⇥</span>').replaceAll('<span class="c ind done">\t</span>', '<span class="c ind ind--tab done" data-ch="&#9;">⇥</span>').replaceAll('<span class="c ind cur">\t</span>', '<span class="c ind ind--tab cur" data-ch="&#9;">⇥</span>');
+const LONG_FILE = 'src/features/subscriptions/components/billing-history-table/useBillingHistoryPagination.ts';
+const CODE = [['builtin', 'Built-in snippet'], ['fresh', 'Before a symbol was typed'], ['own', 'Your own code'], ['long', 'Your own code, long names'], ['tabs', 'Indents typed with Tab']];
+const vc = variantsOf(CODE);
+// Before the first presses after a symbol there is nothing to measure. The words stay, so the bar keeps
+// its shape when the figure arrives.
+const recovery = (ms, symbol) => `<span class="stat stat--live" title="Time lost in the four presses after a symbol, against the rest of this session"><b>${ms}</b> recovery after ${symbol}</span>`;
+const NO_RECOVERY = recovery('—', 'symbols');
+const codeStage = (code, cursor, errs, source = '') => typedStage({ stream: withTabs(codeStream(code, cursor, errs)), cls: 'window--code', lines: 10, source, run: runBar(cursor / code.length, 'Progress through the text') });
+const fileLine = (path) => `<span class="source__file" title="${path}">${path}</span>. Your file, read from its folder.`;
 const typingCode = page({
   title: 'Typing: code',
-  description: 'The typing screen in code mode with a mono font, visible indents and line ends.',
+  description: 'The typing screen in code mode: a mono font, visible indents and line ends, how the indents are typed, and the live time lost after a symbol.',
   typing: true,
+  variants: CODE,
+  reloadVariants: true,
+  note: 'The recovery figure is a sample. In the app it follows the slowest symbol of the session.',
   body: typingScreen({
     title: 'Code session',
-    left: '<span class="bar__mode">Code</span><span>Rust, built-in snippet</span>',
-    right: '<span>Auto-indent, 4 spaces</span><span class="stat stat--live"><b>410 ms</b> recovery after {</span>',
-    stage: `<div class="window window--code" style="--lines:10"><div class="stream">${codeStream(rust, codeCursor, { 58: ':' })}</div></div>`,
+    left: `<span class="bar__mode">Code</span><span class="bar__detail">${vc('builtin fresh', 'Rust, built-in snippet', true)}${vc('own', 'TypeScript, weather-station', true)}${vc('long', 'TypeScript, customer-billing-and-subscriptions-platform', true)}${vc('tabs', 'Go, built-in snippet', true)}</span>`,
+    right: `${vc('builtin fresh', '<span class="bar__auto">Auto-indent, 4 spaces</span>', true)}${vc('own long', '<span class="bar__auto">Auto-indent, 2 spaces</span>', true)}${vc('tabs', '<span>Type indents, Tab</span>', true)}${vc('builtin own long', recovery('410 ms', '<span class="code-char">{</span>'), true)}${vc('fresh', NO_RECOVERY, true)}${vc('tabs', recovery('265 ms', '<span class="code-char">[</span>'), true)}`,
+    stage: `${vc('builtin', codeStage(rust, codeCursor, { 58: ':' }))}${vc('fresh', codeStage(rust, 3, {}))}${vc('own', codeStage(ownCode, 93, { 80: 'o' }, fileLine('src/api/forecast.ts')))}${vc('long', codeStage(ownCode, 93, { 80: 'o' }, fileLine(LONG_FILE)))}${vc('tabs', codeStage(tabCode, 78, { 52: ';' }))}`,
     next: rust[codeCursor],
     finger: fingerFor(rust[codeCursor]),
     targets: ['BracketLeft', 'BracketRight', 'Semicolon'],
-    stats: true,
+    end: 'summary-practice.html?variant=code-early',
+  }),
+});
+
+// ---- Symbols: short pieces of code on running lines, with one symbol in focus. The pieces are in the
+// code font, where a bracket, a quote and a backtick are easy to tell apart.
+const PIECES = 'open(late) (near) ((side)) even(rate, kind) [north] (whole) list[(page)] keep() (story) next(line) <space> (order) {paper} main(watch) (((three))) turn[small] (early) hold() plan(green) (river)';
+const SYMBOLS = [['count', 'By count'], ['fresh', 'Before a symbol was typed']];
+const vy = variantsOf(SYMBOLS);
+const FOCUS_SYMBOL = '<span>Focus on <b class="gram gram--code">(</b></span>';
+const typingSymbols = page({
+  title: 'Typing: symbols',
+  description: 'The typing screen of the Symbols mode: the symbol in focus, pieces of code, and the live time lost after a symbol.',
+  typing: true,
+  variants: SYMBOLS,
+  reloadVariants: true,
+  body: typingScreen({
+    title: 'Symbols session',
+    left: `<span class="bar__mode">Symbols</span>${FOCUS_SYMBOL}`,
+    right: `${vy('count', recovery('286 ms', '<span class="code-char">(</span>'), true)}${vy('fresh', NO_RECOVERY, true)}`,
+    stage: `${vy('count', typedStage({ stream: textStream(PIECES, { cursor: 31, errs: { 11: '9' }, fixed: [24], targets: null }), cls: 'window--symbols', run: runBar(0.17, 'Progress through the text') }))}${vy('fresh', typedStage({ stream: textStream(PIECES, { cursor: 0, targets: null }), cls: 'window--symbols', run: runBar(0, 'Progress through the text') }))}`,
+    next: PIECES[31],
+    finger: fingerFor(PIECES[31]),
+    targets: ['Digit9'],
+    time: '00:21',
+    wpm: 34,
+    acc: '96%',
+    end: 'summary-practice.html?variant=symbols',
+  }),
+});
+// The timed session is the same screen with a clock, a page of its own because its bar differs.
+const typingSymbolsTime = page({
+  title: 'Typing: symbols by time',
+  description: 'A timed Symbols session: the clock counts down and the line above the text shortens.',
+  typing: true,
+  note: 'The clock runs from your first key in this demo.',
+  body: typingScreen({
+    title: 'Timed symbols session',
+    left: `<span class="bar__mode">Symbols</span>${FOCUS_SYMBOL}`,
+    right: NO_RECOVERY,
+    stage: typedStage({ stream: textStream(PIECES, { cursor: 0, targets: null }), cls: 'window--symbols', run: runBar(1, 'Time left', 'run--limit'), notice: 'The clock starts with your first key.', level: 'ready' }),
+    next: PIECES[0],
+    finger: fingerFor(PIECES[0]),
+    targets: ['Digit9'],
+    time: '01:00',
+    limit: 60,
+    wpm: '—',
+    acc: '—',
+    end: 'summary-practice.html?variant=symbols-early',
+  }),
+});
+
+// ---- Challenges (ADR-0014): the title of the challenge takes the place of the mode, its rule stands
+// under the text, where a whole sentence fits at every window size, and the figures are only those that do not give the rule away.
+const COMMON = 'state with little people around their work place about small while another house great never always under world after again those every thing still between right should through water might number found point other three because different';
+const CHALLENGES = [['no-errors', 'No errors'], ['sudden-death', 'Sudden death'], ['blind', 'Blind mode'], ['speed-ladder', 'Speed ladder']];
+const vq = variantsOf(CHALLENGES);
+const named = (id, title) => vq(id, `<span class="bar__mode">${title}</span><span class="tag">Challenge</span>`, true);
+const live = (names, html) => vq(names, `<span class="stat stat--live">${html}</span>`, true);
+const PASSAGE_SOURCE = 'Henry David Thoreau, Walden (1854). Public domain.';
+const passageStage = (cursor, rule) => typedStage({ stream: textStream(walden, { cursor, targets: null }), run: runBar(cursor / walden.length, 'Progress through the text'), source: `<b>${rule}</b> ${PASSAGE_SOURCE}` });
+const endless = (cursor, rule) => typedStage({ stream: textStream(COMMON, { cursor, targets: null }), run: runBar(0.03, 'Progress through the words'), source: `<b>${rule}</b>` });
+const typingChallenge = page({
+  title: 'Typing: challenges',
+  description: 'The four challenges while typing: No errors, Sudden death, Blind mode with no figures and no marks on errors, and Speed ladder with its target.',
+  typing: true,
+  variants: CHALLENGES,
+  reloadVariants: true,
+  note: 'Try it: the first error ends No errors and Sudden death, and Blind mode marks nothing.',
+  body: typingScreen({
+    title: 'Challenge',
+    left: `${named('no-errors', 'No errors')}${named('sudden-death', 'Sudden death')}${named('blind', 'Blind mode')}${named('speed-ladder', 'Speed ladder')}`,
+    right: `<span class="stat stat--live"><b data-stat="time">00:48</b></span>${vq('speed-ladder', '<span class="stat">Target <b>35</b> WPM</span>', true)}${live('no-errors sudden-death speed-ladder', '<b data-stat="wpm">47</b> WPM')}${live('no-errors sudden-death speed-ladder', '<b data-stat="acc">100%</b> accuracy')}`,
+    stats: false,
+    stage: `${vq('no-errors', passageStage(187, 'Finish a passage without one mistake.'))}${vq('sudden-death', endless(114, 'The first error ends the run.'))}${vq('blind', passageStage(142, 'What you type stays hidden until the end.'))}${vq('speed-ladder', endless(114, 'The target speed climbs every 30 seconds.'))}`,
+    targets: [],
+    next: null,
+    end: 'summary-practice.html?variant=challenge-aborted',
+  }),
+});
+
+// ---- A ghost race (ADR-0014): the same text as before, and a thin mark under the character the past
+// run had reached by now. It jumps from character to character, so nothing glides, and it waits at the
+// start until the first press.
+const withGhost = (html, at) => { let n = -1; return html.replace(/<span class="c( |")/g, (m, end) => { n += 1; return n === at ? `<span class="c ghost${end}` : m; }); };
+const RACE = [['ahead', 'You are ahead'], ['behind', 'The ghost is ahead'], ['start', 'Before the first press']];
+const vg = variantsOf(RACE);
+const raceStage = (cursor, ghost) => typedStage({ stream: withGhost(textStream(COMMON, { cursor, errs: cursor > 20 ? { 16: 'p' } : {}, targets: null }), ghost), run: runBar(cursor / COMMON.length, 'Progress through the words') });
+const typingRace = page({
+  title: 'Typing: ghost race',
+  description: 'A race against your own past run: the same text, with a thin mark under the character the ghost has reached.',
+  typing: true,
+  variants: RACE,
+  reloadVariants: true,
+  note: 'The ghost starts with your first key and runs at 58 WPM here.',
+  body: typingScreen({
+    title: 'Words session',
+    left: '<span class="bar__mode">Words</span><span class="tag">Racing your ghost</span><span class="bar__detail">25 words, top 1,000</span>',
+    stage: `<div class="race" data-ghost-wpm="58">${vg('ahead', raceStage(52, 44))}${vg('behind', raceStage(44, 53))}${vg('start', raceStage(0, 0))}</div>`,
+    targets: [],
+    next: null,
+    time: '00:09',
+    wpm: 61,
+    acc: '98%',
+    end: 'summary-practice.html?variant=race-aborted',
   }),
 });
 
@@ -248,6 +383,10 @@ export const typingPages = {
   'typing-words': typingWords,
   'typing-text': typingText,
   'typing-code': typingCode,
+  'typing-symbols': typingSymbols,
+  'typing-symbols-time': typingSymbolsTime,
+  'typing-challenge': typingChallenge,
+  'typing-race': typingRace,
   'typing-music': typingMusic,
   'typing-video-pause': videoScreen('pause'),
   'typing-video-continuous': videoScreen('cont'),

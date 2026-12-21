@@ -331,6 +331,19 @@
   let stopTimer = null;
   let backTimer = null;
 
+  // ---- The ghost of a race: one mark that jumps by a character at the speed of the past run.
+  const ghostWpm = Number(win.closest('[data-ghost-wpm]')?.dataset.ghostWpm) || 0;
+  function runGhost() {
+    if (!ghostWpm) return;
+    let at = chars.findIndex((c) => c.classList.contains('ghost'));
+    setInterval(() => {
+      if (pauseDlg?.open || at >= chars.length - 1) return;
+      chars[at].classList.remove('ghost');
+      at += 1;
+      chars[at].classList.add('ghost');
+    }, 60000 / (ghostWpm * 5));
+  }
+
   // ---- The clock of a timed session
   const limit = Number(statTime?.dataset.limit) || 0;
   const runBarEl = document.querySelector('.run i');
@@ -341,7 +354,7 @@
     statTime.textContent = `${String(Math.floor(whole / 60)).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`;
     statTime.classList.toggle('is-ending', whole <= 10);
     if (runBarEl) runBarEl.style.setProperty('--v', String(left / limit));
-    if (left <= 0) location.href = 'summary-plain.html?variant=time';
+    if (left <= 0) location.href = document.querySelector('.window--symbols') ? 'summary-practice.html?variant=symbols' : 'summary-plain.html?variant=time';
   };
   const restartLink = pauseDlg?.querySelector('[data-restart]');
   if (restartLink) restartLink.href = location.pathname.split('/').pop() + location.search;
@@ -372,7 +385,7 @@
       focusChar();
       return;
     }
-    const typed = e.key === 'Enter' ? '\n' : e.key;
+    const typed = e.key === 'Enter' ? '\n' : e.key === 'Tab' && chars[i]?.dataset.ch === '\t' ? '\t' : e.key;
     if (typed.length !== 1) { if (e.key === 'Tab') e.preventDefault(); return; }
     e.preventDefault();
     if (/[^\x00-\x7f]/.test(typed)) { flag('layout', true); return; }
@@ -385,7 +398,13 @@
     if (!started) {
       started = now;
       setInterval(stats, 500);
+      runGhost();
       if (limit) { setInterval(tickLimit, 250); if (noticeEl?.dataset.level === 'ready') { noticeEl.dataset.level = ''; noticeEl.textContent = ''; } }
+    }
+    // Challenges: the first error ends two of them, and Blind mode marks nothing.
+    if (typed !== expected(el)) {
+      if (scenario === 'no-errors' || scenario === 'sudden-death') { location.href = `summary-practice.html?variant=challenge-${scenario === 'no-errors' ? 'failed' : 'passed'}`; return; }
+      if (scenario === 'blind') { el.classList.remove('cur'); el.classList.add('done'); i += 1; focusChar(); return; }
     }
     if (stopOnError && typed !== expected(el)) {
       bad += 1;
@@ -418,8 +437,9 @@
       }
     }
     i += 1;
-    while (chars[i]?.classList.contains('ind') && chars[i - 1]?.classList.contains('nl')) {
-      while (chars[i]?.classList.contains('ind')) { chars[i].classList.add('done'); i += 1; }
+    const skips = (c) => c?.classList.contains('ind') && !c.classList.contains('ind--tab');
+    while (skips(chars[i]) && chars[i - 1]?.classList.contains('nl')) {
+      while (skips(chars[i])) { chars[i].classList.add('done'); i += 1; }
     }
     focusChar();
     stats();
