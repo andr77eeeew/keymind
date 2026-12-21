@@ -10,7 +10,7 @@ export const scale = {
   space: { '3xs': '2px', '2xs': '4px', xs: '8px', sm: '12px', md: '16px', lg: '24px', xl: '40px', '2xl': '64px', '3xl': '96px' },
   text: { xs: '0.8125rem', sm: '0.9375rem', md: '1.0625rem', lg: '1.25rem', xl: '1.625rem', '2xl': '2.125rem', '3xl': '2.75rem', '4xl': '3.5rem', '5xl': '5rem', hero: '7.5rem' },
   // Typing text stays in the proportional UI face: its line breaks are measured once (ADR-0004).
-  font: { ui: fontUi, display: fontDisplay, typing: fontUi, code: fontCode },
+  font: { ui: fontUi, display: fontDisplay, typing: fontDisplay, code: fontCode },
   weight: { regular: '400', medium: '500', strong: '600', display: '750', heavy: '850' },
   radius: { glyph: '4px', bar: '9px', ui: '16px', key: '9px', card: '26px', pill: '999px' },
   control: { sm: '36px', md: '44px', lg: '56px', hit: '44px' },
@@ -21,7 +21,7 @@ export const scale = {
 };
 
 export const sizes = {
-  base: { 'typing-size': '30px', 'code-size': '21px', key: '50px', 'key-gap': '5px', 'key-font': '16px', 'bar-h': '60px', 'hand-w': '14px', 'hand-h': '76px', 'content-max': '1360px', 'typing-column': '930px', 'reward-band': '88px' },
+  base: { 'typing-size': '30px', 'code-size': '21px', key: '50px', 'key-gap': '5px', 'key-font': '16px', 'bar-h': '60px', 'hand-w': '14px', 'hand-h': '76px', 'content-max': '1360px', 'typing-column': '960px', 'reward-band': '88px' },
   large: { 'typing-size': '40px', 'code-size': '28px', key: '68px', 'key-font': '20px', 'bar-h': '68px', 'hand-w': '18px', 'hand-h': '108px', 'content-max': '1560px', 'typing-column': '1240px' },
 };
 
@@ -127,7 +127,7 @@ export function tokensCss() {
   ${vars('dur', scale.dur)}
   ${vars('z', scale.z)}
   ${paintBlock}
-  --typing-weight: 400; --typing-spacing: 0.01em; --typing-lines: 4; --tracking-display: -0.025em; --tracking-number: -0.045em;
+  --typing-weight: 500; --typing-spacing: -0.005em; --typing-lines: 4; --tracking-display: -0.025em; --tracking-number: -0.045em;
   ${Object.entries(sizes.base).map(([k, v]) => `--${k}: ${v};`).join(' ')}
   --shadow-key: inset 0 1px 0 var(--color-key-lit), 0 1px 0 var(--color-key-edge), 0 2px 3px -1px var(--color-key-shade);
   --shadow-lift: 0 18px 40px -22px var(--color-shadow);

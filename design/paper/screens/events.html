@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Keymind: events</title>
-<meta name="description" content="Time-limited event themes with dates in local content files.">
+<meta name="description" content="A theme for a week, Monday to Sunday, with dates in local content files.">
 <script>(function(){var d=document.documentElement,p=new URLSearchParams(location.search),t=p.get('theme');if(!t){try{t=localStorage.getItem('keymind-mock-theme')}catch(e){}}if(!t||t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(t)d.dataset.theme=t;if(p.get('embed'))d.dataset.embed='1';if(p.get('data'))d.dataset.data=p.get('data');if(p.get('gam'))d.dataset.gam=p.get('gam');if(p.get('kbd'))d.dataset.kbd=p.get('kbd');if(p.get('figures'))d.dataset.figures=p.get('figures');})();</script>
 <link rel="stylesheet" href="assets/screens.css">
 </head>
@@ -17,54 +17,55 @@
 </defs></svg>
 <div class="page">
 <div class="shell">
-<canvas class="paper" data-figure="sphere" data-paint="lilac" data-x="0.95" data-y="-60" data-size="220" aria-hidden="true"></canvas>
+<canvas class="paper" data-figure="sphere" data-paint="lilac" data-x="0.95" data-y="-60" data-size="220" data-slot aria-hidden="true"></canvas>
 <header class="top">
   <a class="wordmark" href="home.html" aria-label="Keymind home">Keymind</a>
   <nav class="nav" aria-label="Main"><a class="nav__item" href="home.html">Home</a><a class="nav__item" href="statistics-later.html">Statistics</a><a class="nav__item" href="brain-later.html">Brain</a><a class="nav__item gam" href="achievements.html" aria-current="page">Progress</a><a class="nav__item" href="settings.html">Settings</a></nav>
   <div class="top__right gam">
     <a class="top__stat" href="achievements.html"><span>Level</span> <b><span data-show="full loading error">14</span><span data-show="empty">1</span></b></a>
-    <a class="top__stat" href="quests.html"><span>Streak</span> <b><span data-show="full loading error">23</span><span data-show="empty">0</span></b></a>
+    <a class="top__stat" href="quests.html"><span>Streak</span><span data-show="full loading error"><span class="st-on"><span class="streak" title="days. Today counts"><svg class="flame is-lit" viewBox="0 0 16 16" aria-hidden="true"><path d="M8.6 1.1c.4 2.9 4.6 4.5 4.6 8.7a5.2 5.2 0 0 1-10.4 0c0-2.1 1-3.5 2.2-4.5.1 1.2.6 1.9 1.4 2.2-.3-2.5.4-4.8 2.2-6.4z"/><path class="flame__core" d="M8.2 8.4c.3 1.2 1.9 1.9 1.9 3.5a2.1 2.1 0 0 1-4.2 0c0-1.4 1.6-2 2.3-3.5z"/></svg><b>23</b><span class="visually-hidden"> days. Today counts</span></span></span><span class="st-off"><span class="streak" title="days. Today does not count yet"><svg class="flame" viewBox="0 0 16 16" aria-hidden="true"><path d="M8.6 1.1c.4 2.9 4.6 4.5 4.6 8.7a5.2 5.2 0 0 1-10.4 0c0-2.1 1-3.5 2.2-4.5.1 1.2.6 1.9 1.4 2.2-.3-2.5.4-4.8 2.2-6.4z"/></svg><b>22</b><span class="visually-hidden"> days. Today does not count yet</span></span></span></span><span data-show="empty"><span class="streak" title="days. Your first session starts it"><svg class="flame" viewBox="0 0 16 16" aria-hidden="true"><path d="M8.6 1.1c.4 2.9 4.6 4.5 4.6 8.7a5.2 5.2 0 0 1-10.4 0c0-2.1 1-3.5 2.2-4.5.1 1.2.6 1.9 1.4 2.2-.3-2.5.4-4.8 2.2-6.4z"/></svg><b>0</b><span class="visually-hidden"> days. Your first session starts it</span></span></span></a>
   </div>
 </header>
 <main class="content">
-<div class="page-head"><h1>Progress</h1><p>Events run offline, by your local date</p></div>
-<nav class="tabs" aria-label="Progress"><a class="tab" href="achievements.html">Achievements</a><a class="tab" href="quests.html">Quests</a><a class="tab" href="events.html" aria-current="page">Events</a><a class="tab" href="challenges.html">Challenges</a></nav>
+<div class="cv"><div class="cv-open"><nav class="tabs" aria-label="Progress"><a class="tab" href="achievements.html">Achievements</a><a class="tab" href="quests.html">Quests</a><a class="tab" href="events.html" aria-current="page">Events</a><a class="tab" href="challenges.html">Challenges</a></nav><header class="cv-head"><div class="cv-lead"><p class="cv-label"><span data-show="full"><span class="v" data-v="active done first">Until Sunday, Nov 8</span><span class="v" data-v="none" hidden>Events run from Monday to Sunday</span></span><span data-show="loading empty error">Events run offline, by your local date</span></p><h1><span data-show="full"><span class="v" data-v="active done first"><span class="cv-display">Symbol week</span></span><span class="v" data-v="none" hidden><span class="cv-display">No event this week</span></span></span><span data-show="loading empty error"><span class="cv-display">Events</span></span></h1><div class="cv-body"><span data-show="full"><span class="v" data-v="active done first">Sessions in the Symbols mode earn double XP. Adaptive keeps to letters.</span><span class="v" data-v="none" hidden>Home row week starts on Monday, Nov 16. Practice earns XP as usual.</span></span></div><div class="cv-actions"><span data-show="full"><span class="v" data-v="active done first"><a class="btn btn--primary btn--big" href="typing-symbols.html">Start a Symbols session</a></span></span></div></div><div class="cv-slot" data-figure-slot="end" aria-hidden="true"></div></header></div>
 <div class="region">
-<div data-when="full"><div class="grid">
-  <section class="sheet s7 stack">
-    <div class="next__h"><h2>Symbol week</h2><span class="tag tag--strong">Ends in 4 days</span></div>
-    <p style="font-size:var(--text-sm)">Nov 2 to 8, 2026. Brackets and Shift pairs earn double XP, and sessions lean on symbols.</p>
-    <div class="meter "><div class="meter__head"><span>Symbols typed</span><b>840 of 2,000</b></div><div class="meter__bar" role="progressbar" aria-valuenow="840" aria-valuemin="0" aria-valuemax="2000" aria-label="Symbols typed"><i style="--v:0.420"></i></div></div>
-    <div class="meter "><div class="meter__head"><span>Clean bracket pairs</span><b>64 of 100</b></div><div class="meter__bar" role="progressbar" aria-valuenow="64" aria-valuemin="0" aria-valuemax="100" aria-label="Clean bracket pairs"><i style="--v:0.640"></i></div></div>
-    <div><a class="btn btn--primary" href="typing-code.html">Start a symbol session</a></div>
-  </section>
-  <section class="sec s5"><header class="sec__h"><h2>Rewards</h2></header><ul class="rows">
-    <li style="grid-template-columns:minmax(0,1fr) auto"><span>Double XP on symbols</span><span class="tag tag--accent">Active</span></li>
-    <li style="grid-template-columns:minmax(0,1fr) auto"><span>Silver achievement, Symbol week</span><span class="muted">At 2,000 symbols</span></li>
-    <li style="grid-template-columns:minmax(0,1fr) auto"><span>One extra streak freeze</span><span class="muted">At 100 clean pairs</span></li>
-  </ul></section>
-  <section class="sec s12"><header class="sec__h"><h2>Other events</h2></header><table class="tbl tbl--rows"><thead><tr><th>Event</th><th>Dates</th><th>Status</th><th class="n">Your result</th></tr></thead><tbody>
-    <tr><td>Home row month</td><td>Dec 1 to 31</td><td>Upcoming</td><td class="n">Not started</td></tr>
-    <tr><td>Number sprint</td><td>Oct 12 to 18</td><td>Ended</td><td class="n">1,620 digits</td></tr>
-    <tr><td>Rhythm week</td><td>Sep 21 to 27</td><td>Ended</td><td class="n">+4 points</td></tr>
-  </tbody></table></section>
+<div data-when="full"><div class="cv">
+  <div class="v" data-v="active first"><div class="cv-pair"><section><header class="cv-h"><h2 class="cv-label">Tasks</h2></header><ul class="lines"><li class="line"><span class="line__t"><b>Type 2,000 symbols</b><small>Main task. Earns the achievement</small></span><span class="line__fig"><em>840</em><small>of 2,000</small></span></li><li class="line"><span class="line__t"><b>Five Symbols sessions</b><small>Until Sunday. 60 XP</small></span><span class="line__fig"><em>3</em><small>of 5</small></span></li></ul></section><section><header class="cv-h"><h2 class="cv-label">Rewards</h2></header><ul class="lines"><li class="line"><span class="line__t"><b>Double XP</b><small>Every Symbols session, until Sunday</small></span><span class="line__fig"><em>+84</em><small>XP so far</small></span></li></ul><ul class="ach-grid"><li class="ach is-locked">
+  <svg class="tier" viewBox="0 0 48 48" aria-hidden="true"><path d="M45.8 24.0L45.7 29.8L43.5 35.3L39.4 39.4L34.3 41.8L29.1 42.9L24.0 43.1L18.9 42.9L13.7 41.8L8.6 39.4L4.5 35.3L2.3 29.8L2.2 24.0L3.8 18.6L6.4 13.8L9.7 9.7L13.7 6.2L18.5 3.6L24.0 2.7L29.5 3.6L34.3 6.2L38.3 9.7L41.6 13.8L44.2 18.6L45.8 24.0Z"/><path d="M41.5 24.0L40.1 28.3L37.4 31.7L34.2 34.2L31.1 36.2L27.8 38.1L24.0 39.7L19.6 40.3L15.3 39.1L11.7 36.3L9.6 32.3L8.7 28.1L8.7 24.0L9.2 20.0L10.3 16.1L12.5 12.5L15.9 9.9L19.9 8.6L24.0 8.6L27.9 9.4L31.6 10.8L35.3 12.7L38.7 15.5L41.0 19.4L41.5 24.0Z"/></svg>
+  <div>
+    <p class="ach__t">Symbol week</p>
+    <p class="ach__d">Type 2,000 symbols during Symbol week.</p>
+    <div class="ach__m"><span class="tag">Silver</span></div>
+    <div class="meter "><div class="meter__head"><span>Symbols</span><b>840 of 2,000</b></div><div class="meter__bar" role="progressbar" aria-valuenow="840" aria-valuemin="0" aria-valuemax="2000" aria-label="Symbols"><i style="--v:0.420"></i></div></div>
+  </div>
+</li></ul></section></div></div><div class="v" data-v="done" hidden><div class="cv-pair"><section><header class="cv-h"><h2 class="cv-label">Tasks</h2></header><ul class="lines"><li class="line"><span class="line__t"><b><mark class="mark" data-tone="ok">Type 2,000 symbols</mark></b><small>Main task. Achievement earned</small></span><span class="line__fig"><em>2,000</em><small>of 2,000</small></span></li><li class="line"><span class="line__t"><b>Five Symbols sessions</b><small>Until Sunday. 60 XP</small></span><span class="line__fig"><em>4</em><small>of 5</small></span></li></ul></section><section><header class="cv-h"><h2 class="cv-label">Rewards</h2></header><ul class="lines"><li class="line"><span class="line__t"><b>Double XP</b><small>Every Symbols session, until Sunday</small></span><span class="line__fig"><em>+186</em><small>XP so far</small></span></li></ul><ul class="ach-grid"><li class="ach is-earned">
+  <svg class="tier" viewBox="0 0 48 48" aria-hidden="true"><path d="M45.8 24.0L45.7 29.8L43.5 35.3L39.4 39.4L34.3 41.8L29.1 42.9L24.0 43.1L18.9 42.9L13.7 41.8L8.6 39.4L4.5 35.3L2.3 29.8L2.2 24.0L3.8 18.6L6.4 13.8L9.7 9.7L13.7 6.2L18.5 3.6L24.0 2.7L29.5 3.6L34.3 6.2L38.3 9.7L41.6 13.8L44.2 18.6L45.8 24.0Z"/><path d="M41.5 24.0L40.1 28.3L37.4 31.7L34.2 34.2L31.1 36.2L27.8 38.1L24.0 39.7L19.6 40.3L15.3 39.1L11.7 36.3L9.6 32.3L8.7 28.1L8.7 24.0L9.2 20.0L10.3 16.1L12.5 12.5L15.9 9.9L19.9 8.6L24.0 8.6L27.9 9.4L31.6 10.8L35.3 12.7L38.7 15.5L41.0 19.4L41.5 24.0Z"/></svg>
+  <div>
+    <p class="ach__t">Symbol week</p>
+    <p class="ach__d">Type 2,000 symbols during Symbol week.</p>
+    <div class="ach__m"><span class="tag tag--accent">Silver</span><span class="muted">Nov 4</span></div>
+    
+  </div>
+</li></ul></section></div></div>
+  <div class="cv-pair"><section><header class="cv-h"><h2 class="cv-label">Coming up</h2></header><ul class="lines"><li class="line"><span class="line__t"><b>Home row week</b><small>Nov 16 to 22</small></span></li><li class="line"><span class="line__t"><b>Shift week</b><small>Nov 30 to Dec 6</small></span></li><li class="line"><span class="line__t"><b>Long text week</b><small>Dec 14 to 20</small></span></li></ul></section><div><div class="v" data-v="active done none"><section><header class="cv-h"><h2 class="cv-label">Past events</h2></header><ul class="lines"><li class="line"><span class="line__t"><b>Number week</b><small>Oct 12 to 18. Achievement earned</small></span><span class="line__fig"><em>1,620</em><small>of 1,500 digits</small></span></li><li class="line"><span class="line__t"><b>Rhythm week</b><small>Sep 21 to 27</small></span><span class="line__fig"><em>3</em><small>of 5 sessions</small></span></li><li class="line"><span class="line__t"><b>Capital week</b><small>Aug 31 to Sep 6</small></span><span class="line__fig"><em>212</em><small>of 600 capitals</small></span></li></ul></section></div><div class="v" data-v="first" hidden><section><header class="cv-h"><h2 class="cv-label">Past events</h2></header><p class="cv-muted">An event stays here after its week, with how far you got.</p></section></div></div></div>
 </div></div>
 <div data-when="loading" aria-busy="true"><span class="visually-hidden">Loading</span><div class="sk" aria-hidden="true"><i style="--w:92%"></i><i style="--w:74%"></i><i style="--w:84%"></i><i style="--w:60%"></i><i style="--w:78%"></i></div></div>
-<div data-when="empty"><div class="state state--empty"><p class="state__h">No event this week</p><p>The next one starts on Dec 1. Practice still earns XP as usual.</p></div></div>
-<div data-when="error"><div class="state state--error"><p class="state__h">The event could not be read</p><p>Its content file has an error, so the event is off. Practice still counts.</p></div></div>
-</div>
+<div data-when="empty"><div class="state state--empty"><p class="state__h">No events are planned</p><p>Events come from local content files, and none were found. Practice earns XP as usual.</p></div></div>
+<div data-when="error"><div class="state state--error"><p class="state__h">The events could not be read</p><p>Their content file has an error, so events are off. Practice still counts.</p></div></div>
+</div></div>
 </main>
 </div>
 </div>
 <details class="review">
   <summary>Mockup</summary>
   <div class="review__body">
-    
+    <div class="review__row"><label for="rv-variant">State</label><select id="rv-variant" data-set-variant><option value="active">Event on</option><option value="done">Main task done</option><option value="none">No event this week</option><option value="first">The first event</option></select></div>
     <div class="review__row"><span>Theme</span><span class="review__seg"><button type="button" data-set-theme="light">Light</button><button type="button" data-set-theme="dark">Dark</button><button type="button" data-set-theme="system">System</button></span></div>
     <div class="review__row"><label for="rv-data">Data</label><select id="rv-data" data-set-data><option value="full">Full</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="error">Error</option></select></div>
     <div class="review__row"><span>Gamification</span><span class="review__seg"><button type="button" data-set-gam="on">On</button><button type="button" data-set-gam="off">Clean</button></span></div>
     
     
+    <div class="review__row"><span>Streak today</span><span class="review__seg"><button type="button" data-set-streak="today">Counts</button><button type="button" data-set-streak="open">Not yet</button></span></div>
     <div class="review__row"><label for="rv-vision">Vision</label><select id="rv-vision" data-set-vision><option value="none">Typical</option><option value="protan">Protanopia</option><option value="deutan">Deuteranopia</option><option value="tritan">Tritanopia</option><option value="achroma">No colour</option></select></div>
     <p>Figures are sample data.</p>
     <a href="index.html">All screens</a>
