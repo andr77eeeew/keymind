@@ -31,7 +31,10 @@ error if one fails.
    reference canvas, see below.
 3. **Part 3, done:** the screens Relief never drew: Code with your own folders, Symbols, challenges,
    ghost races, their summaries, the symbols table and the goals editor. The words are those of the app.
-4. **Part 4:** events, once their open questions are answered.
+4. **Part 4, done:** events by the rules of ADR-0020, and a flame that says whether the streak is kept
+   today.
+
+Every screen was audited after part 3: findings, fixes and open decisions are in `AUDIT.md`.
 
 The app keeps importing `../tokens.css` until it is ported. The role names here are the same, so the
 port changes values, adds the new roles and swaps the stylesheet.
@@ -46,6 +49,8 @@ The seven principles of Relief stand, with these changes:
 - **Ink is the primary action.** One filled pill per screen, and the chosen option of a segmented
   control is ink too. Amber marks what is happening now: the current character, the next key and the
   mode open in setup.
+- **High contrast in Windows keeps the meaning.** A `forced-colors` block redraws what a fill said:
+  the cursor, errors, meters, switches and the chosen option. The figure goes.
 - **Errors are calm.** A heavier ink edge and a "!" with a message, never red. Coral and the
   `bad` role are for data about errors, such as "too many errors" on a letter, and come with words.
 
@@ -151,6 +156,11 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
   table, because four figures are compared down each column.
 - **The Brain** opens with the key in focus and who chose it. The open letters are tiles: amber is
   slow, coral has too many errors, green is within the bar, and the words under each say the same.
+- **A flame says whether today counts for the streak.** Full, coral with an ink edge, once today has its
+  five minutes; an outline in muted ink until then. It stands by the number in the bar, on Home and on
+  Quests, in summaries beside the goals, and as a reward when the day starts to count. The words beside
+  it say the same, and a screen reader hears them too. A day that does not count yet is not in the
+  number. The Mockup control "Streak today" or `?streak=open` switches it.
 - **Level and streak sit on a glass pill,** like the figures of a typing session, because the figure
   is behind them.
 - **The relief stays where it shows data:** the map on Home and the heat keyboard on Statistics are
@@ -168,7 +178,9 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
 - **Quests, achievements and challenges are the real ones** of `content/rules/`. The meter of a best
   result says "Best run" for a challenge and "Best speed" for a session, not "Best session".
 - **Goals are edited in Settings,** minutes a day and sessions a week. Quests link to them.
-- The event texts wait for part 4.
+- **An event is a week** (ADR-0020): its tasks and what it gives stand side by side, then up to three
+  events to come and three past. Without an event the tab opens with the next one. Only Symbol week
+  comes from SPEC, the other names are samples.
 
 ## The figure
 
@@ -195,7 +207,7 @@ afford (ADR-0004). A still figure is one shader frame. Without WebGL the script 
 | teal  | A result                                 | Summaries                       |
 | lilac | What the brain picked, something special | Brain, Progress                 |
 | blue  | History                                  | Statistics                      |
-| coral | A warning about data                     | Rare: never for an app error    |
+| coral | A warning about data                     | Rare: never for an app error. The streak flame is the one other use |
 
 ## Tokens
 

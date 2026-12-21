@@ -1,5 +1,5 @@
 // Home, the adaptive session summary, statistics and the brain panel, in Paper & Airbrush, in the canvas layouts.
-import { band, display, esc, fig, fingerAvg, fingerErrAvg, fingerNames, go, gram, head, hero, huge, keyboard, keyErr, keyMedian, keyMs, line, lines, medianOf, meter, msStep, errStep, page, part, region, relief, reseed, rnd, sec, shell, tiles, variantsOf } from './lib.mjs';
+import { band, display, errStep, esc, fig, fingerAvg, fingerErrAvg, fingerNames, flame, go, gram, head, hero, huge, keyboard, keyErr, keyMedian, keyMs, line, lines, medianOf, meter, msStep, page, part, region, relief, reseed, rnd, sec, shell, streak, STREAK_KEPT, streakNote, tiles, variantsOf } from './lib.mjs';
 import { mapPin } from './screens-typing.mjs';
 
 // ---- Line chart: one axis, 2px line, last point marked and labelled
@@ -79,7 +79,7 @@ const ROW = {
   texts: line('Texts', 'Walden, continues at 36%', go('Texts', 'plain-text.html', 'session-setup.html?variant=file-list')),
   code: line('Code', 'A Rust snippet', go('Code', 'typing-code.html', 'session-setup.html?variant=code-builtin')),
   folder: line('Code', 'The folder is no longer on your list', choose('Choose', 'session-setup.html?variant=code-folders')),
-  symbols: line('Symbols', '25 pieces with brackets', go('Symbols', 'typing-symbols.html', 'session-setup.html?variant=symbols-count')),
+  symbols: line('Symbols', '25 pieces with brackets<span class="gam" data-show="full">. Double XP this week</span>', go('Symbols', 'typing-symbols.html', 'session-setup.html?variant=symbols-count')),
   zen: line('Zen', 'No setup and no figures', go('Zen', 'typing-zen.html', '')),
 };
 const homeSide = (rows) => `${part('Other sessions', lines(rows.map((id) => ROW[id]), 'lines--close'), '<a class="link" href="session-setup.html">All modes</a>')}
@@ -92,7 +92,7 @@ const homeSide = (rows) => `${part('Other sessions', lines(rows.map((id) => ROW[
 const homeLead = (lead, rows) => hero({ align: 'end', note: 'Enter starts it.', ...lead, side: homeSide(rows) });
 const adaptiveLead = {
   label: '<span data-show="full">Your next session works on</span><span data-show="empty">Before your first session</span><span data-show="loading error">Your next session</span>',
-  title: `<span data-show="full">${huge('e')}<span class="cv-headline">your slowest key right now</span></span><span data-show="empty">${display('One minute to start')}</span><span data-show="loading error">${display('Adaptive words')}</span>`,
+  title: `<span data-show="full">${huge('e')}<span class="cv-headline">your weakest key right now</span></span><span data-show="empty">${display('One minute to start')}</span><span data-show="loading error">${display('Adaptive words')}</span>`,
   body: '<span data-show="full">It takes about 412 ms, and the bar is 343 ms. <mark class="mark">About 3 minutes</mark>, mostly words with e.</span><span data-show="empty">Your first session draws the map of your keys. A short test can draw it first.</span><span data-show="loading">About 3 minutes. The brain is still reading your statistics.</span><span data-show="error">About 3 minutes. Your statistics could not be read, so the brain starts from the most frequent letters.</span>',
   actions: `${START('typing-words.html')}<a class="link" data-show="full loading error" href="brain-later.html">Why this key</a><a class="link" data-show="empty" href="onboarding-test.html">Take the starting test</a>`,
 };
@@ -135,13 +135,13 @@ const home = page({
     </div>
     <div class="cv-stat">
       <header class="cv-h"><h2 class="cv-label">Streak</h2></header>
-      <p class="cv-num"><span data-show="full loading error">23</span><span data-show="empty">0</span><small>days</small></p>
-      <p class="cv-muted"><span data-show="full loading error">One freeze left. It saves a missed day.</span><span data-show="empty">Your first session starts it.</span></p>
+      <p class="cv-num"><span data-show="full loading error">${streak(`${flame(true)}23`, `${flame(false)}22`)}</span><span data-show="empty">${flame(false)}0</span><small>days</small></p>
+      <p class="cv-muted">${streakNote}</p>
     </div>
     <div class="cv-stat">
       <header class="cv-h"><h2 class="cv-label">Goals</h2><a class="link" href="quests.html">Edit</a></header>
       <div class="stack" style="gap:var(--space-md)">
-        <div data-show="full loading error">${meter({ label: 'Today', value: 12, max: 20, text: '12 of 20 min' })}</div><div data-show="empty">${meter({ label: 'Today', value: 0, max: 15, text: '0 of 15 min' })}</div>
+        <div data-show="full loading error"><div class="st-on">${meter({ label: 'Today', value: 12, max: 20, text: '12 of 20 min' })}</div><div class="st-off">${meter({ label: 'Today', value: 3, max: 20, text: '3 of 20 min' })}</div></div><div data-show="empty">${meter({ label: 'Today', value: 0, max: 15, text: '0 of 15 min' })}</div>
         <div data-show="full loading error">${meter({ label: 'This week', value: 3, max: 5, text: '3 of 5 sessions' })}</div><div data-show="empty">${meter({ label: 'This week', value: 0, max: 5, text: '0 of 5 sessions' })}</div>
       </div>
     </div>
@@ -153,7 +153,7 @@ const home = page({
       ${region({
         full: `<ul class="lines">
           ${line('Bring e under 392 ms', 'From the brain. Now 412 ms', fig(24, 'of 44 ms'))}
-          ${line('Type 10 minutes at 96% or better', 'Daily', fig(7, 'of 10 min'))}
+          ${line('Type 10 minutes at 96% or better', 'Daily', streak(fig(7, 'of 10 min'), fig(3, 'of 10 min')))}
           ${line('Five adaptive sessions', 'Weekly', fig(3, 'of 5'))}
         </ul>`,
         empty: ['No quests right now', 'New daily quests appear tomorrow.', ''],
@@ -161,11 +161,11 @@ const home = page({
       })}
     </section>
     <section aria-labelledby="event-h">
-      <header class="cv-h"><h2 id="event-h" class="cv-title">Symbol week</h2><a class="link" href="events.html">Open event</a></header>
+      <header class="cv-h"><h2 id="event-h" class="cv-title"><span data-show="full">Symbol week</span><span data-show="loading empty error">Event</span></h2><a class="link" href="events.html">Open event</a></header>
       ${region({
-        full: `<p class="cv-body" style="margin-top:0">Nov 2 to 8. Brackets and Shift pairs earn double XP.</p>
-          <div style="margin-top:var(--space-md)">${meter({ label: 'Symbols typed', value: 840, max: 2000, text: '840 of 2,000' })}</div>`,
-        empty: ['No event this week', 'Dates live in local files, so events run offline.', ''],
+        full: `<p class="cv-body" style="margin-top:0">Until Sunday, sessions in the Symbols mode earn double XP.</p>
+          <div style="margin-top:var(--space-md)">${meter({ label: 'Type 2,000 symbols', value: 840, max: 2000, text: '840 of 2,000' })}</div>`,
+        empty: ['No event this week', 'Home row week starts on Monday, Nov 16.', ''],
         error: ['The event could not be read', 'Its content file has an error.', ''],
       })}
     </section>
@@ -179,6 +179,7 @@ const summary = page({
   description: 'What the session did to its focus key and the pairs into it, then the speed, accuracy, XP, goals and a tip.',
   gam: true,
   data: true,
+  // This session reached level 15, so the bar says it too.
   body: shell('home', `<div class="cv">
   ${hero({
     label: 'Adaptive session, today at 12:04',
@@ -195,10 +196,10 @@ const summary = page({
     ])}<p class="cv-muted">Before is the brain's estimate at the start.</p>`)}`,
   })}
   <div class="cv-band cv-trio">
-    ${part('XP', `<p class="cv-num">41<small>XP</small></p><table class="tbl"><tbody>
+    ${part('XP', `<p class="cv-num">49<small>XP</small></p><table class="tbl"><tbody>
       <tr><td>3 min of practice</td><td class="n">30</td></tr>
       <tr><td>Accuracy 97%</td><td class="n">× 0.97</td></tr>
-      <tr><td>Gain on the focus key</td><td class="n">+12</td></tr>
+      <tr><td>Focus gain, up to 20</td><td class="n">+20</td></tr>
     </tbody></table>`, '', 'gam')}
     ${part('Errors', `<p class="cv-num">21<small>errors</small></p><div class="bars">
       <div><span>Substitution</span><i class="bar-h" style="--v:.72"></i><b>13</b></div>
@@ -206,13 +207,14 @@ const summary = page({
       <div><span>Transposition</span><i class="bar-h" style="--v:.17"></i><b>3</b></div>
     </div>`)}
     ${part('Goals', `<div class="stack">
-      ${meter({ label: 'Today', value: 22, max: 20, text: '22 of 20 min', state: 'done' })}
+      <div class="st-on">${meter({ label: 'Today', value: 22, max: 20, text: '22 of 20 min', state: 'done' })}</div><div class="st-off">${meter({ label: 'Today', value: 3, max: 20, text: '3 of 20 min' })}</div>
       ${meter({ label: 'This week', value: 3, max: 5, text: '3 of 5 sessions' })}
-      ${meter({ label: 'Quest: bring e under 392 ms', value: 31, max: 44, text: '31 of 44 ms' })}
+      ${meter({ label: 'Quest: bring e under 392 ms', value: 44, max: 44, text: 'Done, +30 XP', state: 'done' })}
+      ${STREAK_KEPT}
     </div>`, '', 'gam')}
   </div>
-  ${band('Tip', '<p>Your left ring finger is 22 ms slower than your left index. Try the S and X drill.</p><p class="cv-muted">Based on 412 presses across your last 5 sessions.</p>', '<a class="link" href="settings.html#progress">Tips settings</a>')}
-</div>`, { figure: { paint: 'teal' } }),
+  ${band('Tip', '<p>Your left ring finger is 22 ms slower than your left index.</p><p class="cv-muted">Based on 412 presses across your last 5 sessions.</p>', '<a class="link" href="settings.html#progress">Tips settings</a>')}
+</div>`, { figure: { paint: 'teal' } }).replace('<span data-show="full loading error">14</span>', '<span data-show="full loading error">15</span>'),
 });
 
 // ---- Statistics
@@ -389,7 +391,8 @@ const pickBars = `<div class="bars">
         <div><span>Shift needed</span><i class="bar-h" style="--v:.04"></i><b>4%</b></div>
       </div>`;
 const mlSections = `${sec('ML against the heuristic', `<p class="tag tag--strong" style="margin-block:var(--space-xs) var(--space-sm)">Not conclusive yet</p>
-    <p style="font-size:var(--text-sm);margin-bottom:var(--space-md)">ML leads by 5 ms, with an interval of 6 ms each way. That still includes zero, so ML cannot be called better.</p>
+    <p style="font-size:var(--text-sm);margin-bottom:var(--space-md)">Too close to call. ML saves 5 ms more so far, but that is within chance.</p>
+    <p class="cv-muted" style="margin-bottom:var(--space-md)">The difference is 5 ms, give or take 6.</p>
     <table class="tbl"><thead><tr><th>Sessions alternate</th><th class="n">Sessions</th><th class="n">Gain on targets</th><th class="n">Session WPM</th></tr></thead><tbody>
       <tr><td>ML</td><td class="n">42</td><td class="n">−14 ms ± 5</td><td class="n">55</td></tr>
       <tr><td>Heuristic</td><td class="n">41</td><td class="n">−9 ms ± 4</td><td class="n">56</td></tr>

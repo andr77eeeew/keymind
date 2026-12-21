@@ -116,7 +116,7 @@ const typingWords = page({
   body: typingScreen({
     title: 'Adaptive session',
     left: '<span class="bar__mode">Adaptive</span><span>Focus on <b class="gram">e</b></span>',
-    stage: typedStage({ stream: textStream(wordsText, { cursor: 26, errs: { 16: 'w' }, fixed: [9], targets: null }) }),
+    stage: typedStage({ stream: textStream(wordsText, { cursor: 26, errs: { 16: 'w' }, fixed: [9], targets: null }), run: runBar(26 / wordsText.length, 'Progress through the words') }),
     targets: ['KeyE'],
     next: wordsText[26],
     finger: fingerFor(wordsText[26]),
@@ -131,7 +131,7 @@ const typingText = page({
   body: typingScreen({
     title: 'Text session',
     left: '<span class="bar__mode">Text</span><span>Walden, passage 12 of 240</span>',
-    stage: typedStage({ stream: textStream(walden, { cursor: 41, errs: { 33: 'k' }, targets: null }), source: 'Henry David Thoreau, Walden, 1854. Public domain.' }),
+    stage: typedStage({ stream: textStream(walden, { cursor: 41, errs: { 33: 'k' }, targets: null }), run: runBar(0.19, 'Progress through the text'), source: 'Henry David Thoreau, Walden (1854). Public domain.' }),
     next: walden[41],
     finger: fingerFor(walden[41]),
     targets: [],
@@ -355,7 +355,7 @@ const videoScreen = (mode) => {
     note: 'No real video or subtitles are used.',
     body: typingScreen({
       title: 'Video session',
-      left: '<span class="bar__mode">Video</span><span>sample.mp4 with sample.srt</span>',
+      left: '<span class="bar__mode">Video</span><span title="sample.mp4 with sample.srt">sample.mp4 with sample.srt</span>',
       right: videoModes(isPause ? 'pause' : 'cont'),
       appCls: 'app--video',
       figure: null,

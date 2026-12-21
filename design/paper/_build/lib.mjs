@@ -12,7 +12,9 @@ const FIGURE = '<script src="assets/paper-airbrush.js"></script>\n<script src="a
 // Typing screens open without the on-screen keyboard, as the app has them; the Mockup control brings
 // it back as the stage 12 variant.
 export function page({ figure = false, ...options }) {
-  const html = reliefPage(options.typing ? { ...options, plain: true } : options);
+  let html = reliefPage(options.typing ? { ...options, plain: true } : options);
+  if (options.gam) html = html.replace('<div class="review__row"><label for="rv-vision">', '<div class="review__row"><span>Streak today</span><span class="review__seg"><button type="button" data-set-streak="today">Counts</button><button type="button" data-set-streak="open">Not yet</button></span></div>\n    <div class="review__row"><label for="rv-vision">');
+  if (options.typing) html = html.replace('data-reward="level">Level</button>', 'data-reward="level">Level</button><button type="button" data-reward="streak">Streak</button>');
   const wants = figure || /data-(figure|sky)=/.test(options.body);
   return wants ? html.replace('<script src="assets/review.js"></script>\n', `<script src="assets/review.js"></script>\n${FIGURE}`) : html;
 }
@@ -25,6 +27,20 @@ export const paper = ({ shape = 'sphere', paint = 'amber', x = 0.9, y = 60, size
   return `<canvas class="${cls}" ${what}${still ? ' data-still' : ''}${inSlot ? ' data-slot' : ''} aria-hidden="true"></canvas>`;
 };
 
+// ---- The streak. The number alone does not say whether today is already safe, so a flame does: full once
+// today has its five minutes, an empty outline until then. Shape and words say it, not colour alone.
+// st-on and st-off show one or the other, by the Mockup control or ?streak=open. A day that does not count
+// yet is not in the number, so the same streak reads 22 before practice and 23 after (ADR-0013).
+export const flame = (lit, cls = '') => `<svg class="flame${lit ? ' is-lit' : ''}${cls ? ` ${cls}` : ''}" viewBox="0 0 16 16" aria-hidden="true"><path d="M8.6 1.1c.4 2.9 4.6 4.5 4.6 8.7a5.2 5.2 0 0 1-10.4 0c0-2.1 1-3.5 2.2-4.5.1 1.2.6 1.9 1.4 2.2-.3-2.5.4-4.8 2.2-6.4z"/>${lit ? '<path class="flame__core" d="M8.2 8.4c.3 1.2 1.9 1.9 1.9 3.5a2.1 2.1 0 0 1-4.2 0c0-1.4 1.6-2 2.3-3.5z"/>' : ''}</svg>`;
+export const streak = (on, off) => `<span class="st-on">${on}</span><span class="st-off">${off}</span>`;
+const topStreak = (lit, n, words) => `<span class="streak" title="${words}">${flame(lit)}<b>${n}</b><span class="visually-hidden"> ${words}</span></span>`;
+const TOP_STREAK = `<a class="top__stat" href="quests.html"><span>Streak</span><span data-show="full loading error">${streak(topStreak(true, 23, 'days. Today counts'), topStreak(false, 22, 'days. Today does not count yet'))}</span><span data-show="empty">${topStreak(false, 0, 'days. Your first session starts it')}</span></a>`;
+// The line under a streak, in the words of the app.
+export const streakNote = `<span data-show="full loading error">${streak('<b>Today counts.</b> One freeze left. It saves a missed day.', '<b>Five minutes today keeps it.</b> One freeze left. It saves a missed day.')}</span><span data-show="empty">Your first session starts it.</span>`;
+
+// In a summary, beside the goals: whether this day is safe now.
+export const STREAK_KEPT = `<p class="streak-row"><span class="st-on">${flame(true)}<span><b>Streak 23 days.</b> Today counts.</span></span><span class="st-off">${flame(false)}<span><b>Streak 22 days.</b> Two more minutes today keep it.</span></span></p>`;
+
 // The window with the menu. Its live figure takes the paint of the section: amber for Home (what comes
 // next), blue for Statistics (history), lilac for the Brain and Progress. It fills the slot the layout
 // leaves for it; without a slot in view it is a glow in the top right corner. Settings, a screen of
@@ -32,7 +48,7 @@ export const paper = ({ shape = 'sphere', paint = 'amber', x = 0.9, y = 60, size
 const CORNER = { shape: 'sphere', x: 0.95, y: -60, size: 220, slot: true };
 const SECTION_PAINT = { home: 'amber', stats: 'blue', brain: 'lilac', progress: 'lilac' };
 export function shell(active, content, { figure, ...options } = {}) {
-  const html = reliefShell(active, content, options);
+  const html = reliefShell(active, content, options).replace(/<a class="top__stat" href="quests\.html">[^]*?<\/a>/, TOP_STREAK);
   const f = figure !== false && (figure || SECTION_PAINT[active]) ? { ...CORNER, paint: SECTION_PAINT[active], ...figure } : null;
   return f ? html.replace('<div class="shell">', `<div class="shell">\n${paper(f)}`) : html;
 }

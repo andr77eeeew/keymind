@@ -291,7 +291,7 @@ const plainText = page({
   body: typingScreen({
     title: 'Text session',
     left: `<span class="bar__mode">Text</span><span class="bar__detail" title="${esc(SHORT_LONG)}">${vt('walden', 'Walden, passage 12 of 240', true)}${vt('long', esc(LONG_TITLE), true)}</span>`,
-    stage: typedStage({ stream: textStream(WALDEN, { cursor: 41, errs: { 33: 'k' }, targets: null }), run: runBar(0.19, 'Progress through the text'), source: `${vt('walden', 'Henry David Thoreau, Walden, 1854. Public domain.', true)}${vt('long', 'Your file. It stays on this computer.', true)}` }),
+    stage: typedStage({ stream: textStream(WALDEN, { cursor: 41, errs: { 33: 'k' }, targets: null }), run: runBar(0.19, 'Progress through the text'), source: `${vt('walden', 'Henry David Thoreau, Walden (1854). Public domain.', true)}${vt('long', 'Your file. It stays on this computer.', true)}` }),
     targets: [],
     next: null,
     time: '00:09',
@@ -343,7 +343,7 @@ const messages = page({
     title: 'Text session',
     left: `<span class="bar__mode">Text</span><span class="bar__detail">Walden, passage 12 of 240</span>${vm('backspace', '<span class="tag">Backspace off</span>', true)}${vm('stop', '<span class="tag">Stops on errors</span>', true)}`,
     stage: `${runBar(0.19, 'Progress through the text')}<div class="window"><div class="stream">${textStream(WALDEN, { cursor: 41, errs: {}, targets: null })}</div></div>
-    <div class="slot"><p class="notice" role="status" data-level=""></p><p class="source">Henry David Thoreau, Walden, 1854. Public domain.</p></div>`,
+    <div class="slot"><p class="notice" role="status" data-level=""></p><p class="source">Henry David Thoreau, Walden (1854). Public domain.</p></div>`,
     targets: [],
     next: null,
     time: '00:09',
