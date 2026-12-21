@@ -1,6 +1,6 @@
 # ADR-0019: Design direction Paper & Airbrush
 
-- Status: accepted for the mockups; the app moves over later
+- Status: accepted; the app moves over screen by screen, and ADR-0021 covers the figure in it
 - Date: 2026-12-15
 
 ## Context

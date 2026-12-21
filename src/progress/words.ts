@@ -162,6 +162,16 @@ export function daysText(days: number): string {
   return `${days.toLocaleString("en")} ${days === 1 ? "day" : "days"}`;
 }
 
+/** What the flame in the header means, for its tooltip and for a screen reader. */
+export function streakToday(streak: Streak): string {
+  if (streak.days === 0) {
+    return streak.longest > 0
+      ? "Five minutes today starts a new one"
+      : "Your first session starts it";
+  }
+  return streak.today ? "Today counts" : "Today does not count yet";
+}
+
 /** The line under the streak on Home. */
 export function streakLine(streak: Streak, freeze: boolean): string {
   if (streak.days === 0) {

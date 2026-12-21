@@ -5,6 +5,8 @@ export const SCHEMA_VERSION = 1;
 export type OnError = "continue" | "stop";
 export type BackspacePolicy = "allowed" | "blocked";
 export type Theme = "light" | "dark" | "system";
+/** The figure behind the screens moves, or is drawn once to save power (ADR-0021). */
+export type PaperFigure = "live" | "still";
 export type LetterPolicy = "gradual" | "all";
 /** Automatic indents are placed after Enter, so they are not typed. */
 export type CodeIndents = "auto" | "typed";
@@ -15,6 +17,7 @@ export interface Settings {
   on_error: OnError;
   backspace: BackspacePolicy;
   theme: Theme;
+  paper_figure: PaperFigure;
   live_figures: boolean;
   theme_chosen: boolean;
   letters: LetterPolicy;

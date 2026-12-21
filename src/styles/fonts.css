@@ -1,0 +1,10 @@
+/* Piazzolla for headings and the text to type: one variable file, every weight, Latin only. The package
+   has no stylesheet for one subset, and its own would put seven files in the app. */
+@font-face {
+  font-family: "Piazzolla";
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("@fontsource-variable/piazzolla/files/piazzolla-latin-wght-normal.woff2")
+    format("woff2");
+}

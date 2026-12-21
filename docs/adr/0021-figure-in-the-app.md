@@ -1,0 +1,67 @@
+# ADR-0021: The figure in the app
+
+- Status: accepted
+- Date: 2026-12-22
+
+## Context
+
+ADR-0019 gives every screen one airbrushed figure on grainy paper, live everywhere but on the typing
+screen. The mockups draw it with the script of the design system, one canvas as tall as the page, and
+every page load starts anew. The app differs in three ways:
+
+1. **It is one page.** Every screen change would create a canvas, compile the shader and leave a WebGL
+   context behind. A browser keeps only a few of them and drops the oldest.
+2. **Its pages are long.** Statistics is about 3000 px high, so a canvas of that height redraws 30
+   times a second for one figure in the corner.
+3. **It runs beside other work,** often on a laptop on battery, for as long as the window is open.
+
+## Options
+
+**How the figure moves.**
+
+- Always live, as in the mockups. The look is right, but it costs power on a laptop.
+- Always one frame. Free, but the paper no longer answers the pointer, which is part of the system.
+- **Both, as a setting.** Live by default, "Power saving" draws one frame.
+
+**Where the canvas lives.**
+
+- One per screen. The simplest component, with the problem of contexts above.
+- **One for the app, handed from screen to screen.** The shader compiles once.
+
+**How the paper covers a long page.**
+
+- A canvas as tall as the page, as in the mockups.
+- A canvas fixed to the window. The figure has to follow the scroll, and it lags a frame behind it.
+- **A canvas one window high at the top of the page, and a tile of the same grain below it.**
+
+## Decision
+
+- `src/figure/shader.ts` is a port of the system's script to TypeScript, with the three shapes the app
+  uses (sphere, glow, halo) and without the change between scenes. The script and the design system
+  belong to the author of Keymind, so the port is MIT like the rest of the code.
+- `src/figure/paper.ts` owns the one canvas. `PaperFigure.vue` hands it to a screen on mount and gives
+  it back on unmount.
+- **The policy `paper_figure`** is `live` (default) or `still`, and it is journaled like every setting.
+  Live runs at 30 frames a second, up to 60 while the paint follows the pointer or a ripple runs. The
+  loop stops while the window is hidden or not in use, while the paper is scrolled out of view, and
+  with `prefers-reduced-motion`. Still draws one frame, and again for a new size, theme or screen.
+- **The typing screen is always still,** whatever the policy says (ADR-0004).
+- The grain below the canvas is a 256 px tile. The same shader draws it once with the figure out of
+  sight. Its noise has no pattern, so the edge of the canvas does not show.
+- The paints come from the tokens, so the canvas and the styles cannot drift apart.
+- The canvas asks for the low-power graphics card.
+
+## The streak flame
+
+The header shows whether today already counts: a full flame when it does, an outline until then.
+`streak.today` was already in the overview, so the core does not change. The overview is also read
+again when the window comes back on another day. Otherwise a window left open overnight would show
+yesterday's flame, which is the very question the flame answers.
+
+## Consequences
+
+- One more policy in the settings table of SPEC.
+- Without WebGL the figure is a soft gradient, and in the high contrast mode of Windows it is hidden.
+- The figure does not flow from one paint to the next between screens, as the system can. The two
+  scenes can come back to the shader if we want it.
+- The app and the mockups now have two copies of the shader. The mockups' copy stays unchanged.

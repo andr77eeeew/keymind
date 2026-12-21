@@ -8,6 +8,7 @@ const DEFAULTS: Settings = {
   on_error: "continue",
   backspace: "allowed",
   theme: "system",
+  paper_figure: "live",
   live_figures: true,
   theme_chosen: false,
   letters: "gradual",

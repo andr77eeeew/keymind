@@ -40,6 +40,17 @@ pub enum Theme {
     System,
 }
 
+/// The airbrushed figure behind the screens (ADR-0021). The typing screen never moves it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PaperFigure {
+    /// Moves slowly and leans to the pointer.
+    #[default]
+    Live,
+    /// Drawn once, which saves power.
+    Still,
+}
+
 /// How letters open in the adaptive mode (ADR-0010).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -77,6 +88,7 @@ pub struct Settings {
     pub on_error: OnError,
     pub backspace: BackspacePolicy,
     pub theme: Theme,
+    pub paper_figure: PaperFigure,
     /// WPM, accuracy and elapsed time on the typing screen. A time limit always shows.
     pub live_figures: bool,
     /// The first-launch step is done. It needs its own flag, because choosing the value that is
@@ -104,7 +116,7 @@ pub struct Settings {
     /// Typing an opening bracket also places its closing one. Off by default, unlike the other
     /// policies: closing brackets are what the code mode is there to train (ADR-0015).
     pub code_brackets: bool,
-    /// Line ends, indent dots and heavier symbols on the typing screen.
+    /// Line ends, indent dots and darker symbols on the typing screen.
     pub code_symbols: bool,
 }
 
@@ -118,6 +130,7 @@ impl Default for Settings {
             on_error: OnError::default(),
             backspace: BackspacePolicy::default(),
             theme: Theme::default(),
+            paper_figure: PaperFigure::default(),
             live_figures: true,
             theme_chosen: false,
             letters: LetterPolicy::default(),
@@ -309,6 +322,7 @@ mod tests {
         assert_eq!(settings.on_error, OnError::Continue);
         assert_eq!(settings.backspace, BackspacePolicy::Allowed);
         assert_eq!(settings.theme, Theme::System);
+        assert_eq!(settings.paper_figure, PaperFigure::Live);
         assert!(settings.live_figures);
         assert!(!settings.theme_chosen);
         assert_eq!(settings.letters, LetterPolicy::Gradual);
@@ -348,6 +362,14 @@ mod tests {
         assert_eq!(tabs.code_indent_with, CodeIndentWith::Tabs);
         assert!(tabs.with("code_indent_with", &json!("both")).is_none());
         assert!(tabs.with("code_brackets", &json!("on")).is_none());
+    }
+
+    #[test]
+    fn the_figure_is_live_or_still() {
+        let settings = Settings::default();
+        let still = settings.with("paper_figure", &json!("still")).unwrap();
+        assert_eq!(still.paper_figure, PaperFigure::Still);
+        assert!(still.with("paper_figure", &json!("off")).is_none());
     }
 
     #[test]

@@ -69,7 +69,7 @@ function readPalette() {
     muted: token("--color-muted"),
     ink: token("--color-ink"),
     paper: token("--color-paper"),
-    font: token("--font-code"),
+    font: token("--font-ui"),
   };
 }
 let palette = readPalette();

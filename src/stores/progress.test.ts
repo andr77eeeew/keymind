@@ -130,6 +130,25 @@ describe("progress store", () => {
     expect(progress.levelState).toBe("ready");
   });
 
+  it("reads the streak again when the window comes back on another day", async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 1, 23, 50), toFake: ["Date"] });
+    core({ status: "idle", reason: null });
+    const progress = useProgressStore();
+    progress.windowUsed();
+    progress.showOverview();
+    await settle();
+    expect(calls("progress_overview")).toBe(1);
+
+    progress.windowUsed();
+    await settle();
+    expect(calls("progress_overview")).toBe(1);
+
+    vi.setSystemTime(new Date(2026, 11, 2, 8, 0));
+    progress.windowUsed();
+    await settle();
+    expect(calls("progress_overview")).toBe(2);
+  });
+
   it("takes the XP of a session only once it has ended", async () => {
     const state = { status: "idle", reason: null as string | null };
     core(state);

@@ -65,6 +65,8 @@ export const useProgressStore = defineStore("progress", () => {
   let overviewToken = 0;
   /** A screen has asked for the overview, so a pass reads it again, even before the first read. */
   let overviewWanted = false;
+  /** The day the overview was read on. The streak and the daily goal are only true for that day. */
+  let overviewDay = "";
 
   const achievements = shallowRef<Achievements | null>(null);
   const achievementsState = ref<ReadState>("loading");
@@ -126,6 +128,7 @@ export const useProgressStore = defineStore("progress", () => {
     overviewToken += 1;
     const token = overviewToken;
     overviewStale = false;
+    overviewDay = new Date().toDateString();
     try {
       const status = await statsStatus();
       if (token !== overviewToken) {
@@ -239,6 +242,20 @@ export const useProgressStore = defineStore("progress", () => {
   function showOverview(): void {
     overviewWanted = true;
     if (overviewStale || overviewState.value === "error") {
+      void readOverview();
+    }
+  }
+
+  /**
+   * The window came back into use. If it stayed open overnight, yesterday's flame would still say
+   * that today counts.
+   */
+  function windowUsed(): void {
+    if (overviewDay === "" || overviewDay === new Date().toDateString()) {
+      return;
+    }
+    overviewStale = true;
+    if (overviewWanted && app.screen !== "typing") {
       void readOverview();
     }
   }
@@ -432,6 +449,7 @@ export const useProgressStore = defineStore("progress", () => {
     band,
     showLevel,
     showOverview,
+    windowUsed,
     showAchievements,
     followEnded,
     statusChanged,

@@ -10,12 +10,13 @@ import { firstRun } from "./typing/api";
 import "@fontsource/golos-text/latin-400.css";
 import "@fontsource/golos-text/latin-500.css";
 import "@fontsource/golos-text/latin-600.css";
+import "@fontsource/golos-text/latin-700.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
-import "@fontsource/jetbrains-mono/latin-600.css";
-import "../design/tokens.css";
-import "./styles/relief.css";
-import "./styles/app.css";
+import "./styles/fonts.css";
+import "../design/paper/tokens.css";
+import "./styles/paper.css";
+import "./styles/legacy.css";
 
 /**
  * The window is still hidden here. The first screen and its theme are settled before anything is

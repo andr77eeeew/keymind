@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
+import { streakToday } from "../progress/words";
+import type { Figure } from "../figure/scene";
+import PaperFigure from "./PaperFigure.vue";
+import StreakFlame from "./StreakFlame.vue";
 import { useAppStore, type Screen } from "../stores/app";
 import { useProgressStore } from "../stores/progress";
 import { useSettingsStore } from "../stores/settings";
@@ -15,10 +19,25 @@ const levelText = computed(() =>
     : "—",
 );
 
-/** A dash until the streak is read, and when it cannot be. */
-const streakText = computed(() =>
-  progress.overview ? String(progress.overview.streak.days) : "—",
-);
+/** Nothing until the streak is read, and when it cannot be. */
+const streak = computed(() => progress.overview?.streak ?? null);
+
+/**
+ * Each section has its paint: amber for what comes next, teal for what was just done, blue for the
+ * history, lilac for the brain and the progress. Settings is all controls, so its paper is bare.
+ */
+const CORNER = { shape: "sphere", x: 0.95, y: -60, size: 220 } as const;
+const FIGURES: Partial<Record<Screen, Figure>> = {
+  home: { ...CORNER, paint: "amber" },
+  setup: { ...CORNER, paint: "amber" },
+  summary: { ...CORNER, paint: "teal" },
+  past: { ...CORNER, paint: "teal" },
+  statistics: { ...CORNER, paint: "blue" },
+  brain: { ...CORNER, shape: "halo", paint: "lilac" },
+  progress: { ...CORNER, paint: "lilac" },
+};
+// The screen of this shell, not of the app: the app has already moved on while this one leaves.
+const figure = FIGURES[app.screen];
 
 onMounted(() => {
   progress.showLevel();
@@ -38,14 +57,16 @@ function isCurrent(screen: Screen): boolean {
   if (app.screen === "past") {
     return screen === app.pastFrom;
   }
-  return (
-    app.screen === screen || (screen === "home" && app.screen === "summary")
-  );
+  if (app.screen === "summary" || app.screen === "setup") {
+    return screen === "home";
+  }
+  return app.screen === screen;
 }
 </script>
 
 <template>
   <div class="shell">
+    <PaperFigure v-if="figure" :figure="figure" />
     <header class="top">
       <a
         class="wordmark"
@@ -88,7 +109,15 @@ function isCurrent(screen: Screen): boolean {
               : undefined
           "
           @click.prevent="app.goProgress('quests')"
-          ><span>Streak</span> <b>{{ streakText }}</b></a
+          ><span>Streak</span>
+          <span v-if="streak" class="streak" :title="streakToday(streak)"
+            ><StreakFlame :lit="streak.today" /><b>{{ streak.days }}</b
+            ><span class="visually-hidden">
+              {{ " " }}{{ streak.days === 1 ? "day" : "days" }}.
+              {{ streakToday(streak) }}</span
+            ></span
+          >
+          <b v-else>—</b></a
         >
       </div>
     </header>
