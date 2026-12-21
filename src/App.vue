@@ -61,6 +61,7 @@ watch(
 );
 
 onMounted(async () => {
+  window.addEventListener("focus", progress.windowUsed);
   void app.loadInfo();
 
   // Listening comes first, so a rebuild that ends during the first read is not missed.
@@ -166,6 +167,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  window.removeEventListener("focus", progress.windowUsed);
   stopListening?.();
   stopStatus?.();
   stopRewards?.();

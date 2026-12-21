@@ -18,6 +18,7 @@ import {
   questTag,
   streakHead,
   streakLine,
+  streakToday,
   xpRows,
 } from "./words";
 
@@ -215,6 +216,19 @@ describe("streak", () => {
     );
     expect(streakLine(streak({ days: 0, freezes: 0 }), true)).toBe(
       "Five minutes today starts a new one. Your longest was 30 days.",
+    );
+  });
+
+  it("says what the flame means", () => {
+    expect(streakToday(streak({}))).toBe("Today counts");
+    expect(streakToday(streak({ today: false }))).toBe(
+      "Today does not count yet",
+    );
+    expect(streakToday(streak({ days: 0, today: false }))).toBe(
+      "Five minutes today starts a new one",
+    );
+    expect(streakToday(streak({ days: 0, longest: 0, today: false }))).toBe(
+      "Your first session starts it",
     );
   });
 
