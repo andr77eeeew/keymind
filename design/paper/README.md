@@ -25,11 +25,16 @@ error if one fails.
 1. **Part 1, done:** tokens, fonts, the figure, the stylesheet and the components. The stylesheet
    keeps the class names of Relief, so `_build/build.mjs` writes every Relief screen with it, and each
    one already wears the new look. The layouts are still Relief's.
-2. **Part 2:** each group of screens gets its own layout here: typing (done), the session, data,
-   progress and settings. A redrawn group has its generator in `_build/`; the others still come from
-   `../_build/`.
-3. **Part 3:** the screens Relief never drew (see the redesign notes).
-4. **Part 4:** events, once their open questions are answered.
+2. **Part 2, done:** every group of screens has its own generator in `_build/`: typing, the
+   session, data, progress and settings. `../_build/lib.mjs` still provides the shared markup
+   (keyboard, relief, tables), which `_build/lib.mjs` extends. The layouts then moved to those of the
+   reference canvas, see below.
+3. **Part 3, done:** the screens Relief never drew: Code with your own folders, Symbols, challenges,
+   ghost races, their summaries, the symbols table and the goals editor. The words are those of the app.
+4. **Part 4, done:** events by the rules of ADR-0020, and a flame that says whether the streak is kept
+   today.
+
+Every screen was audited after part 3: findings, fixes and open decisions are in `AUDIT.md`.
 
 The app keeps importing `../tokens.css` until it is ported. The role names here are the same, so the
 port changes values, adds the new roles and swaps the stylesheet.
@@ -42,16 +47,44 @@ The seven principles of Relief stand, with these changes:
   screen is about. Text sits low, as in the system, where the figure leaves room.
 - **The marker says what to read first.** It is never the only signal: the words say the same.
 - **Ink is the primary action.** One filled pill per screen, and the chosen option of a segmented
-  control or a rail is ink too. Amber marks what is happening now: the current character and the
-  next key.
+  control is ink too. Amber marks what is happening now: the current character, the next key and the
+  mode open in setup.
+- **High contrast in Windows keeps the meaning.** A `forced-colors` block redraws what a fill said:
+  the cursor, errors, meters, switches and the chosen option. The figure goes.
 - **Errors are calm.** A heavier ink edge and a "!" with a message, never red. Coral and the
   `bad` role are for data about errors, such as "too many errors" on a letter, and come with words.
+
+## Canvas layouts
+
+Every screen outside typing follows the reference canvas. Text sits on the paper with no cards, and a
+screen is built from five pieces, which `_build/lib.mjs` writes and `screens.css` styles:
+
+| Piece               | Helper            | What it is                                                             |
+| ------------------- | ----------------- | ---------------------------------------------------------------------- |
+| Opening, two columns | `hero()`         | One big idea with its action on the left, rows on the right            |
+| Opening, one column | `head()`          | The same idea for a screen that goes straight on to its data           |
+| Big idea            | `huge()`, `display()` | A letter or a figure set huge, or a few words. One per screen      |
+| Rows                | `lines()`, `line()` | A name in Piazzolla, a quiet line, then a figure or Start on the right |
+| Tiles               | `tiles()`         | Two to four figures under one ink rule                                 |
+
+`part()` puts a small label over a group, and `band()` starts a wide section with a large title.
+
+- **The figure has a slot.** An opening keeps an empty box for it, `[data-figure-slot]`, and
+  `figure.js` draws the figure inside. The layout keeps it off the text at every window size, so no
+  screen places its figure by hand. In a narrow window the slot moves to the top right corner.
+- **The action stays above the fold,** from 720 × 480 up. Rows and bands go below it.
+- **One-sided lines are borders or backgrounds,** never inset shadows: those leave a hairline down the
+  side at 125% Windows scaling.
+- **A long book title** in the big idea is cut after three lines, two in a short window; the full title
+  is in the tooltip.
 
 ## Typing screens
 
 Every typing screen, with or without the keyboard, and the starting test. The frame is Relief's, with
 these changes:
 
+- **The text is Piazzolla 500,** and the screen opens without the on-screen keyboard; the Mockup
+  control brings it back as the stage 12 variant.
 - **A still figure in the top right corner,** an amber sphere (a glow above the text in Zen). It is
   drawn once and again only on a resize or a theme change. The figures of the session sit on a solid
   glass pill, so they stay readable over the paint. Video has no figure: the player is the picture,
@@ -69,8 +102,85 @@ these changes:
 - **The smallest window** keeps the mode and the figures in the bar; the hints, such as "Esc to pause"
   and the code settings, give way.
 
+What is special to each mode:
+
+- **Code:** a tab is an arrow four characters wide, a space of an indent is a dot. The name of the
+  snippet gives way first, so the recovery figure is never cut; under 78 rem "Auto-indent" goes too.
+- **Symbols:** the pieces are in the code font, where a bracket, a quote and a backtick are easy to
+  tell apart. Before the first figure the bar says "— recovery after symbols", so nothing jumps.
+- **A challenge** names itself in place of the mode, and its rule stands in the slot under the text,
+  where a whole sentence fits. Blind mode has only the time; Speed ladder shows its target.
+- **A ghost** is a 3px lilac mark under the character it has reached. It jumps from character to
+  character, the cursor covers it, and it waits at the start until the first press.
+
 The keyboard does not fit a 720 × 480 window. It arrives with stage 12, which needs its own small-window
 layout; the screens without the keyboard are the ones the app has now.
+
+## Session screens
+
+Setup, the summaries of Words, Texts and Zen, saved summaries and onboarding.
+
+- **Amber for what comes next** (setup, the theme and layout steps), **teal for a result** (summaries,
+  the starting relief). A figure never carries text on its paint, because light ink on a bright paint
+  fails contrast in the dark theme.
+- **A summary opens with its result,** set huge: the speed, or the time in Zen. The other figures are
+  tiles beside it.
+- **The modes in setup are rows of names,** with the marker on the open one. In a short window they
+  step down in size, so all eight and Start fit at 720 × 480 without scrolling. A ghost race is not a
+  mode: it starts from a summary or from Challenges (ADR-0014).
+- **A folder with code is a link,** so its row shows the path and can say "Not found". What the journal
+  keeps stands beside "Add a folder", before the choice is made.
+- **Summaries of practice** (`summary-practice`) add XP, errors and goals in a band under the result,
+  in that order. A challenge opens with its result and a race with its margin; "Try again" is the
+  primary only after a challenge.
+- **The layout step sizes its keyboard to the window,** so Continue stays in view.
+- **The menu bar is clear while the page is at its top,** so the figure shows through it. Once the
+  page scrolls, the bar fills with paper over the first 48 px; the scroll position drives it, so
+  nothing runs while the page is still.
+- **The next step is a big pill:** the primary action and Change setup at 56 px, Back to home a
+  link.
+
+## Data screens
+
+Home in its three stages, the adaptive summary, Statistics and the Brain.
+
+- **The figure follows the section:** amber on Home, blue on Statistics, lilac on the Brain, teal on
+  the adaptive summary. `shell()` picks it from the menu item, so a new screen in a section gets it
+  without asking. The Brain has the halo, every other section the sphere.
+- **Home** opens with the key the next session works on. The five other modes, each with what it would
+  repeat, and Recent sessions are the rows beside it; the relief map, level, streak, goals, quests and the event follow in bands.
+- **The adaptive summary** opens with the gain on the focus key, and the targets are its rows. XP,
+  Errors, Goals and the tip follow in that order.
+- **Statistics** opens with the latest day of the trends right below it. Records and Recent sessions
+  are rows, not tables. Trends show text, or code and symbols, never both in one line. The symbols are a
+  table, because four figures are compared down each column.
+- **The Brain** opens with the key in focus and who chose it. The open letters are tiles: amber is
+  slow, coral has too many errors, green is within the bar, and the words under each say the same.
+- **A flame says whether today counts for the streak.** Full, coral with an ink edge, once today has its
+  five minutes; an outline in muted ink until then. It stands by the number in the bar, on Home and on
+  Quests, in summaries beside the goals, and as a reward when the day starts to count. The words beside
+  it say the same, and a screen reader hears them too. A day that does not count yet is not in the
+  number. The Mockup control "Streak today" or `?streak=open` switches it.
+- **Level and streak sit on a glass pill,** like the figures of a typing session, because the figure
+  is behind them.
+- **The relief stays where it shows data:** the map on Home and the heat keyboard on Statistics are
+  drawn in ink, with no figure under them.
+
+## Progress, settings and the tray
+
+- **Progress has the lilac figure,** like the Brain: quests, achievements, events and challenges are
+  the special part of the app.
+- **Each tab has its own big idea:** 14 achievements, a streak of 23 days, the event itself, the name of
+  the challenges. Quests, rewards, past events and challenges are rows.
+- **Settings keeps the paper bare.** A screen of controls has nothing to illustrate; the tray page,
+  which lives under Settings, has none either.
+- The reminder notifications shrink to the window, so the tray page fits 720 px.
+- **Quests, achievements and challenges are the real ones** of `content/rules/`. The meter of a best
+  result says "Best run" for a challenge and "Best speed" for a session, not "Best session".
+- **Goals are edited in Settings,** minutes a day and sessions a week. Quests link to them.
+- **An event is a week** (ADR-0020): its tasks and what it gives stand side by side, then up to three
+  events to come and three past. Without an event the tab opens with the next one. Only Symbol week
+  comes from SPEC, the other names are samples.
 
 ## The figure
 
@@ -83,7 +193,8 @@ inside a parent with `class="has-paper"` (or `.shell`, `.app`, `.ob`, which isol
 | `data-paint` | amber, blue, lilac, coral, teal                                                   |
 | `data-x`     | Centre as a fraction of the width                                                 |
 | `data-y`     | Centre in pixels from the top                                                     |
-| `data-size`  | Size in pixels                                                                    |
+| `data-size`  | Size in pixels at 1100 px wide; narrower windows draw it smaller, down to 60%     |
+| `data-slot`  | Draw inside the visible `[data-figure-slot]`, `start` or `end`. The three above stay for a window with no slot in view |
 | `data-sky`   | Minute of the day: the sun, dusk or moon of that hour, in place of a shape        |
 | `data-still` | Draw once, again only on a resize or a theme change. Every typing screen uses it |
 
@@ -94,9 +205,9 @@ afford (ADR-0004). A still figure is one shader frame. Without WebGL the script 
 | ----- | ---------------------------------------- | ------------------------------- |
 | amber | Now: the session, the key in focus       | Home, typing                    |
 | teal  | A result                                 | Summaries                       |
-| lilac | What the brain picked, something special | Brain, quests and achievements  |
-| blue  | Night                                    | The dark theme's sky            |
-| coral | A warning about data                     | Rare: never for an app error    |
+| lilac | What the brain picked, something special | Brain, Progress                 |
+| blue  | History                                  | Statistics                      |
+| coral | A warning about data                     | Rare: never for an app error. The streak flame is the one other use |
 
 ## Tokens
 
@@ -128,6 +239,8 @@ the same reason.
 | Error    | Coral block, a 4px ink mark under it, the typed key in an ink pill above |
 | Fixed    | Dotted underline                                                       |
 | Skipped  | Struck through                                                         |
+| Ghost    | Lilac underline, 3px, on one character that moves                      |
+| Tab      | An arrow to a stop, four characters wide                               |
 
 ## Fonts
 

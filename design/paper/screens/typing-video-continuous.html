@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-kbd="off">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,7 +19,7 @@
 <main class="app app--video">
   <h1 class="visually-hidden">Video session</h1>
   <header class="bar">
-    <div class="bar__group"><span class="bar__mode">Video</span><span>sample.mp4 with sample.srt</span></div>
+    <div class="bar__group"><span class="bar__mode">Video</span><span title="sample.mp4 with sample.srt">sample.mp4 with sample.srt</span></div>
     <div class="bar__group"><span class="seg"><a href="typing-video-pause.html">Pause until typed</a><a href="typing-video-continuous.html" aria-current="true">Continuous</a></span><span class="stat stat--live"><b data-stat="time">02:14</b></span><span class="stat stat--live"><b data-stat="wpm">58</b> WPM</span><span class="stat stat--live"><b data-stat="acc">97%</b> accuracy</span><span>Esc to pause</span></div>
   </header>
   <section class="stage" aria-label="Text to type"><div class="region">
@@ -68,7 +68,7 @@
     
     <div class="review__row"><span>Live figures</span><span class="review__seg"><button type="button" data-set-figures="on">On</button><button type="button" data-set-figures="off">Off</button></span></div>
     <div class="review__row"><label for="rv-kbd">Keyboard</label><select id="rv-kbd" data-set-kbd><option value="on">On, finger hint</option><option value="error">Only on error</option><option value="off">Off</option></select></div>
-    <div class="review__row"><span>Reward</span><span class="review__seg"><button type="button" data-reward="xp">XP</button><button type="button" data-reward="quest">Quest</button><button type="button" data-reward="level">Level</button></span></div>
+    <div class="review__row"><span>Reward</span><span class="review__seg"><button type="button" data-reward="xp">XP</button><button type="button" data-reward="quest">Quest</button><button type="button" data-reward="level">Level</button><button type="button" data-reward="streak">Streak</button></span></div>
     <div class="review__row"><label for="rv-vision">Vision</label><select id="rv-vision" data-set-vision><option value="none">Typical</option><option value="protan">Protanopia</option><option value="deutan">Deuteranopia</option><option value="tritan">Tritanopia</option><option value="achroma">No colour</option></select></div>
     <p>No real video or subtitles are used. Figures are sample data.</p>
     <a href="index.html">All screens</a>

@@ -17,60 +17,34 @@
 </defs></svg>
 <div class="page">
 <div class="shell">
+<canvas class="paper" data-figure="halo" data-paint="lilac" data-x="0.95" data-y="-60" data-size="220" data-slot aria-hidden="true"></canvas>
 <header class="top">
   <a class="wordmark" href="home.html" aria-label="Keymind home">Keymind</a>
   <nav class="nav" aria-label="Main"><a class="nav__item" href="home.html">Home</a><a class="nav__item" href="statistics.html">Statistics</a><a class="nav__item" href="brain.html" aria-current="page">Brain</a><a class="nav__item" href="settings.html">Settings</a></nav>
   
 </header>
 <main class="content">
-<div class="page-head"><h1>Brain</h1><a class="link" href="settings.html#brain">Letter settings</a></div>
 <div class="region">
-<div data-when="full"><div class="grid">
-  <section class="sheet s7 stack">
-    <div class="next__h"><h2>In focus: <span class="gram">e</span></h2><span class="tag tag--target">Chosen by the heuristic</span></div>
-    <p><span class="gram">e</span> takes about 412 ms, and the bar is 343 ms.</p>
-    <div><h3 style="margin-bottom:var(--space-xs)">Transitions into it</h3><p class="grams"><span class="gram">re</span> <span class="gram">he</span> <span class="gram">de</span></p></div>
-    
-    <div class="row"><a class="btn btn--primary" href="typing-words.html">Start session</a></div>
-  </section>
-  <div class="s5 stack" style="gap:var(--space-lg)">
-    <section class="sec "><header class="sec__h"><h2>Recipe for the next session</h2></header><table class="tbl"><tbody>
-      <tr><td>Words with <span class="gram">e</span></td><td class="n">60%</td></tr>
-      <tr><td>Review</td><td class="n">10%</td></tr>
-      <tr><td>Any open letters</td><td class="n">30%</td></tr>
-      <tr><td>Length</td><td class="n">About 3 min</td></tr>
-    </tbody></table></section>
-    <section class="sec "><header class="sec__h"><h2>Due for review</h2></header><ul class="rows"><li style="grid-template-columns:auto minmax(0,1fr) auto"><span class="gram">st</span><span>Last typed</span><span class="muted">Nov 1</span></li><li style="grid-template-columns:auto minmax(0,1fr) auto"><span class="gram">n</span><span>Last typed</span><span class="muted">Oct 30</span></li><li style="grid-template-columns:auto minmax(0,1fr) auto"><span class="gram">ta</span><span>Last typed</span><span class="muted">Oct 28</span></li></ul></section>
+<div data-when="full"><div class="cv">
+  <div class="cv-hero"><div class="cv-lead"><div class="cv-slot" data-figure-slot="end" aria-hidden="true"></div><p class="cv-label">In focus <mark class="mark" data-tone="lilac">Chosen by the heuristic</mark></p><h1><span class="huge">e</span><span class="cv-headline">the weakest open key</span></h1><div class="cv-body">It takes about 412 ms, and the bar is 343 ms. Transitions into it: <b class="cv-gram">re</b>, <b class="cv-gram">he</b>, <b class="cv-gram">de</b>.</div><div class="cv-actions"><a class="btn btn--primary btn--big" href="typing-words.html" autofocus>Start session</a></div></div><div class="cv-side"><section><header class="cv-h"><h2 class="cv-label">Recipe for the next session</h2></header><ul class="tiles"><li><b>60%</b><span>Words with e</span></li><li><b>10%</b><span>Review</span></li><li><b>30%</b><span>Any open letters</span></li><li><b>3 min</b><span>About this long</span></li></ul></section>
+    <section><header class="cv-h"><h2 class="cv-label">Open letters</h2><a class="link" href="settings.html#brain">Letter settings</a></header><p class="cv-muted cv-muted--lead">5 of 8 keep within the bar of 343 ms and 5% errors. <span class="gram">h</span> opens once all of them do.</p><ul class="tiles tiles--letters"><li><b><mark class="mark" data-tone="amber">e</mark></b><span>412 ms, 2.4%</span><span>Too slow</span></li><li><b><mark class="mark" data-tone="ok">t</mark></b><span>251 ms, 1.8%</span><span>Within the bar</span></li><li><b><mark class="mark" data-tone="ok">a</mark></b><span>298 ms, 2.1%</span><span>Within the bar</span></li><li><b><mark class="mark" data-tone="coral">o</mark></b><span>322 ms, 5.4%</span><span>Too many errors</span></li><li><b><mark class="mark" data-tone="ok">i</mark></b><span>276 ms, 2.9%</span><span>Within the bar</span></li><li><b><mark class="mark" data-tone="ok">n</mark></b><span>305 ms, 3.1%</span><span>Within the bar</span></li><li><b><mark class="mark" data-tone="amber">s</mark></b><span>361 ms, 3.4%</span><span>Too slow</span></li><li><b><mark class="mark" data-tone="ok">r</mark></b><span>287 ms, 2.6%</span><span>Within the bar</span></li></ul></section></div></div>
+  <div class="cv-band cv-pair">
+    <section><header class="cv-h"><h2 class="cv-label">Due for review</h2></header><ul class="lines"><li class="line"><span class="line__t"><b>st</b><small>Last typed Nov 1</small></span></li><li class="line"><span class="line__t"><b>n</b><small>Last typed Oct 30</small></span></li><li class="line"><span class="line__t"><b>ta</b><small>Last typed Oct 28</small></span></li></ul></section>
+    <section><header class="cv-h"><h2 class="cv-label">Still on the heuristic</h2></header><p>For now simple rules pick each session: the weakest open key is in focus, and letters open by frequency. A learned model comes later, and it has to beat these rules before it takes over.</p></section>
   </div>
-  <section class="sec s12"><header class="sec__h"><h2>Open letters</h2></header><p class="sec__note">5 of 8 open letters keep within the bar of 343 ms and 5% errors. <span class="gram">h</span> opens once all of them do.</p>
-    <table class="tbl tbl--rows"><thead><tr><th>Letter</th><th class="n">Time</th><th class="n">Errors</th><th>Against the bar</th></tr></thead><tbody>
-      <tr><td><span class="gram">e</span></td><td class="n">412 ms</td><td class="n">2.4%</td><td><span class="tag">Too slow</span></td></tr><tr><td><span class="gram">t</span></td><td class="n">251 ms</td><td class="n">1.8%</td><td><span class="tag tag--strong">Within the bar</span></td></tr><tr><td><span class="gram">a</span></td><td class="n">298 ms</td><td class="n">2.1%</td><td><span class="tag tag--strong">Within the bar</span></td></tr><tr><td><span class="gram">o</span></td><td class="n">322 ms</td><td class="n">5.4%</td><td><span class="tag">Too many errors</span></td></tr><tr><td><span class="gram">i</span></td><td class="n">276 ms</td><td class="n">2.9%</td><td><span class="tag tag--strong">Within the bar</span></td></tr><tr><td><span class="gram">n</span></td><td class="n">305 ms</td><td class="n">3.1%</td><td><span class="tag tag--strong">Within the bar</span></td></tr><tr><td><span class="gram">s</span></td><td class="n">361 ms</td><td class="n">3.4%</td><td><span class="tag">Too slow</span></td></tr><tr><td><span class="gram">r</span></td><td class="n">287 ms</td><td class="n">2.6%</td><td><span class="tag tag--strong">Within the bar</span></td></tr>
-    </tbody></table></section>
-  <section class="sec s12"><div class="state state--empty"><p class="state__h">Still on the heuristic</p><p>For now simple rules pick each session: the weakest open key is in focus, and letters open by frequency. A learned model comes later, and it has to beat these rules before it takes over.</p></div></section>
+  
 </div></div>
-<div data-when="loading" aria-busy="true"><span class="visually-hidden">Loading</span><div class="sk" aria-hidden="true"><i style="--w:92%"></i><i style="--w:74%"></i><i style="--w:84%"></i><i style="--w:60%"></i><i style="--w:78%"></i><i style="--w:92%"></i></div></div>
-<div data-when="empty"><div class="grid">
-  <section class="sheet s7 stack">
-    <div class="next__h"><h2>In focus: <span class="gram">e</span></h2><span class="tag tag--target">Chosen by the heuristic</span></div>
-    <p><span class="gram">e</span> has too few recent samples to judge, so it comes first.</p><p class="sec__note">Nothing is typed yet, so the brain starts with the most frequent letter. Your first session gives it data.</p>
-    <div class="row"><a class="btn btn--primary" href="typing-words.html">Start session</a></div>
-  </section>
-  <div class="s5 stack" style="gap:var(--space-lg)">
-    <section class="sec "><header class="sec__h"><h2>Recipe for the next session</h2></header><table class="tbl"><tbody>
-      <tr><td>Words with <span class="gram">e</span></td><td class="n">60%</td></tr>
-      <tr><td>Review, nothing is due</td><td class="n">0%</td></tr>
-      <tr><td>Any open letters</td><td class="n">40%</td></tr>
-      <tr><td>Length</td><td class="n">About 3 min</td></tr>
-    </tbody></table></section>
-    <section class="sec "><header class="sec__h"><h2>Due for review</h2></header><div class="state state--empty"><p class="state__h">Nothing is due</p><p>A key or transition comes back here once you have learned it and not typed it for a while.</p></div></section>
+<div data-when="loading" aria-busy="true"><span class="visually-hidden">Loading</span><div class="cv"><header class="cv-head"><div class="cv-lead"><h1><span class="cv-display">Brain</span></h1></div><div class="cv-slot" data-figure-slot="end" aria-hidden="true"></div></header><div class="sk"><i style="--w:92%"></i><i style="--w:74%"></i><i style="--w:84%"></i><i style="--w:60%"></i></div></div></div>
+<div data-when="empty"><div class="cv">
+  <div class="cv-hero"><div class="cv-lead"><div class="cv-slot" data-figure-slot="end" aria-hidden="true"></div><p class="cv-label">In focus <mark class="mark" data-tone="lilac">Chosen by the heuristic</mark></p><h1><span class="huge">e</span><span class="cv-headline">the most frequent letter</span></h1><div class="cv-body">Nothing is typed yet, so the brain starts here. Your first session gives it data.</div><div class="cv-actions"><a class="btn btn--primary btn--big" href="typing-words.html" autofocus>Start session</a></div></div><div class="cv-side"><section><header class="cv-h"><h2 class="cv-label">Recipe for the next session</h2></header><ul class="tiles"><li><b>60%</b><span>Words with e</span></li><li><b>0%</b><span>Review, nothing is due</span></li><li><b>40%</b><span>Any open letters</span></li><li><b>3 min</b><span>About this long</span></li></ul></section>
+    <section><header class="cv-h"><h2 class="cv-label">Open letters</h2><a class="link" href="settings.html#brain">Letter settings</a></header><p class="cv-muted cv-muted--lead">0 of 6 keep within the bar of 343 ms and 5% errors. <span class="gram">s</span> opens once all of them do.</p><ul class="tiles tiles--letters"><li><b>e</b><span>Not typed yet</span><span>Needs samples</span></li><li><b>t</b><span>Not typed yet</span><span>Needs samples</span></li><li><b>a</b><span>Not typed yet</span><span>Needs samples</span></li><li><b>o</b><span>Not typed yet</span><span>Needs samples</span></li><li><b>i</b><span>Not typed yet</span><span>Needs samples</span></li><li><b>n</b><span>Not typed yet</span><span>Needs samples</span></li></ul></section></div></div>
+  <div class="cv-band cv-pair">
+    <section><header class="cv-h"><h2 class="cv-label">Due for review</h2></header><div class="state state--empty"><p class="state__h">Nothing is due</p><p>A key or transition comes back here once you have learned it and not typed it for a while.</p></div></section>
+    <section><header class="cv-h"><h2 class="cv-label">Still on the heuristic</h2></header><p>For now simple rules pick each session: the weakest open key is in focus, and letters open by frequency. A learned model comes later, and it has to beat these rules before it takes over.</p></section>
   </div>
-  <section class="sec s12"><header class="sec__h"><h2>Open letters</h2></header><p class="sec__note">0 of 6 open letters keep within the bar of 343 ms and 5% errors. <span class="gram">s</span> opens once all of them do.</p>
-    <table class="tbl tbl--rows"><thead><tr><th>Letter</th><th class="n">Time</th><th class="n">Errors</th><th>Against the bar</th></tr></thead><tbody>
-      <tr><td><span class="gram">e</span></td><td class="n">—</td><td class="n">—</td><td><span class="tag">Needs samples</span></td></tr><tr><td><span class="gram">t</span></td><td class="n">—</td><td class="n">—</td><td><span class="tag">Needs samples</span></td></tr><tr><td><span class="gram">a</span></td><td class="n">—</td><td class="n">—</td><td><span class="tag">Needs samples</span></td></tr><tr><td><span class="gram">o</span></td><td class="n">—</td><td class="n">—</td><td><span class="tag">Needs samples</span></td></tr><tr><td><span class="gram">i</span></td><td class="n">—</td><td class="n">—</td><td><span class="tag">Needs samples</span></td></tr><tr><td><span class="gram">n</span></td><td class="n">—</td><td class="n">—</td><td><span class="tag">Needs samples</span></td></tr>
-    </tbody></table></section>
-  <section class="sec s12"><div class="state state--empty"><p class="state__h">Still on the heuristic</p><p>For now simple rules pick each session: the weakest open key is in focus, and letters open by frequency. A learned model comes later, and it has to beat these rules before it takes over.</p></div></section>
+  
 </div></div>
-<div data-when="error"><div class="state state--error"><p class="state__h">The brain could not read your statistics</p><p>Adaptive still starts from the most frequent letters, and your journal is safe. Rebuild the statistics from it.</p><div class="state__a"><button class="btn" type="button">Rebuild from the journal</button></div></div></div>
+<div data-when="error"><div class="cv"><header class="cv-head"><div class="cv-lead"><h1><span class="cv-display">Brain</span></h1></div><div class="cv-slot" data-figure-slot="end" aria-hidden="true"></div></header><div class="state state--error"><p class="state__h">The brain could not read your statistics</p><p>Adaptive still starts from the most frequent letters, and your journal is safe. Rebuild the statistics from it.</p><div class="state__a"><button class="btn" type="button">Rebuild from the journal</button></div></div></div></div>
 </div>
 </main>
 </div>
@@ -90,5 +64,7 @@
   </div>
 </details>
 <script src="assets/review.js"></script>
+<script src="assets/paper-airbrush.js"></script>
+<script src="assets/figure.js"></script>
 </body>
 </html>
