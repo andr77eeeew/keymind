@@ -42,6 +42,13 @@
     document.querySelectorAll('[data-set-gam]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setGam === v)));
   };
   document.querySelectorAll('[data-set-gam]').forEach((b) => b.addEventListener('click', () => { setGam(b.dataset.setGam); b.blur(); }));
+  // The streak today: already kept, or five minutes still to go.
+  const setStreak = (v) => {
+    root.dataset.streak = v;
+    document.querySelectorAll('[data-set-streak]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setStreak === v)));
+  };
+  document.querySelectorAll('[data-set-streak]').forEach((b) => b.addEventListener('click', () => { setStreak(b.dataset.setStreak); b.blur(); }));
+  setStreak(params.get('streak') === 'open' ? 'open' : 'today');
   const dataSel = document.querySelector('[data-set-data]');
   if (dataSel) {
     if (root.dataset.data) dataSel.value = root.dataset.data;
@@ -331,6 +338,19 @@
   let stopTimer = null;
   let backTimer = null;
 
+  // ---- The ghost of a race: one mark that jumps by a character at the speed of the past run.
+  const ghostWpm = Number(win.closest('[data-ghost-wpm]')?.dataset.ghostWpm) || 0;
+  function runGhost() {
+    if (!ghostWpm) return;
+    let at = chars.findIndex((c) => c.classList.contains('ghost'));
+    setInterval(() => {
+      if (pauseDlg?.open || at >= chars.length - 1) return;
+      chars[at].classList.remove('ghost');
+      at += 1;
+      chars[at].classList.add('ghost');
+    }, 60000 / (ghostWpm * 5));
+  }
+
   // ---- The clock of a timed session
   const limit = Number(statTime?.dataset.limit) || 0;
   const runBarEl = document.querySelector('.run i');
@@ -341,7 +361,7 @@
     statTime.textContent = `${String(Math.floor(whole / 60)).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`;
     statTime.classList.toggle('is-ending', whole <= 10);
     if (runBarEl) runBarEl.style.setProperty('--v', String(left / limit));
-    if (left <= 0) location.href = 'summary-plain.html?variant=time';
+    if (left <= 0) location.href = document.querySelector('.window--symbols') ? 'summary-practice.html?variant=symbols' : 'summary-plain.html?variant=time';
   };
   const restartLink = pauseDlg?.querySelector('[data-restart]');
   if (restartLink) restartLink.href = location.pathname.split('/').pop() + location.search;
@@ -372,7 +392,7 @@
       focusChar();
       return;
     }
-    const typed = e.key === 'Enter' ? '\n' : e.key;
+    const typed = e.key === 'Enter' ? '\n' : e.key === 'Tab' && chars[i]?.dataset.ch === '\t' ? '\t' : e.key;
     if (typed.length !== 1) { if (e.key === 'Tab') e.preventDefault(); return; }
     e.preventDefault();
     if (/[^\x00-\x7f]/.test(typed)) { flag('layout', true); return; }
@@ -385,7 +405,13 @@
     if (!started) {
       started = now;
       setInterval(stats, 500);
+      runGhost();
       if (limit) { setInterval(tickLimit, 250); if (noticeEl?.dataset.level === 'ready') { noticeEl.dataset.level = ''; noticeEl.textContent = ''; } }
+    }
+    // Challenges: the first error ends two of them, and Blind mode marks nothing.
+    if (typed !== expected(el)) {
+      if (scenario === 'no-errors' || scenario === 'sudden-death') { location.href = `summary-practice.html?variant=challenge-${scenario === 'no-errors' ? 'failed' : 'passed'}`; return; }
+      if (scenario === 'blind') { el.classList.remove('cur'); el.classList.add('done'); i += 1; focusChar(); return; }
     }
     if (stopOnError && typed !== expected(el)) {
       bad += 1;
@@ -418,8 +444,9 @@
       }
     }
     i += 1;
-    while (chars[i]?.classList.contains('ind') && chars[i - 1]?.classList.contains('nl')) {
-      while (chars[i]?.classList.contains('ind')) { chars[i].classList.add('done'); i += 1; }
+    const skips = (c) => c?.classList.contains('ind') && !c.classList.contains('ind--tab');
+    while (skips(chars[i]) && chars[i - 1]?.classList.contains('nl')) {
+      while (skips(chars[i])) { chars[i].classList.add('done'); i += 1; }
     }
     focusChar();
     stats();
@@ -429,7 +456,8 @@
   const rewards = document.querySelector('.rewards');
   const REWARDS = {
     xp: { cls: '', html: '<b>+12 XP</b><span>Clean run on ea</span>' },
-    quest: { cls: 'reward--right', html: '<b>Quest done</b><span>Bring ss under 190 ms</span>' },
+    quest: { cls: 'reward--right', html: '<b>Quest done</b><span>Bring e under 392 ms, +30 XP</span>' },
+    streak: { cls: 'reward--right', html: '<b><svg class="flame is-lit" viewBox="0 0 16 16" aria-hidden="true"><path d="M8.6 1.1c.4 2.9 4.6 4.5 4.6 8.7a5.2 5.2 0 0 1-10.4 0c0-2.1 1-3.5 2.2-4.5.1 1.2.6 1.9 1.4 2.2-.3-2.5.4-4.8 2.2-6.4z"/></svg> Day 23</b><span>Today counts for your streak</span>' },
     level: { cls: 'reward--level', html: '<b>Level 15</b><span>The summary has the details</span>', ripple: true },
   };
   document.querySelectorAll('[data-reward]').forEach((b) => b.addEventListener('click', () => {

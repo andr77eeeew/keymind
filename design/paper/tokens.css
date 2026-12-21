@@ -4,7 +4,7 @@
 :root {
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
   --text-xs: 0.8125rem; --text-sm: 0.9375rem; --text-md: 1.0625rem; --text-lg: 1.25rem; --text-xl: 1.625rem; --text-2xl: 2.125rem; --text-3xl: 2.75rem; --text-4xl: 3.5rem; --text-5xl: 5rem; --text-hero: 7.5rem;
-  --font-ui: "Golos Text", ui-sans-serif, system-ui, sans-serif; --font-display: "Piazzolla", Georgia, "Times New Roman", serif; --font-typing: "Golos Text", ui-sans-serif, system-ui, sans-serif; --font-code: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --font-ui: "Golos Text", ui-sans-serif, system-ui, sans-serif; --font-display: "Piazzolla", Georgia, "Times New Roman", serif; --font-typing: "Piazzolla", Georgia, "Times New Roman", serif; --font-code: "JetBrains Mono", ui-monospace, Consolas, monospace;
   --weight-regular: 400; --weight-medium: 500; --weight-strong: 600; --weight-display: 750; --weight-heavy: 850;
   --radius-glyph: 4px; --radius-bar: 9px; --radius-ui: 16px; --radius-key: 9px; --radius-card: 26px; --radius-pill: 999px;
   --control-sm: 36px; --control-md: 44px; --control-lg: 56px; --control-hit: 44px;
@@ -13,8 +13,8 @@
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --dur-mark: 450ms; --dur-ripple: 900ms; --dur-reward: 2600ms;
   --z-tooltip: 400; --z-toast: 500; --z-overlay: 600;
   --paint-amber: #edae49; --paint-amber-light: #f7d58b; --paint-blue: #7fa8ff; --paint-blue-light: #b7d0ff; --paint-lilac: #b79bf5; --paint-lilac-light: #e2c2ff; --paint-coral: #ff7a59; --paint-coral-light: #ffb45e; --paint-teal: #5cc7b5; --paint-teal-light: #b8e8cf;
-  --typing-weight: 400; --typing-spacing: 0.01em; --typing-lines: 4; --tracking-display: -0.025em; --tracking-number: -0.045em;
-  --typing-size: 30px; --code-size: 21px; --key: 50px; --key-gap: 5px; --key-font: 16px; --bar-h: 60px; --hand-w: 14px; --hand-h: 76px; --content-max: 1360px; --typing-column: 930px; --reward-band: 88px;
+  --typing-weight: 500; --typing-spacing: -0.005em; --typing-lines: 4; --tracking-display: -0.025em; --tracking-number: -0.045em;
+  --typing-size: 30px; --code-size: 21px; --key: 50px; --key-gap: 5px; --key-font: 16px; --bar-h: 60px; --hand-w: 14px; --hand-h: 76px; --content-max: 1360px; --typing-column: 960px; --reward-band: 88px;
   --shadow-key: inset 0 1px 0 var(--color-key-lit), 0 1px 0 var(--color-key-edge), 0 2px 3px -1px var(--color-key-shade);
   --shadow-lift: 0 18px 40px -22px var(--color-shadow);
 }
