@@ -1,27 +1,20 @@
 <script setup lang="ts">
-import type { SummaryContent } from "../typing/summary";
+import type { Figure } from "../typing/summary";
 
-defineProps<{ content: SummaryContent }>();
+defineProps<{ figures: readonly Figure[]; note: string }>();
 </script>
 
 <template>
-  <div class="result">
-    <div class="result__lead">
-      <div
-        v-for="figure in content.lead"
-        :key="figure.label"
-        class="figure figure--lead"
-      >
+  <section>
+    <header class="cv-h"><h2 class="cv-label">This session</h2></header>
+    <ul class="tiles">
+      <li v-for="figure in figures" :key="figure.label">
         <b>{{ figure.value }}</b>
         <span>{{ figure.label }}</span>
-      </div>
-    </div>
-    <div class="result__rest">
-      <div v-for="figure in content.rest" :key="figure.label" class="figure">
-        <b>{{ figure.value }}</b>
-        <span>{{ figure.label }}</span>
-      </div>
-    </div>
-    <p class="result__note">{{ content.note }}</p>
-  </div>
+      </li>
+    </ul>
+    <!-- How far a file has been read, when the session read one. -->
+    <slot />
+    <p class="cv-muted">{{ note }}</p>
+  </section>
 </template>

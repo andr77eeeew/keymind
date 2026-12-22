@@ -93,7 +93,7 @@ care as the adaptive recipe.
 
 **Measured gain.** The projector writes the focus into `session_targets` with the same cost rule:
 presses, timed samples, errors, and the sum of own gaps plus the share of this session. The summary
-and the saved summary show it as a target, "You moved { by 24 ms", and the recent sessions table has
+and the saved summary show it as a target, "24 ms faster on {", and the recent sessions table has
 its Target gain. The XP focus bonus of ADR-0013 (+1 XP per ms, at most 20) applies too.
 
 **Where it counts.** Symbols sessions join code in `daily_stats` (the `code` column), so the trend

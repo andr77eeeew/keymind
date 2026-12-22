@@ -13,8 +13,10 @@ export interface SummaryContent {
   heading: string;
   /** The line under the heading: what the session was. */
   sub: string;
-  lead: Figure[];
-  rest: Figure[];
+  /** The symbol `sub` ends its first sentence with, to set it in the code font. */
+  symbol?: string;
+  /** The speed first, then the rest in the order they are shown. */
+  figures: Figure[];
   note: string;
 }
 
@@ -127,7 +129,7 @@ export function summaryFigures(
   zen: boolean,
   early: boolean,
   summary: SessionSummary,
-): Pick<SummaryContent, "heading" | "lead" | "rest" | "note"> {
+): Pick<SummaryContent, "heading" | "figures" | "note"> {
   const few = summary.chars < FEW_CHARS;
   const wpm = few ? DASH : String(Math.round(summary.wpm));
   const cpm = few ? DASH : String(Math.round(summary.cpm));
@@ -149,15 +151,20 @@ export function summaryFigures(
 
   return {
     heading: early ? "Session ended early" : "Session complete",
-    lead: zen
-      ? [{ value: wpm, label: "WPM" }, time]
+    figures: zen
+      ? [
+          { value: wpm, label: "WPM" },
+          time,
+          { value: cpm, label: "CPM" },
+          rhythm,
+        ]
       : [
           { value: wpm, label: "WPM" },
           { value: accuracyText(summary.accuracy), label: "Accuracy" },
+          { value: cpm, label: "CPM" },
+          rhythm,
+          time,
         ],
-    rest: zen
-      ? [{ value: cpm, label: "CPM" }, rhythm]
-      : [{ value: cpm, label: "CPM" }, rhythm, time],
     note,
   };
 }
@@ -172,6 +179,7 @@ export function summaryContent(
   return {
     ...summaryFigures(plan.mode === "zen", early, summary),
     sub: subLine(plan, early, cursor, summary.duration_ms),
+    ...(plan.source.kind === "symbols" ? { symbol: plan.source.focus } : {}),
   };
 }
 

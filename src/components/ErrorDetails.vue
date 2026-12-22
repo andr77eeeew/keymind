@@ -7,15 +7,25 @@ import type { SessionDetails } from "../typing/api";
 const props = defineProps<{ details: SessionDetails }>();
 
 const bars = computed(() => kindBars(props.details, false));
+const total = computed(
+  () =>
+    props.details.substitutions +
+    props.details.omissions +
+    props.details.transpositions,
+);
 const lines = computed(() => detailLines(props.details));
 </script>
 
 <template>
-  <section class="sec">
-    <header class="sec__h"><h2>Errors</h2></header>
+  <section>
+    <header class="cv-h"><h2 class="cv-label">Errors</h2></header>
+    <p class="cv-num">
+      {{ total.toLocaleString("en")
+      }}<small>{{ total === 1 ? "error" : "errors" }}</small>
+    </p>
     <BarList v-if="bars" :bars="bars" />
-    <p v-else class="muted">No errors in this session.</p>
-    <table v-if="lines.length > 0" class="tbl">
+    <p v-else class="cv-muted">No errors in this session.</p>
+    <table v-if="lines.length > 0" class="tbl tbl--after">
       <tbody>
         <tr v-for="line in lines" :key="line.label">
           <td>

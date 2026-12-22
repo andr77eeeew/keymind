@@ -786,6 +786,9 @@ details.tv summary {
 .mark[data-tone="ok"] {
   --mark: var(--color-mark-ok);
 }
+.mark[data-tone="teal"] {
+  --mark: var(--color-mark-teal);
+}
 .tag {
   display: inline-flex;
   align-items: center;
@@ -2313,6 +2316,7 @@ html[data-kbd="off"] .rewards {
 .ob {
   position: relative;
   isolation: isolate;
+  background: var(--paper-grain, none);
   display: grid;
   grid-template-rows: var(--bar-h) minmax(0, 1fr);
   min-height: 100svh;
@@ -2592,7 +2596,8 @@ html[data-kbd="off"] .rewards {
   .paper {
     display: none;
   }
-  .shell {
+  .shell,
+  .ob {
     background: none;
   }
 }
@@ -2633,6 +2638,11 @@ html[data-kbd="off"] .rewards {
   align-items: flex-start;
   justify-content: flex-end;
   min-width: 0;
+}
+/* The words keep to the first window, so a long side never takes the buttons below the fold. */
+.cv-hero > .cv-lead {
+  align-self: start;
+  min-height: inherit;
 }
 .cv-lead h1 {
   margin: 0;
@@ -2750,6 +2760,24 @@ html[data-kbd="off"] .rewards {
   font-size: var(--text-2xl);
   letter-spacing: -0.02em;
 }
+.cv-extra {
+  align-self: stretch;
+  margin-top: var(--space-lg);
+}
+/* A shorter opening for screens that are mostly data or controls, with the figure on the right. */
+.cv-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-lg);
+  align-items: end;
+}
+.cv-head > .cv-slot {
+  width: clamp(150px, 24vw, 300px);
+  height: clamp(150px, 24vw, 300px);
+  max-height: 40svh;
+  min-height: 0;
+  margin: 0;
+}
 /* Rows */
 .lines {
   border-bottom: var(--stroke-ink) solid var(--color-ink);
@@ -2853,6 +2881,68 @@ a.line__fig:hover em {
 .lines--close .line__fig em {
   font-size: 1.625rem;
 }
+/* Figures beside a result */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+  padding-top: var(--space-sm);
+  border-top: var(--stroke-ink) solid var(--color-ink);
+}
+.tiles:has(> :nth-child(3):last-child),
+.tiles:has(> :nth-child(5):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tiles b {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: var(--weight-heavy);
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+.tiles span {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+/* A new level settles into the summary, unless rewards are not to move. */
+.levelup {
+  animation: levelup var(--dur-long) var(--ease-settle) both;
+}
+@keyframes levelup {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+html[data-reward-motion="off"] .levelup {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .levelup {
+    animation: none;
+  }
+}
+/* The streak beside the goals of a summary */
+.streak-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.streak-row .flame {
+  width: 20px;
+  height: 20px;
+}
 /* Bands */
 .cv-band {
   min-width: 0;
@@ -2864,7 +2954,16 @@ a.line__fig:hover em {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: var(--space-xl) var(--space-2xl);
 }
-.cv-trio > * {
+.tbl--after {
+  margin-top: var(--space-md);
+}
+.cv-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-xl) clamp(var(--space-xl), 6vw, var(--space-3xl));
+}
+.cv-trio > *,
+.cv-pair > * {
   min-width: 0;
 }
 .cv-num {
@@ -2918,6 +3017,10 @@ a.line__fig:hover em {
     min-height: 0;
     margin: 0 0 var(--space-sm) var(--space-md);
   }
+  .cv-head > .cv-slot {
+    width: 130px;
+    height: 130px;
+  }
   .huge {
     font-size: 5.5rem;
   }
@@ -2932,5 +3035,35 @@ a.line__fig:hover em {
   }
   .cv-actions {
     margin-top: var(--space-md);
+  }
+}
+/* The first launch fits its whole step into the window, so its words and its figure are smaller. */
+@media (max-height: 50rem) {
+  .ob__body .cv-display {
+    font-size: var(--text-3xl);
+  }
+  .ob__body .cv-head > .cv-slot {
+    width: 24svh;
+    height: 24svh;
+  }
+}
+@media (max-height: 34rem) {
+  .ob__body .cv-display {
+    font-size: var(--text-2xl);
+  }
+  .ob__body .cv-body {
+    font-size: var(--text-sm);
+    max-width: none;
+  }
+  .ob__body .cv-extra {
+    margin-top: var(--space-xs);
+  }
+  .ob__body .cv-head > .cv-slot {
+    width: 72px;
+    height: 72px;
+  }
+  .ob__foot .btn--big {
+    min-height: var(--control-md);
+    padding-block: 0;
   }
 }

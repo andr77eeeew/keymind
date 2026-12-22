@@ -18,12 +18,12 @@ function percent(value: number): string {
   return `${value.toFixed(1)}%`;
 }
 
-/** "−24 ms", "+12 ms" or "0 ms". */
-function signedMs(change: number): string {
+/** "−24", "+12" or "0". */
+function signed(change: number): string {
   if (change < 0) {
-    return `${MINUS}${-change} ms`;
+    return `${MINUS}${-change}`;
   }
-  return change > 0 ? `+${change} ms` : "0 ms";
+  return change > 0 ? `+${change}` : "0";
 }
 
 /** The mean time of a target in this session, when there were enough samples. */
@@ -41,61 +41,34 @@ export function targetChange(target: SessionTarget): number | null {
   return Math.round(after) - Math.round(target.before_ms);
 }
 
-export interface TargetRow {
+/** A target as a row of a summary: its times, and the change as the figure at the end. */
+export interface TargetLine {
   gram: string;
-  before: string;
-  now: string;
+  note: string;
+  /** "−24", "+4", "0" or a dash. */
   change: string;
-  errors: string;
 }
 
-export function targetRows(targets: readonly SessionTarget[]): TargetRow[] {
+export function targetLines(targets: readonly SessionTarget[]): TargetLine[] {
   return targets.map((target) => {
     const after = measured(target);
     const change = targetChange(target);
+    const times =
+      after === null
+        ? "Too few samples to say"
+        : target.before_ms === null
+          ? `${ms(after)} now, not measured before`
+          : `${ms(target.before_ms)} before, ${ms(after)} now`;
+    const errors =
+      target.presses === 0
+        ? ""
+        : `. ${percent((100 * target.errors) / target.presses)} errors`;
     return {
       gram: target.gram,
-      before: target.before_ms === null ? DASH : ms(target.before_ms),
-      now: after === null ? DASH : ms(after),
-      change: change === null ? DASH : signedMs(change),
-      errors:
-        target.presses === 0
-          ? DASH
-          : percent((100 * target.errors) / target.presses),
+      note: times + errors,
+      change: change === null ? DASH : signed(change),
     };
   });
-}
-
-/** A heading with a gram in it, split so the gram can be styled. */
-export interface GramHeading {
-  lead: string;
-  gram: string;
-  tail: string;
-}
-
-/** What the session did to its focus key, or `null` when that cannot be said. */
-export function targetHeading(
-  targets: readonly SessionTarget[],
-): GramHeading | null {
-  const focus = targets[0];
-  if (focus === undefined) {
-    return null;
-  }
-  const change = targetChange(focus);
-  if (change === null) {
-    return null;
-  }
-  if (change <= -1) {
-    return { lead: "You moved ", gram: focus.gram, tail: ` by ${-change} ms` };
-  }
-  if (change >= 1) {
-    return {
-      lead: "",
-      gram: focus.gram,
-      tail: ` was ${change} ms slower this time`,
-    };
-  }
-  return { lead: "", gram: focus.gram, tail: " held steady" };
 }
 
 /** The Target gain column: the focus key and its change. */
@@ -116,7 +89,7 @@ export function targetGain(
   if (focus === undefined || change === null) {
     return { gram: null, text: "None" };
   }
-  return { gram: focus.gram, text: signedMs(change) };
+  return { gram: focus.gram, text: `${signed(change)} ms` };
 }
 
 /** Why the focus key was chosen, with the number the choice rests on. */

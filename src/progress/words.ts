@@ -20,8 +20,6 @@ const XP_PER_MINUTE = 10;
 export interface XpRow {
   label: string;
   value: string;
-  /** The total, drawn in bold. */
-  total?: boolean;
 }
 
 /** "3 min" or "3.5 min": the base is whole tenths of a minute, so one decimal is exact. */
@@ -30,11 +28,10 @@ function minutes(base: number): string {
   return Number.isInteger(value) ? `${value} min` : `${value.toFixed(1)} min`;
 }
 
-/** The rows of the XP table on the summary, from practice to what was earned. */
+/** How the XP of a session adds up. The summary shows the total over these rows. */
 export function xpRows(xp: SessionXp): XpRow[] {
-  const earned: XpRow = { label: "Earned", value: `${xp.xp} XP`, total: true };
   if (xp.practice_ms < MIN_PRACTICE_MS) {
-    return [{ label: "Under 10 s of practice", value: "0" }, earned];
+    return [{ label: "Under 10 s of practice", value: "0" }];
   }
   const rows: XpRow[] = [
     { label: `${minutes(xp.base)} of practice`, value: String(xp.base) },
@@ -49,10 +46,9 @@ export function xpRows(xp: SessionXp): XpRow[] {
       value: `× ${(xp.accuracy / 100).toFixed(2)}`,
     });
   }
-  if (xp.mode === "adaptive") {
-    rows.push({ label: "Gain on the focus key", value: `+${xp.bonus}` });
+  if (xp.mode === "adaptive" || xp.mode === "symbols") {
+    rows.push({ label: "Focus gain, up to 20", value: `+${xp.bonus}` });
   }
-  rows.push(earned);
   return rows;
 }
 
@@ -219,6 +215,43 @@ export function streakLine(streak: Streak, freeze: boolean): string {
   return streak.freezes === 1
     ? `${today} One freeze left. It saves a missed day.`
     : `${today} Two freezes left. Each saves a missed day.`;
+}
+
+const COUNTS = ["", "One", "Two", "Three", "Four", "Five"];
+/** Minutes of practice that keep a day. The same as `rules::streak::DAY_MS`. */
+const STREAK_MINUTES = 5;
+
+/** The streak under the goals of a summary: whether the day is safe, and what is left if not. */
+export function streakKept(
+  streak: Streak,
+  goals: Goals,
+): { head: string; text: string } {
+  const head =
+    streak.days === 0 ? "No streak yet." : `Streak ${daysText(streak.days)}.`;
+  if (streak.today) {
+    return { head, text: "Today counts." };
+  }
+  const left = Math.min(
+    STREAK_MINUTES,
+    Math.max(1, Math.ceil(STREAK_MINUTES - goals.today_minutes)),
+  );
+  const one = left === 1;
+  const minutes = `${COUNTS[left]} more ${one ? "minute" : "minutes"} today`;
+  const verb = streak.days === 0 ? "start" : "keep";
+  return {
+    head,
+    text: `${minutes} ${verb}${one ? "s" : ""} ${streak.days === 0 ? "one" : "it"}.`,
+  };
+}
+
+/** The personal quest among the goals of a summary. */
+export function questGoal(quest: Quest): MeterView {
+  const meter = questMeter(quest);
+  return {
+    ...meter,
+    label: `Quest: bring ${quest.gram ?? ""} under ${quest.target_ms ?? ""} ms`,
+    text: quest.done ? `Done, +${quest.xp} XP` : meter.text,
+  };
 }
 
 /** "Streak 23 days, one freeze left" on the Progress page. */

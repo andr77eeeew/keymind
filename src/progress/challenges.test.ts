@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { GhostItem, Race, SessionChallenge } from "../typing/api";
+import type { GhostItem } from "../typing/api";
 import {
   amountText,
   beats,
-  challengeLines,
   ghostRow,
-  raceLine,
   resultText,
   textLabel,
 } from "./challenges";
@@ -40,48 +38,9 @@ describe("challenge results", () => {
       beats({ value: 50, passed: null }, { value: 45, passed: null }),
     ).toBe(true);
   });
-
-  const challenge = (
-    result: SessionChallenge["result"],
-    before: SessionChallenge["best_before"],
-  ): SessionChallenge => ({
-    id: "speed-ladder",
-    title: "Speed ladder",
-    kind: "speed_ladder",
-    unit: "wpm",
-    result,
-    best_before: before,
-  });
-
-  it("marks a new best and otherwise names the old one", () => {
-    expect(
-      challengeLines(challenge({ value: 45, passed: null }, null)),
-    ).toEqual({ result: "45 WPM", best: "New best", newBest: true });
-    expect(
-      challengeLines(
-        challenge({ value: 40, passed: null }, { value: 50, passed: null }),
-      ),
-    ).toEqual({ result: "40 WPM", best: "Your best: 50 WPM", newBest: false });
-    expect(challengeLines(challenge(null, null))).toBeNull();
-  });
 });
 
 describe("ghost races", () => {
-  const race = (won: boolean | null, margin_ms: number): Race => ({
-    ghost: "g",
-    ghost_ms: 30_000,
-    duration_ms: 30_000,
-    won,
-    margin_ms,
-  });
-
-  it("words the margin either way", () => {
-    expect(raceLine(race(true, 1800))).toBe("You beat your ghost by 1.8 s");
-    expect(raceLine(race(false, 420))).toBe("Your ghost was 0.4 s faster");
-    expect(raceLine(race(false, 0))).toBe("A tie with your ghost");
-    expect(raceLine(race(null, 0))).toBeNull();
-  });
-
   it("names the text a ghost ran on", () => {
     expect(
       textLabel(

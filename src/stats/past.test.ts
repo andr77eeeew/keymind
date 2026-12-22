@@ -32,8 +32,8 @@ describe("pastSummaryContent", () => {
     expect(content.sub).toBe(
       "Words, 25 words from the 1,000 most common. Today, 12:04.",
     );
-    expect(content.lead[0]).toEqual({ value: "58", label: "WPM" });
-    expect(content.lead[1]).toEqual({ value: "97.2%", label: "Accuracy" });
+    expect(content.figures[0]).toEqual({ value: "58", label: "WPM" });
+    expect(content.figures[1]).toEqual({ value: "97.2%", label: "Accuracy" });
   });
 
   it("says a session ended early", () => {
@@ -74,7 +74,12 @@ describe("pastSummaryContent", () => {
       NOW,
     );
     expect(content.sub).toContain("Zen, free typing");
-    expect(content.lead.map((figure) => figure.label)).toEqual(["WPM", "Time"]);
+    expect(content.figures.map((figure) => figure.label)).toEqual([
+      "WPM",
+      "Time",
+      "CPM",
+      "Rhythm evenness",
+    ]);
   });
 
   it("names the focus of an adaptive session", () => {

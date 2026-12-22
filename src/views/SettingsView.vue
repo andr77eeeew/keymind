@@ -393,8 +393,8 @@ const figureOptions = [
           <div>
             <p class="setting__t">Reward animations</p>
             <p class="setting__d">
-              Rewards show at the bottom edge, never over the text. Off shows
-              them without movement.
+              A new level settles into the summary. The typing screen shows
+              rewards at the bottom edge and never moves.
             </p>
           </div>
           <div class="setting__c">

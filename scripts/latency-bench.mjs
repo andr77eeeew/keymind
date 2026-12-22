@@ -190,7 +190,7 @@ async function benchLength(app, length, kind = "text") {
       );
       await app.evaluate(
         `new Promise((resolve) => {
-           const check = () => document.querySelector(".figure") ? resolve(true) : setTimeout(check, 20);
+           const check = () => document.querySelector(".tiles") ? resolve(true) : setTimeout(check, 20);
            check();
          })`,
       );
@@ -212,7 +212,7 @@ async function benchLength(app, length, kind = "text") {
   );
   await app.evaluate(
     `new Promise((resolve) => {
-       const check = () => document.querySelector(".figure") ? resolve(true) : setTimeout(check, 20);
+       const check = () => document.querySelector(".tiles") ? resolve(true) : setTimeout(check, 20);
        check();
      })`,
   );

@@ -55,6 +55,7 @@ export function pastSummaryContent(
   return {
     ...figures,
     sub: `${whatItWas(row, fileTitle)}. ${whenText(row.ts, now)}.`,
+    ...(row.source?.kind === "symbols" ? { symbol: row.source.focus } : {}),
     note: row.reason === null ? `${CLOSED_NOTE} ${figures.note}` : figures.note,
   };
 }

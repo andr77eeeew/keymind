@@ -12,8 +12,7 @@ import {
   nextLead,
   recipeLines,
   targetGain,
-  targetHeading,
-  targetRows,
+  targetLines,
   whyLine,
 } from "./view";
 
@@ -74,56 +73,31 @@ function view(over: Partial<BrainView> = {}): BrainView {
   };
 }
 
-describe("target rows", () => {
-  it("show before, this session, the change and the errors", () => {
-    expect(targetRows([target("e", 412.4, 388.2)])).toEqual([
+describe("target lines", () => {
+  it("show before, this session, the errors and the change", () => {
+    expect(targetLines([target("e", 412.4, 388.2)])).toEqual([
       {
         gram: "e",
-        before: "412 ms",
-        now: "388 ms",
-        change: "−24 ms",
-        errors: "4.0%",
+        note: "412 ms before, 388 ms now. 4.0% errors",
+        change: "−24",
       },
     ]);
+    expect(targetLines([target("he", 376, 380)])[0].change).toBe("+4");
+    expect(targetLines([target("e", 400.2, 399.8)])[0].change).toBe("0");
   });
 
   it("leave out a time from too few samples and a value the brain did not know", () => {
-    const [few, unknown, untouched] = targetRows([
-      target("e", 400, 350, 4),
-      target("te", null, 300),
-      target("ae", 380, null, 0, 0, 0),
-    ]);
-    expect([few.now, few.change]).toEqual(["—", "—"]);
-    expect([unknown.before, unknown.change, unknown.now]).toEqual([
-      "—",
-      "—",
-      "300 ms",
-    ]);
-    expect(untouched.errors).toBe("—");
-  });
-});
-
-describe("the summary heading", () => {
-  it("follows the focus key", () => {
     expect(
-      targetHeading([target("e", 412, 388), target("te", 500, 300)]),
-    ).toEqual({
-      lead: "You moved ",
-      gram: "e",
-      tail: " by 24 ms",
-    });
-    expect(targetHeading([target("e", 400, 412)])?.tail).toBe(
-      " was 12 ms slower this time",
-    );
-    expect(targetHeading([target("e", 400.2, 399.8)])?.tail).toBe(
-      " held steady",
-    );
-  });
-
-  it("says nothing without a change", () => {
-    expect(targetHeading([])).toBeNull();
-    expect(targetHeading([target("e", null, 300)])).toBeNull();
-    expect(targetHeading([target("e", 400, 300, 2)])).toBeNull();
+      targetLines([
+        target("e", 400, 350, 4),
+        target("te", null, 300),
+        target("ae", 380, null, 0, 0, 0),
+      ]).map(({ note, change }) => [note, change]),
+    ).toEqual([
+      ["Too few samples to say. 4.0% errors", "—"],
+      ["300 ms now, not measured before. 4.0% errors", "—"],
+      ["Too few samples to say", "—"],
+    ]);
   });
 });
 

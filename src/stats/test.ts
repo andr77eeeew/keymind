@@ -33,8 +33,7 @@ export function testMap(keys: readonly KeyRow[]): TestMap | null {
 
 /** WPM, accuracy and rhythm evenness, worded as on a summary. */
 export function testFigures(row: SessionRow): Figure[] {
-  const { lead, rest } = summaryFigures(false, false, row);
-  return [...lead, ...rest].filter((figure) =>
+  return summaryFigures(false, false, row).figures.filter((figure) =>
     ["WPM", "Accuracy", "Rhythm evenness"].includes(figure.label),
   );
 }

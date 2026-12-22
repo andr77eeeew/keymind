@@ -3,16 +3,18 @@ import { computed, onMounted, useTemplateRef } from "vue";
 import AppShell from "../components/AppShell.vue";
 import ErrorDetails from "../components/ErrorDetails.vue";
 import SummaryFigures from "../components/SummaryFigures.vue";
-import TargetsTable from "../components/TargetsTable.vue";
-import { targetHeading } from "../brain/view";
-import { challengeLines, raceLine } from "../progress/challenges";
+import SummaryLead from "../components/SummaryLead.vue";
+import TargetLines from "../components/TargetLines.vue";
 import { pastSummaryContent } from "../stats/past";
 import { useAppStore } from "../stores/app";
 import { useSessionStore } from "../stores/session";
+import { useSettingsStore } from "../stores/settings";
 import { useStatsStore } from "../stores/stats";
+import { summaryOpening } from "../typing/opening";
 
 const app = useAppStore();
 const session = useSessionStore();
+const settings = useSettingsStore();
 const stats = useStatsStore();
 const back = useTemplateRef<HTMLButtonElement>("back");
 
@@ -34,16 +36,21 @@ const targets = computed(() =>
     ? stats.past.targets
     : [],
 );
-const gramHeading = computed(() => targetHeading(targets.value));
-
-const challenge = computed(() => {
-  const shown = stats.pastPlay?.challenge;
-  return shown ? { title: shown.title, lines: challengeLines(shown) } : null;
-});
-const race = computed(() => {
-  const shown = stats.pastPlay?.race;
-  return shown ? raceLine(shown) : null;
-});
+/** The clean mode shows no challenges and no races, so their sessions open with the speed. */
+const play = computed(() =>
+  settings.settings.gamification ? stats.pastPlay : null,
+);
+const opening = computed(() =>
+  content.value === null || stats.pastFailed
+    ? null
+    : summaryOpening({
+        content: content.value,
+        targets: targets.value,
+        challenge: play.value?.challenge ?? null,
+        race: play.value?.race ?? null,
+        past: true,
+      }),
+);
 const ghost = computed(() => stats.pastPlay?.ghost ?? null);
 
 const details = computed(() =>
@@ -59,82 +66,77 @@ onMounted(() => back.value?.focus());
 
 <template>
   <AppShell>
-    <div class="page-head page-head--stack">
-      <h1 v-if="gramHeading">
-        {{ gramHeading.lead }}<span class="gram">{{ gramHeading.gram }}</span
-        >{{ gramHeading.tail }}
-      </h1>
-      <h1 v-else>{{ content?.heading ?? "Session" }}</h1>
-      <p v-if="content">{{ content.sub }}</p>
-    </div>
+    <div class="cv">
+      <div class="cv-hero">
+        <SummaryLead :opening="opening" title="Session">
+          <button
+            ref="back"
+            type="button"
+            class="btn btn--primary btn--big"
+            @click="app.go(app.pastFrom)"
+          >
+            {{ backLabel }}
+          </button>
+          <button
+            v-if="ghost"
+            type="button"
+            class="btn btn--big gam"
+            :disabled="session.starting"
+            @click="session.raceGhost(ghost)"
+          >
+            Race your ghost
+          </button>
+        </SummaryLead>
 
-    <div v-if="stats.pastFailed" class="state state--error">
-      <p class="state__h">This session could not be read</p>
-      <p>Your journal is safe. Rebuild the statistics from it.</p>
-      <div class="state__a">
-        <button
-          type="button"
-          class="btn"
-          :disabled="stats.rebuilding"
-          @click="stats.rebuild()"
-        >
-          Rebuild from the journal
-        </button>
-      </div>
-    </div>
-    <div v-else-if="content === null" class="sk" aria-busy="true">
-      <span class="visually-hidden">Loading</span>
-      <i style="--w: 92%" />
-      <i style="--w: 74%" />
-      <i style="--w: 84%" />
-    </div>
-    <template v-else>
-      <SummaryFigures :content="content" />
-      <section v-if="challenge" class="sec gam">
-        <header class="sec__h">
-          <h2>{{ challenge.title ?? "Challenge" }}</h2>
-        </header>
-        <div v-if="challenge.lines" class="row">
-          <b>{{ challenge.lines.result }}</b>
+        <div class="cv-side">
+          <p v-if="session.playError" class="state state--error" role="alert">
+            {{ session.playError }}
+          </p>
+          <div v-if="stats.pastFailed" class="state state--error">
+            <p class="state__h">This session could not be read</p>
+            <p>Your journal is safe. Rebuild the statistics from it.</p>
+            <div class="state__a">
+              <button
+                type="button"
+                class="btn"
+                :disabled="stats.rebuilding"
+                @click="stats.rebuild()"
+              >
+                Rebuild from the journal
+              </button>
+            </div>
+          </div>
+          <div
+            v-else-if="opening === null || content === null"
+            class="sk"
+            aria-busy="true"
+          >
+            <span class="visually-hidden">Loading</span>
+            <i style="--w: 92%" />
+            <i style="--w: 74%" />
+            <i style="--w: 84%" />
+          </div>
+          <SummaryFigures
+            v-else
+            :figures="opening.figures"
+            :note="content.note"
+          />
         </div>
-        <p v-else class="muted">
-          Left before the end, so this run has no result.
-        </p>
-      </section>
-      <section v-if="race" class="sec gam">
-        <header class="sec__h"><h2>Ghost race</h2></header>
-        <p>
-          <b>{{ race }}</b>
-        </p>
-      </section>
-      <ErrorDetails v-if="details" :details="details" />
-      <section v-if="targets.length > 0" class="sec">
-        <header class="sec__h"><h2>Targets</h2></header>
-        <TargetsTable :targets="targets" />
-      </section>
-    </template>
+      </div>
 
-    <p v-if="session.playError" class="state state--error" role="alert">
-      {{ session.playError }}
-    </p>
-    <div class="row">
-      <button
-        ref="back"
-        type="button"
-        class="btn btn--primary"
-        @click="app.go(app.pastFrom)"
+      <div
+        v-if="opening !== null && (details || targets.length > 0)"
+        class="cv-band cv-pair"
       >
-        {{ backLabel }}
-      </button>
-      <button
-        v-if="ghost"
-        type="button"
-        class="btn gam"
-        :disabled="session.starting"
-        @click="session.raceGhost(ghost)"
-      >
-        Race your ghost
-      </button>
+        <ErrorDetails v-if="details" :details="details" />
+        <section v-if="targets.length > 0">
+          <header class="cv-h"><h2 class="cv-label">Targets</h2></header>
+          <TargetLines
+            :targets="targets"
+            :code="content?.symbol !== undefined"
+          />
+        </section>
+      </div>
     </div>
   </AppShell>
 </template>
