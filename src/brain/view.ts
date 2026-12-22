@@ -1,7 +1,9 @@
 // What the brain's numbers say, in words, for the summary, Home and the Brain screen. Pure, so the
 // wording is tested without a screen.
 import type { BrainTarget, BrainView, SessionTarget } from "../typing/api";
+import type { ReadState } from "../stores/stats";
 import { localDate, shortDate } from "../stats/trends";
+import type { Lead } from "../typing/remembered";
 
 const DASH = "—";
 const MINUS = "−";
@@ -140,6 +142,37 @@ export function whyLine(view: BrainView): string {
         ? `${key} is wrong ${percent(100 * estimate.error)} of the time, and the bar is ${Math.round(100 * bar.errors)}%.`
         : `${key} is wrong about ${percent(100 * estimate.error)} of the time but may be up to ${percent(100 * estimate.error_upper)}. The bar is ${Math.round(100 * bar.errors)}%.`;
   }
+}
+
+/** What Home says about the key in focus, after the key itself. */
+function focusHeadline(view: BrainView): string {
+  if (view.reason !== "new") {
+    return "your weakest key right now";
+  }
+  return view.letters.new.includes(view.focus)
+    ? "your newest key"
+    : "a key to measure again";
+}
+
+/** The lead of Home when the next session is adaptive. `view` counts only when it was read. */
+export function nextLead(state: ReadState, view: BrainView | null): Lead {
+  if (state === "ready" && view !== null) {
+    const minutes = Math.round(view.minutes);
+    return {
+      big: view.focus,
+      headline: focusHeadline(view),
+      body: whyLine(view),
+      marked: `About ${minutes} ${minutes === 1 ? "minute" : "minutes"}`,
+      after: `, mostly words with ${view.focus}.`,
+    };
+  }
+  return {
+    title: "Adaptive words",
+    body:
+      state === "error"
+        ? "Your statistics could not be read, so the brain starts from the most frequent letters."
+        : "The brain is still reading your statistics.",
+  };
 }
 
 export interface RecipeLine {

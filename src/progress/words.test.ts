@@ -15,7 +15,9 @@ import {
   goalMeters,
   levelHead,
   levelOfId,
+  questFigure,
   questMeter,
+  questNote,
   questTag,
   streakHead,
   streakLine,
@@ -193,6 +195,17 @@ describe("quests", () => {
     );
   });
 
+  it("splits the figure of a row and says when it is done", () => {
+    expect(questFigure(quest({}))).toEqual({ value: "7", of: "of 10 min" });
+    expect(questNote(quest({}))).toBe("Daily");
+    expect(questNote(quest({ period: "weekly", done: true }))).toBe(
+      "Weekly. Done",
+    );
+    expect(questNote(quest({ period: "personal", now_ms: 411.6 }))).toBe(
+      "From the brain. Now 412 ms",
+    );
+  });
+
   it("tags by kind on Home and by deadline on the Quests tab", () => {
     expect(questTag(quest({}), "home")).toBe("Daily");
     expect(questTag(quest({}), "quests")).toBe("Today");
@@ -214,6 +227,9 @@ describe("streak", () => {
   it("says what keeps it and what a freeze does", () => {
     expect(streakLine(streak({}), true)).toBe(
       "Today counts. One freeze left. It saves a missed day.",
+    );
+    expect(streakLine(streak({ freezes: 2 }), true)).toBe(
+      "Today counts. Two freezes left. Each saves a missed day.",
     );
     expect(streakLine(streak({ today: false, freezes: 0 }), true)).toBe(
       "Five minutes today keeps it. A freeze comes with every 7 days.",

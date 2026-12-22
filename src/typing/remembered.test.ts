@@ -208,6 +208,38 @@ describe("what a setup can do", () => {
   });
 });
 
+describe("the lead of Home", () => {
+  it("sets the number of words or pieces apart from what it counts", () => {
+    expect(describeChoice(used(WORDS), []).lead).toEqual({
+      big: "25",
+      headline: "words from the 1,000 most common",
+    });
+    const timed = used({ kind: "words", seed: 1, pool: 200, seconds: 60 });
+    expect(describeChoice(timed, []).lead).toMatchObject({
+      big: "60",
+      headline: "seconds, words from the 200 most common",
+    });
+  });
+
+  it("names a file and says where it continues", () => {
+    const file = used({ kind: "import", id: "w", offset: 0 });
+    expect(describeChoice(file, [WALDEN]).lead).toEqual({
+      title: "Walden",
+      body: "Continues at 36%.",
+    });
+    expect(describeChoice(file, [{ ...WALDEN, offset: 0 }]).lead.body).toBe(
+      "From the beginning.",
+    );
+  });
+
+  it("says why a setup cannot start again", () => {
+    expect(describeChoice(used({ kind: "paste", chars: 5 }), []).lead).toEqual({
+      title: "Paste a new text",
+      body: "A pasted text is not kept, so the last one cannot start again.",
+    });
+  });
+});
+
 describe("code from a folder", () => {
   const SHOP = { id: "f1", name: "shop", path: "C:/shop", found: true };
   const own = (lang?: string, thisDevice = true): Used => ({

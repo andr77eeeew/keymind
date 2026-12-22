@@ -23,12 +23,26 @@ export interface NoRepeat {
   rowAction: string;
 }
 
+/** The largest words on Home: a big figure with what it counts, or a title. */
+export interface Lead {
+  /** A number, or the key in focus. */
+  big?: string;
+  headline?: string;
+  title?: string;
+  body?: string;
+  /** The part of the body the marker goes over, and what follows it. */
+  marked?: string;
+  after?: string;
+}
+
 /** A mode as Home shows it: what it would start, or why it cannot. */
 export interface Choice {
   used: Used;
   name: string;
   /** One line about the setup. */
   line: string;
+  /** The same setup in the lead of Home, when this mode is the next session. */
+  lead: Lead;
   noRepeat: NoRepeat | null;
 }
 
@@ -231,22 +245,34 @@ export function describe(
 ): Choice {
   const { source } = used;
   const name = NAMES[used.mode];
-  const plain = (line: string): Choice => ({
+  const plain = (line: string, lead: Lead = { title: line }): Choice => ({
     used,
     name,
     line,
+    lead,
     noRepeat: null,
   });
+  /** "25 words from…" with the 25 set apart. */
+  const big = (line: string, count: number, body?: string): Choice =>
+    plain(line, {
+      big: String(count),
+      headline: line.slice(String(count).length + 1),
+      body,
+    });
   const stuck = (noRepeat: NoRepeat): Choice => ({
     used,
     name,
     line: noRepeat.why,
+    lead: { title: noRepeat.heading, body: noRepeat.why },
     noRepeat,
   });
 
   switch (source.kind) {
     case "words":
-      return plain(wordsLine(source.pool, source.count, source.seconds));
+      return big(
+        wordsLine(source.pool, source.count, source.seconds),
+        source.seconds ?? source.count ?? 0,
+      );
     case "passage":
       return plain(
         source.difficulty
@@ -262,10 +288,19 @@ export function describe(
       }
       return isFinished(item)
         ? stuck(finishedNoRepeat(item.title))
-        : plain(importLine(item));
+        : plain(importLine(item), {
+            title: item.title,
+            body:
+              item.offset === 0
+                ? "From the beginning."
+                : `Continues at ${readPercent(item.offset, item.chars)}%.`,
+          });
     }
     case "code":
-      return plain(codeLine(source.lang));
+      return plain(codeLine(source.lang), {
+        title: codeLine(source.lang),
+        body: "Another one each time, so the same snippet does not come twice in a row.",
+      });
     case "code_folder": {
       if (folders === null) {
         return plain("Code from your folder");
@@ -275,13 +310,23 @@ export function describe(
         return stuck(folderNoRepeat(used.thisDevice, folders));
       }
       return folder.found
-        ? plain(ownCodeLine(folder, source.lang))
+        ? plain(ownCodeLine(folder, source.lang), {
+            title: ownCodeLine(folder, source.lang),
+            body: "Another part of your files each time.",
+          })
         : stuck(missingNoRepeat(folder));
     }
     case "symbols":
-      return plain(symbolsLine(source.set, source.count, source.seconds));
+      return big(
+        symbolsLine(source.set, source.count, source.seconds),
+        source.seconds ?? source.count ?? 0,
+        "The brain picks the weakest symbol of the set each time.",
+      );
     case "zen":
-      return plain("No setup and no figures");
+      return plain("No setup and no figures", {
+        title: "Zen",
+        body: "No setup and no figures.",
+      });
     case "adaptive":
       return plain("The brain picks the session");
     case "test":
@@ -330,7 +375,7 @@ export interface HomeChoices {
   others: Choice[];
 }
 
-/** The first choice takes the sheet and the other modes take the rows, the recently used first. */
+/** The first choice takes the lead and the other modes take the rows, the recently used first. */
 export function homeChoices(
   used: readonly Used[],
   imports: readonly ImportedText[],
