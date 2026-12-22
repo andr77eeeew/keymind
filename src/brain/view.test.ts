@@ -9,6 +9,7 @@ import {
   dayText,
   letterRows,
   lettersLine,
+  nextLead,
   recipeLines,
   targetGain,
   targetHeading,
@@ -226,5 +227,40 @@ describe("the Brain screen", () => {
     expect(dayText("2026-11-05", "2026-11-06")).toBe("Yesterday");
     expect(dayText("2026-10-31", "2026-11-06")).toBe("Oct 31");
     expect(dayText(null, "2026-11-06")).toBe("Never");
+  });
+});
+
+describe("nextLead", () => {
+  it("opens with the key in focus and why", () => {
+    expect(nextLead("ready", view({ minutes: 3 }))).toEqual({
+      big: "e",
+      headline: "your weakest key right now",
+      body: "e takes about 412 ms, and the bar is 343 ms.",
+      marked: "About 3 minutes",
+      after: ", mostly words with e.",
+    });
+  });
+
+  it("does not call a key without samples weak", () => {
+    const fresh = view({
+      reason: "new",
+      letters: { open: ["e", "s"], next: null, new: ["s"] },
+      focus: "s",
+    });
+    expect(nextLead("ready", fresh).headline).toBe("your newest key");
+    expect(
+      nextLead("ready", {
+        ...fresh,
+        letters: { ...fresh.letters, new: [] },
+      }).headline,
+    ).toBe("a key to measure again");
+  });
+
+  it("names no key while the statistics are not read", () => {
+    expect(nextLead("loading", null)).toEqual({
+      title: "Adaptive words",
+      body: "The brain is still reading your statistics.",
+    });
+    expect(nextLead("error", view()).big).toBeUndefined();
   });
 });

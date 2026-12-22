@@ -50,6 +50,10 @@ every page load starts anew. The app differs in three ways:
   figures of the session sit on a solid pill, so they stay readable over the paint.
 - The grain below the canvas is a 256 px tile. The same shader draws it once with the figure out of
   sight. Its noise has no pattern, so the edge of the canvas does not show.
+- **A canvas layout keeps a slot for the figure** (`FigureSlot.vue`), and the figure takes its size and
+  place from it. The room beside the text changes with the window, the fonts and the words, so numbers
+  in the code would put the figure under text sooner or later. A screen without a slot keeps the
+  corner. The cost is one more box to read for each frame, and nothing else moves then.
 - The paints come from the tokens, so the canvas and the styles cannot drift apart.
 - The canvas asks for the low-power graphics card.
 

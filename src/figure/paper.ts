@@ -1,9 +1,13 @@
 import {
   frameIsDue,
   hexToRgb,
-  placeFigure,
+  placeInCorner,
+  placeInSlot,
+  toShape,
   type Figure,
+  type Place,
   type Rgb,
+  type SlotAlign,
 } from "./scene";
 import { createShader, RIPPLE_LIFE, type Frame, type Shader } from "./shader";
 
@@ -41,6 +45,8 @@ class Paper {
   private shader: Shader | null = null;
   private host: HTMLElement | null = null;
   private figure: Figure | null = null;
+  /** The rooms that layouts keep for the figure. During a screen change both screens have theirs. */
+  private readonly slots = new Map<HTMLElement, SlotAlign>();
   private live = false;
   private colors: Colors | null = null;
 
@@ -100,6 +106,27 @@ class Paper {
     this.canvas?.remove();
     this.host = null;
     this.sync();
+  }
+
+  /** The figure of a screen goes into its slot, whenever the slot appears. */
+  addSlot(slot: HTMLElement, align: SlotAlign): void {
+    this.prepare();
+    this.slots.set(slot, align);
+    this.sizes?.observe(slot);
+    // Words that grow can move a slot without changing its size, but they do change what holds it.
+    if (slot.parentElement) {
+      this.sizes?.observe(slot.parentElement);
+    }
+    this.redraw();
+  }
+
+  removeSlot(slot: HTMLElement): void {
+    this.slots.delete(slot);
+    this.sizes?.unobserve(slot);
+    if (slot.parentElement) {
+      this.sizes?.unobserve(slot.parentElement);
+    }
+    this.redraw();
   }
 
   /** The first screen with a figure creates the canvas and the listeners. They stay for the app. */
@@ -235,6 +262,15 @@ class Paper {
     this.draw();
   }
 
+  private place(host: HTMLElement, box: DOMRect, figure: Figure): Place {
+    for (const [slot, align] of this.slots) {
+      if (host.parentElement?.contains(slot) && slot.offsetHeight > 0) {
+        return placeInSlot(slot.getBoundingClientRect(), box, align);
+      }
+    }
+    return placeInCorner(figure, box.width);
+  }
+
   private draw(): void {
     const { host, figure, shader, colors, pointer } = this;
     if (!host || !figure || !shader || !colors) {
@@ -253,7 +289,12 @@ class Paper {
     shader.draw({
       ...colors,
       time: moves ? this.time : STILL_TIME,
-      shape: placeFigure(figure, box.width, box.height),
+      shape: toShape(
+        figure.shape,
+        this.place(host, box, figure),
+        box.width,
+        box.height,
+      ),
       pointer: { x, y, on: moves ? pointer.on : 0 },
       ripples: moves
         ? this.ripples.map((r) => [...toShader(r.x, r.y), r.age])
@@ -305,8 +346,9 @@ class Paper {
 
   /** A soft spot in the same place, so the screen is not bare. */
   private paintWithoutWebgl(host: HTMLElement, figure: Figure): void {
-    const radius = Math.round(figure.size * 0.65);
-    host.style.background = `radial-gradient(circle ${radius}px at ${figure.x * 100}% ${figure.y}px, var(--paint-${figure.paint}-light), var(--paint-${figure.paint}) 45%, transparent)`;
+    const place = this.place(host, host.getBoundingClientRect(), figure);
+    const radius = Math.round(place.size * 0.65);
+    host.style.background = `radial-gradient(circle ${radius}px at ${place.x * 100}% ${place.y}px, var(--paint-${figure.paint}-light), var(--paint-${figure.paint}) 45%, transparent)`;
   }
 }
 

@@ -160,6 +160,23 @@ export function questMeter(quest: Quest): MeterView {
   };
 }
 
+/** How far a quest is, as the figure at the end of its row: "24" over "of 44 ms". */
+export function questFigure(quest: Quest): { value: string; of: string } {
+  const [value, of] = questMeter(quest).text.split(" of ");
+  return { value, of: `of ${of}` };
+}
+
+/** The line under a quest on Home. */
+export function questNote(quest: Quest): string {
+  const kind = questTag(quest, "home");
+  if (quest.done) {
+    return `${kind}. Done`;
+  }
+  return quest.period === "personal"
+    ? `${kind}. ${questMeter(quest).label}`
+    : kind;
+}
+
 /** The tag beside a quest. Home names the kind, the Quests tab names when it ends. */
 export function questTag(quest: Quest, where: "home" | "quests"): string {
   if (quest.period === "personal") {
@@ -199,8 +216,9 @@ export function streakLine(streak: Streak, freeze: boolean): string {
   if (streak.freezes === 0) {
     return `${today} A freeze comes with every 7 days.`;
   }
-  const left = streak.freezes === 1 ? "One freeze left" : "Two freezes left";
-  return `${today} ${left}. It saves a missed day.`;
+  return streak.freezes === 1
+    ? `${today} One freeze left. It saves a missed day.`
+    : `${today} Two freezes left. Each saves a missed day.`;
 }
 
 /** "Streak 23 days, one freeze left" on the Progress page. */
