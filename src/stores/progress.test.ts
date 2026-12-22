@@ -236,6 +236,29 @@ describe("progress store", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("says in the band that today counts, and reads nothing during typing", () => {
+    vi.useFakeTimers();
+    core({ status: "idle", reason: null });
+    useAppStore().go("typing");
+    const progress = useProgressStore();
+
+    progress.dayCounted(23);
+    expect(progress.band.map((item) => item.lines.title)).toEqual(["Day 23"]);
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("lights the flame at once when today counts on another screen", async () => {
+    core({ status: "idle", reason: null });
+    const progress = useProgressStore();
+    progress.showOverview();
+    await settle();
+
+    progress.dayCounted(23);
+    await settle();
+    expect(progress.band).toHaveLength(0);
+    expect(calls("progress_overview")).toBe(2);
+  });
+
   it("reads the level when a reward arrives outside a session", async () => {
     core({ status: "idle", reason: null });
     const progress = useProgressStore();

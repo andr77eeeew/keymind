@@ -19,7 +19,7 @@ import {
   type SessionXp,
   type StatsStatus,
 } from "../typing/api";
-import { bandLines, type BandLines } from "../progress/words";
+import { bandLines, dayLines, type BandLines } from "../progress/words";
 import { useAppStore } from "./app";
 import { useSettingsStore } from "./settings";
 import type { ReadState } from "./stats";
@@ -27,7 +27,6 @@ import type { ReadState } from "./stats";
 /** A reward waiting in the band of the typing screen. */
 export interface BandItem {
   key: number;
-  reward: Reward;
   lines: BandLines;
 }
 
@@ -396,16 +395,9 @@ export const useProgressStore = defineStore("progress", () => {
     achievementsStale = true;
     if (app.screen === "typing") {
       const lines = bandLines(reward);
-      if (lines === null) {
-        return;
+      if (lines !== null) {
+        showInBand(lines);
       }
-      bandKey += 1;
-      const key = bandKey;
-      band.value.push({ key, reward, lines });
-      lingering.set(
-        key,
-        setTimeout(() => dismiss(key), BAND_LINGER_MS),
-      );
     } else {
       void readLevel();
       if (overviewWanted) {
@@ -415,6 +407,29 @@ export const useProgressStore = defineStore("progress", () => {
         void readAchievements();
       }
     }
+  }
+
+  /**
+   * Today has just started to count for the streak. The core says so once a day. The flame in the
+   * header is read again when the typing screen closes, and at once on any other screen.
+   */
+  function dayCounted(days: number): void {
+    overviewStale = true;
+    if (app.screen === "typing") {
+      showInBand(dayLines(days));
+    } else if (overviewWanted) {
+      void readOverview();
+    }
+  }
+
+  function showInBand(lines: BandLines): void {
+    bandKey += 1;
+    const key = bandKey;
+    band.value.push({ key, lines });
+    lingering.set(
+      key,
+      setTimeout(() => dismiss(key), BAND_LINGER_MS),
+    );
   }
 
   function dismiss(key: number): void {
@@ -454,6 +469,7 @@ export const useProgressStore = defineStore("progress", () => {
     followEnded,
     statusChanged,
     rewardArrived,
+    dayCounted,
     dismiss,
     clearBand,
   };

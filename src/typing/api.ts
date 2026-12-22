@@ -607,6 +607,15 @@ export function onReward(
   return listen<Reward>("reward", (event) => handler(event.payload));
 }
 
+/** Today has just started to count for the streak. `days` is the streak with today in it. */
+export function onDayCounted(
+  handler: (days: number) => void,
+): Promise<() => void> {
+  return listen<{ days: number }>("day-counted", (event) =>
+    handler(event.payload.days),
+  );
+}
+
 export function getSettings(): Promise<Settings> {
   return invoke("get_settings");
 }
