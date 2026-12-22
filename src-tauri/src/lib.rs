@@ -119,6 +119,35 @@ fn grant_rewards(
     true
 }
 
+/// What the window hears when today starts to count for the streak.
+#[derive(Clone, Copy, serde::Serialize)]
+struct DayCounted {
+    /// The streak with today in it.
+    days: u32,
+}
+
+/// Tells the window that today has its five minutes. Nothing is written: the streak is derived from
+/// the sessions, and this is only a message (ADR-0013). Runs on the projector thread after a pass.
+fn tell_day_counted(
+    connection: &Connection,
+    settings: &Mutex<settings::Settings>,
+    watch: &Mutex<rules::streak::DayWatch>,
+    handle: &AppHandle,
+) {
+    let (Ok(settings), Ok(mut watch)) = (settings.lock().map(|found| *found), watch.lock()) else {
+        return;
+    };
+    let today = rules::calendar::today();
+    let Ok(practice) = projector::progress::daily_practice(connection) else {
+        return;
+    };
+    let streak = rules::streak::streak(&practice, today, settings.streak_freeze);
+    // The watch looks even while the policies are off, so turning them on brings no old news.
+    if watch.starts_to_count(today, streak.today) && settings.gamification && settings.streaks {
+        let _ = handle.emit("day-counted", DayCounted { days: streak.days });
+    }
+}
+
 /// Opens the data folder and starts the background threads before the first window needs them.
 fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
     // Automated runs use a throwaway folder, so they never touch the journals of a real user.
@@ -143,6 +172,7 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
     let reward_journal = journal.clone();
     let reward_settings = settings.clone();
     let ledger = Mutex::new(rules::rewards::Ledger::default());
+    let watch = Mutex::new(rules::streak::DayWatch::default());
     let projector = projector::ProjectorService::start_with(
         &paths.database,
         &paths.journal_root,
@@ -151,6 +181,7 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
             let _ = handle.emit("stats-status", status);
         },
         move |connection| {
+            tell_day_counted(connection, &reward_settings, &watch, &reward_handle);
             grant_rewards(
                 connection,
                 &reward_journal,

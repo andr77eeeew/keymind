@@ -83,6 +83,8 @@ export class TextRenderer implements TextView {
   private lines: number[] = [];
   private cursor = 0;
   private shiftedLines = -1;
+  /** The characters of the line that has just left the window. */
+  private left: HTMLElement[] = [];
   private cachedLineHeight = 0;
   private maintenance: ReturnType<typeof setTimeout> | null = null;
   private width = 0;
@@ -191,6 +193,7 @@ export class TextRenderer implements TextView {
     this.spans = [];
     this.lines = [];
     this.shiftedLines = -1;
+    this.left = [];
     this.stream.replaceChildren();
     this.appendChunk();
     while (this.end < this.engine.text.length && this.end < pos + this.chunk) {
@@ -354,6 +357,26 @@ export class TextRenderer implements TextView {
     if (shift !== this.shiftedLines) {
       this.shiftedLines = shift;
       this.stream.style.transform = `translateY(${-shift * this.lineHeight()}px)`;
+      this.hideLineAbove(index, shift);
+    }
+  }
+
+  /**
+   * The window shows a little of the room above it, for the label of a wrong key on its first line.
+   * The tails and marks of the line before reach into the same room, so that line is hidden. It
+   * happens once a line, and visibility needs no layout.
+   */
+  private hideLineAbove(from: number, shift: number): void {
+    for (const span of this.left) {
+      span.style.visibility = "";
+    }
+    this.left = [];
+    const above = this.lines[0] + shift - 1;
+    for (let i = from; i >= 0 && this.lines[i] >= above; i -= 1) {
+      if (this.lines[i] === above) {
+        this.spans[i].style.visibility = "hidden";
+        this.left.push(this.spans[i]);
+      }
     }
   }
 

@@ -63,6 +63,19 @@ export interface BandLines {
   /** XP sits on the left of the band, quests and levels on the right. */
   side: "left" | "right";
   level: boolean;
+  /** A lit streak flame before the title. */
+  flame?: boolean;
+}
+
+/** What the band says when today starts to count for the streak. */
+export function dayLines(days: number): BandLines {
+  return {
+    title: `Day ${days.toLocaleString("en")}`,
+    text: "Today counts for your streak",
+    side: "right",
+    level: false,
+    flame: true,
+  };
 }
 
 /** The level a `level-N` reward reached, or `null` for another id. */

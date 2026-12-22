@@ -299,7 +299,8 @@ describe("buildPlan for the user's own code", () => {
       text: "if x {\n\ty\n}",
       source: { kind: "code_folder", id: "f1", typed: "go", lang: "go" },
       detail: "Go, shop",
-      caption: "src/a.go. Your file, read from its folder.",
+      file: "src/a.go",
+      caption: "Your file, read from its folder.",
       indent: 4,
       ownSnippet: "if x {\n    y\n}",
     });

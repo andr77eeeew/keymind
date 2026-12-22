@@ -62,6 +62,22 @@ pub fn streak(practice: &BTreeMap<Date, f64>, today: Date, freeze: bool) -> Stre
     result
 }
 
+/// Notices the moment a day starts to count, for the message on the typing screen. The streak is
+/// derived and never written, so this only remembers what the last look saw.
+#[derive(Debug, Default)]
+pub struct DayWatch {
+    last: Option<(Date, bool)>,
+}
+
+impl DayWatch {
+    /// True once for a day, when it counts now and did not at the last look. The first look only
+    /// learns how things stand, so opening the app on a day that already counts says nothing.
+    pub fn starts_to_count(&mut self, today: Date, counts: bool) -> bool {
+        let before = self.last.replace((today, counts));
+        counts && before.is_some_and(|(date, counted)| date != today || !counted)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,6 +95,28 @@ mod tests {
 
     fn run(from: i64, to: i64) -> Vec<i64> {
         (to..=from).collect()
+    }
+
+    #[test]
+    fn a_day_starts_to_count_once() {
+        let mut watch = DayWatch::default();
+        assert!(!watch.starts_to_count(TODAY, false));
+        assert!(watch.starts_to_count(TODAY, true));
+        assert!(!watch.starts_to_count(TODAY, true));
+
+        // A session after midnight: the new day has nothing yet, then its own five minutes.
+        let next = TODAY + Duration::days(1);
+        assert!(!watch.starts_to_count(next, false));
+        assert!(watch.starts_to_count(next, true));
+        // The first look at a day can already find it counted, when no pass ran before that.
+        assert!(watch.starts_to_count(next + Duration::days(1), true));
+    }
+
+    #[test]
+    fn opening_the_app_on_a_day_that_counts_says_nothing() {
+        let mut watch = DayWatch::default();
+        assert!(!watch.starts_to_count(TODAY, true));
+        assert!(!watch.starts_to_count(TODAY, true));
     }
 
     #[test]

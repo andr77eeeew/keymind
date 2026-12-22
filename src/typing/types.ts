@@ -206,6 +206,8 @@ export interface SessionPlan {
   indent?: number;
   /** The user's own code as the core gave it, so that it does not come twice in a row. */
   ownSnippet?: string;
+  /** The user's own file under its folder. A long path is cut on the screen, never the caption. */
+  file?: string;
   /** Shown under the text, such as the author of a passage. */
   caption?: string;
   /** Author, title and year of a passage. */

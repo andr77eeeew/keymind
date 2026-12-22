@@ -10,6 +10,7 @@ import {
   achievementGroups,
   achievementMeter,
   bandLines,
+  dayLines,
   earnedOn,
   goalMeters,
   levelHead,
@@ -118,6 +119,16 @@ describe("bandLines", () => {
     expect(
       bandLines({ ts: "t", id: "achievement-x", kind: "achievement" })?.text,
     ).toBe("The summary has the details");
+  });
+
+  it("says that today counts, with the flame", () => {
+    expect(dayLines(23)).toEqual({
+      title: "Day 23",
+      text: "Today counts for your streak",
+      side: "right",
+      level: false,
+      flame: true,
+    });
   });
 
   it("skips what this version does not know", () => {

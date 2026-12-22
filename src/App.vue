@@ -8,7 +8,12 @@ import { useSessionStore } from "./stores/session";
 import { useStatsStore } from "./stores/stats";
 import { useTestStore } from "./stores/test";
 import { finishActiveSession } from "./typing/active";
-import { onReward, onStatsStatus, type StatsStatus } from "./typing/api";
+import {
+  onDayCounted,
+  onReward,
+  onStatsStatus,
+  type StatsStatus,
+} from "./typing/api";
 import BrainView from "./views/BrainView.vue";
 import HomeView from "./views/HomeView.vue";
 import OnboardingView from "./views/OnboardingView.vue";
@@ -35,6 +40,7 @@ const progress = useProgressStore();
 let stopListening: (() => void) | null = null;
 let stopStatus: (() => void) | null = null;
 let stopRewards: (() => void) | null = null;
+let stopDays: (() => void) | null = null;
 /**
  * The projector may pass during a session, so that a reward reaches the band. Its status waits
  * here until the typing screen closes, because nothing may make the stores read during typing.
@@ -74,6 +80,7 @@ onMounted(async () => {
       }
     });
     stopRewards = await onReward((reward) => progress.rewardArrived(reward));
+    stopDays = await onDayCounted((days) => progress.dayCounted(days));
   } catch {
     // Outside Tauri there are no events.
   }
@@ -171,6 +178,7 @@ onBeforeUnmount(() => {
   stopListening?.();
   stopStatus?.();
   stopRewards?.();
+  stopDays?.();
 });
 </script>
 
