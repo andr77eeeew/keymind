@@ -1201,6 +1201,16 @@ details.tv summary {
   height: calc(var(--lines, 10) * 1.75em);
   width: min(100%, 72ch);
 }
+/* Pieces of code on running lines. In the code font a bracket, a quote and a backtick are easy to tell
+   apart. The lines are as high as in the other modes, though the letters are smaller. */
+.window--symbols {
+  font-family: var(--font-code);
+  font-size: calc(var(--typing-size) * 0.86);
+  line-height: calc(var(--typing-leading, 1.7) / 0.86);
+  height: calc(var(--lines, 3) * var(--typing-leading, 1.7) / 0.86 * 1em);
+  letter-spacing: 0;
+  font-weight: var(--weight-body, 400);
+}
 /* The text moves by a line with transform and no transition: a glide keeps frames busy (ADR-0004). */
 /* Characters measure their line against the stream, see TextRenderer. */
 .stream {
@@ -1302,7 +1312,7 @@ html[data-figures="off"] .run:not(.run--limit) i {
 /* In the smallest window the bar keeps the mode and the figures; the hints (Esc to pause, the code
    settings) give way. */
 @media (max-width: 60rem) {
-  .bar__group:last-child > span:not(.stat) {
+  .app:not(.app--zen) .bar__group:last-child > span:not(.stat) {
     display: none;
   }
   .bar,
@@ -1319,10 +1329,23 @@ html[data-figures="off"] .run:not(.run--limit) i {
 .bar .tag {
   flex: none;
 }
-.code-char {
+.code-char,
+.gram--code {
   font-family: var(--font-code);
   font-weight: var(--weight-strong);
   color: var(--color-ink);
+}
+/* A path from the user's folder: it is cut before the words after it are. */
+.source:has(.source__file) {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.source__file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .source b {
   font-weight: var(--weight-medium);
@@ -1616,6 +1639,9 @@ html[data-kbd="off"] .rewards {
   font-family: var(--font-display);
   font-weight: var(--weight-display);
   font-size: var(--text-lg);
+}
+.reward .flame {
+  vertical-align: -0.08em;
 }
 .reward--level {
   background: var(--color-accent);

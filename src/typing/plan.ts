@@ -209,7 +209,8 @@ export async function buildPlan(
           ...(lang === null ? {} : { lang }),
         },
         detail: `${langLabel(snippet.lang)}, ${folder.name}`,
-        caption: `${snippet.file}. Your file, read from its folder.`,
+        file: snippet.file,
+        caption: "Your file, read from its folder.",
         indent: snippet.indent,
         ownSnippet: snippet.text,
       };

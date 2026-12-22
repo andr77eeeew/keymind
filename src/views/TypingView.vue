@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
+import PaperFigure from "../components/PaperFigure.vue";
+import StreakFlame from "../components/StreakFlame.vue";
+import type { Figure } from "../figure/scene";
 import { useAppStore } from "../stores/app";
 import { useProgressStore } from "../stores/progress";
 import { useSessionStore } from "../stores/session";
@@ -37,8 +40,13 @@ progress.clearBand();
 const plan = store.plan as SessionPlan;
 const isZen = plan.mode === "zen";
 const isCode = plan.mode === "code";
+const isSymbols = plan.mode === "symbols";
 /** Code and Symbols show the time lost after a symbol (ADR-0017). */
-const showsRecovery = isCode || plan.mode === "symbols";
+const showsRecovery = isCode || isSymbols;
+/** One frame, whatever the setting says: nothing moves on its own here (ADR-0004). */
+const FIGURE: Figure = isZen
+  ? { shape: "glow", paint: "amber", x: 0.5, y: -170, size: 380 }
+  : { shape: "sphere", paint: "amber", x: 0.94, y: -20, size: 260 };
 const isTimed = plan.seconds !== undefined;
 
 const MODE_NAMES: Record<SessionPlan["mode"], string> = {
@@ -298,7 +306,9 @@ onMounted(async () => {
   // Wrapping is measured, so it has to happen with the real font.
   try {
     await document.fonts.load(
-      isCode ? '400 21px "JetBrains Mono"' : '500 30px "Piazzolla"',
+      isCode || isSymbols
+        ? '400 21px "JetBrains Mono"'
+        : '500 30px "Piazzolla"',
     );
   } catch {
     // The fallback font still works, and a resize would remeasure anyway.
@@ -328,18 +338,23 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="app" :class="{ 'app--zen': isZen }">
+    <PaperFigure :figure="FIGURE" still />
     <h1 class="visually-hidden">{{ title }}</h1>
     <header class="bar">
       <div class="bar__group">
         <span class="bar__mode">{{ modeName }}</span>
         <span v-if="plan.focus" class="bar__detail"
           >Focus on
-          <b v-for="gram in plan.focus" :key="gram" class="gram">{{
-            gram
-          }}</b></span
+          <b
+            v-for="gram in plan.focus"
+            :key="gram"
+            class="gram"
+            :class="{ 'gram--code': isSymbols }"
+            >{{ gram }}</b
+          ></span
         >
         <span
-          v-else-if="plan.detail"
+          v-else-if="plan.detail && !challenge"
           class="bar__detail"
           :title="plan.detail"
           >{{ plan.detail }}</span
@@ -349,6 +364,13 @@ onBeforeUnmount(() => {
       <div class="bar__group">
         <span v-if="indents" class="bar__indents">{{ indents }}</span>
         <template v-if="!isZen">
+          <span
+            v-if="showsRecovery"
+            class="stat stat--live"
+            title="Time lost in the four presses after a symbol, against the rest of this session"
+            ><b ref="recoveryEl" /> recovery after
+            <span ref="recoverySymbolEl" class="code-char"
+          /></span>
           <span v-if="isTimed" class="stat">
             <b ref="timeEl" :data-limit="plan.seconds" />
             left
@@ -359,13 +381,6 @@ onBeforeUnmount(() => {
           >
           <!-- Blind mode hides how it is going until the end. -->
           <template v-if="!isBlind">
-            <span
-              v-if="showsRecovery"
-              class="stat stat--live"
-              title="Time lost in the four presses after a symbol, against the rest of this session"
-              ><b ref="recoveryEl" /> recovery after
-              <span ref="recoverySymbolEl" class="code-char"
-            /></span>
             <span class="stat stat--live"><b ref="wpmEl" /> WPM</span>
             <span class="stat stat--live"><b ref="accuracyEl" /> accuracy</span>
           </template>
@@ -389,7 +404,11 @@ onBeforeUnmount(() => {
       <div
         ref="windowEl"
         class="window"
-        :class="{ 'window--zen': isZen, 'window--code': isCode }"
+        :class="{
+          'window--zen': isZen,
+          'window--code': isCode,
+          'window--symbols': isSymbols,
+        }"
       >
         <div ref="streamEl" class="stream" />
       </div>
@@ -399,7 +418,15 @@ onBeforeUnmount(() => {
           Errors are fine, this only sets a baseline.
           <a class="link" href="#" @click.prevent="skipTest">Skip the test</a>
         </p>
-        <p v-else-if="plan.caption" class="source">{{ plan.caption }}</p>
+        <p v-else-if="challenge || plan.caption" class="source">
+          <!-- The rule stands here, where a whole sentence fits at every window size. -->
+          <b v-if="challenge">{{ plan.detail }}</b>
+          <template v-if="plan.file"
+            ><span class="source__file" :title="plan.file">{{ plan.file }}</span
+            >.</template
+          >
+          {{ plan.caption }}
+        </p>
       </div>
     </section>
     <!-- Rewards are rare, so Vue may draw them. They take no focus and move no layout. -->
@@ -415,7 +442,10 @@ onBeforeUnmount(() => {
           }"
           @animationend="progress.dismiss(item.key)"
         >
-          <b>{{ item.lines.title }}</b>
+          <b
+            ><StreakFlame v-if="item.lines.flame" lit />
+            {{ item.lines.title }}</b
+          >
           <span v-if="item.lines.text">{{ item.lines.text }}</span>
         </div>
       </div>
