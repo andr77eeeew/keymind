@@ -188,6 +188,32 @@ describe("TextRenderer", () => {
     expect(stream.style.transform).toBe("translateY(-1px)");
   });
 
+  it("hides the line that has just left the window, and shows it again", () => {
+    const { engine, renderer, glyph } = setup("abcde ".repeat(100));
+    const typeTo = (cursor: number) => {
+      while (engine.cursor < cursor) {
+        engine.type(engine.text[engine.cursor]);
+        renderer.moveCursor(engine.cursor);
+      }
+    };
+    typeTo(119);
+    expect(glyph(0).style.visibility).toBe("");
+    // The third line: the first one is gone, the second stays.
+    typeTo(120);
+    expect(glyph(0).style.visibility).toBe("hidden");
+    expect(glyph(59).style.visibility).toBe("hidden");
+    expect(glyph(60).style.visibility).toBe("");
+    // The fourth line: only the nearest line above can reach into the window.
+    typeTo(180);
+    expect(glyph(0).style.visibility).toBe("");
+    expect(glyph(60).style.visibility).toBe("hidden");
+
+    engine.backspace();
+    renderer.moveCursor(engine.cursor);
+    expect(glyph(60).style.visibility).toBe("");
+    expect(glyph(0).style.visibility).toBe("hidden");
+  });
+
   it("paints done, error and fixed from the engine", () => {
     const { engine, renderer, glyph } = setup("abc");
     engine.type("a");
