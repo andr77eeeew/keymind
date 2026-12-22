@@ -46,6 +46,8 @@ every page load starts anew. The app differs in three ways:
   loop stops while the window is hidden or not in use, while the paper is scrolled out of view, and
   with `prefers-reduced-motion`. Still draws one frame, and again for a new size, theme or screen.
 - **The typing screen is always still,** whatever the policy says (ADR-0004).
+- There the figure is an amber sphere in the top right corner, or a glow above the text in Zen, and the
+  figures of the session sit on a solid pill, so they stay readable over the paint.
 - The grain below the canvas is a 256 px tile. The same shader draws it once with the figure out of
   sight. Its noise has no pattern, so the edge of the canvas does not show.
 - The paints come from the tokens, so the canvas and the styles cannot drift apart.
@@ -57,6 +59,17 @@ The header shows whether today already counts: a full flame when it does, an out
 `streak.today` was already in the overview, so the core does not change. The overview is also read
 again when the window comes back on another day. Otherwise a window left open overnight would show
 yesterday's flame, which is the very question the flame answers.
+
+During a session the header is not there, so the reward band says it once, at the moment today gets its
+five minutes: "Day 23, today counts for your streak". The core compares each pass of the projector
+with the one before (`DayWatch`) and emits `day-counted`.
+
+- It is a message, not a reward: nothing is written to the journal. The streak stays derived, so a
+  rebuild or a change of its rules has nothing to take back.
+- It comes with the live pass, up to about 30 s late. Counting the five minutes in the window would be
+  exact, but it would be a second copy of the rule for practice time.
+- A day that already counts when the app opens gives no message. The flame in the header says it.
+- It is off with Streaks or Gamification.
 
 ## Consequences
 
