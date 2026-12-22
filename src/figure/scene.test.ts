@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { frameIsDue, hexToRgb, placeFigure, type Figure } from "./scene";
+import {
+  frameIsDue,
+  hexToRgb,
+  placeInCorner,
+  placeInSlot,
+  toShape,
+  type Figure,
+} from "./scene";
 
 const FIGURE: Figure = {
   shape: "sphere",
@@ -9,21 +16,42 @@ const FIGURE: Figure = {
   size: 220,
 };
 
-describe("placeFigure", () => {
+describe("toShape", () => {
   it("puts the middle of the paper at zero, with y upwards", () => {
-    const middle = { ...FIGURE, x: 0.5, y: 400 };
-    expect(placeFigure(middle, 1100, 800)).toEqual([0, 0, 0, 0.2]);
-    const [, x, y] = placeFigure(FIGURE, 1100, 800);
+    const middle = { x: 0.5, y: 400, size: 220 };
+    expect(toShape("sphere", middle, 1100, 800)).toEqual([0, 0, 0, 0.2]);
+    const [, x, y] = toShape("sphere", FIGURE, 1100, 800);
     expect(x).toBeCloseTo(0.45);
     expect(y).toBeCloseTo(460 / 1100);
   });
+});
 
+describe("placeInCorner", () => {
   it("shrinks with a narrow window, down to 60%, and never grows", () => {
-    const pixels = (width: number) =>
-      placeFigure(FIGURE, width, 800)[3] * width;
-    expect(pixels(1920)).toBeCloseTo(220);
-    expect(pixels(880)).toBeCloseTo(176);
-    expect(pixels(500)).toBeCloseTo(132);
+    expect(placeInCorner(FIGURE, 1920).size).toBeCloseTo(220);
+    expect(placeInCorner(FIGURE, 880).size).toBeCloseTo(176);
+    expect(placeInCorner(FIGURE, 500).size).toBeCloseTo(132);
+  });
+});
+
+describe("placeInSlot", () => {
+  // The page is scrolled by 100, so the paper starts above the window.
+  const paper = { left: 0, top: -100, width: 1000, height: 700 };
+
+  it("fits the slot and leans to the side it is told", () => {
+    const slot = { left: 50, top: 0, width: 400, height: 200 };
+    const start = placeInSlot(slot, paper, "start");
+    expect(start.x).toBeCloseTo(0.15);
+    expect(start.y).toBeCloseTo(200);
+    expect(start.size).toBeCloseTo(176);
+    expect(placeInSlot(slot, paper, "end").x).toBeCloseTo(0.35);
+  });
+
+  it("stands at the bottom of a slot taller than the largest figure", () => {
+    const slot = { left: 0, top: 0, width: 500, height: 600 };
+    const { y, size } = placeInSlot(slot, paper, "start");
+    expect(size).toBeCloseTo(380 * 0.88);
+    expect(y).toBeCloseTo(600 - 190 + 100);
   });
 });
 
