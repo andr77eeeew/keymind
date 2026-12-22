@@ -187,3 +187,44 @@ The older rows did not move. The two effects that paint on their own have a smal
   16 ms instead of 20%. The p95 and the maximum to paint stay the same.
 - **Ghost:** 26% of paints take over 16 ms, and the queue p99 is 3.3 ms, close to the limit of 4. So nothing more should be added to
   the tick of a ghost race without running this bench again.
+
+## After Paper & Airbrush
+
+Results of 2026-12-22, same display and targets. The typing screen moved to Piazzolla, a figure behind
+the bar, drawn in one frame, and a step that hides the line that has just left the window (ADR-0021).
+The version before the redesign ran first, on the same day and the same computer, so the two tables
+differ only in the redesign. Code is measured here for the first time.
+
+Before the redesign, times in milliseconds:
+
+| Text, characters | Queue p50 / p99 / max | Handler p50 / p99 / max | To next frame p50 / p95 / max | To paint: over 16 ms, p95, max | Long tasks |
+| ---------------- | --------------------- | ----------------------- | ----------------------------- | ------------------------------ | ---------- |
+| 1,000            | 0.2 / 0.8 / 1.3       | 0.1 / 0.2 / 4.1         | 0.5 / 6.4 / 9.0               | 19%, 16, 24                    | 0          |
+| 100,000          | 0.2 / 0.8 / 2.9       | 0.0 / 0.2 / 0.8         | 0.5 / 6.3 / 9.0               | 20%, 16, 24                    | 0          |
+| 1,000,000        | 0.2 / 0.7 / 14.9      | 0.0 / 0.2 / 0.3         | 0.5 / 6.2 / 15.1              | 19%, 16, 24                    | 0          |
+| Zen              | 0.2 / 0.4 / 2.0       | 0.3 / 0.6 / 2.1         | 0.8 / 6.4 / 9.2               | 16%, 16, 24                    | 0          |
+| Adaptive         | 0.2 / 0.8 / 1.5       | 0.0 / 0.2 / 3.3         | 0.5 / 6.3 / 9.2               | 20%, 16, 24                    | 0          |
+| Code             | 0.2 / 0.8 / 1.2       | 0.0 / 0.2 / 4.8         | 0.5 / 6.2 / 8.8               | 18%, 16, 24                    | 0          |
+| Rewards          | 0.2 / 0.6 / 1.8       | 0.0 / 0.2 / 0.2         | 3.3 / 6.8 / 8.5               | 27%, 16, 24                    | 0          |
+| Ghost            | 0.2 / 3.0 / 3.9       | 0.0 / 0.2 / 0.3         | 0.6 / 6.6 / 10.4              | 26%, 16, 24                    | 0          |
+| Speed ladder     | 0.2 / 0.8 / 1.6       | 0.0 / 0.2 / 0.3         | 0.5 / 6.3 / 8.7               | 20%, 16, 24                    | 0          |
+
+After it:
+
+| Text, characters | Queue p50 / p99 / max | Handler p50 / p99 / max | To next frame p50 / p95 / max | To paint: over 16 ms, p95, max | Long tasks |
+| ---------------- | --------------------- | ----------------------- | ----------------------------- | ------------------------------ | ---------- |
+| 1,000            | 0.2 / 0.7 / 1.3       | 0.0 / 0.2 / 4.4         | 0.5 / 6.2 / 8.7               | 18%, 16, 24                    | 0          |
+| 100,000          | 0.2 / 0.7 / 2.7       | 0.0 / 0.2 / 0.4         | 0.5 / 6.3 / 8.6               | 19%, 16, 24                    | 0          |
+| 1,000,000        | 0.2 / 0.6 / 2.5       | 0.0 / 0.2 / 0.4         | 0.5 / 6.2 / 9.2               | 19%, 16, 24                    | 0          |
+| Zen              | 0.2 / 0.4 / 0.8       | 0.3 / 0.6 / 2.7         | 0.8 / 6.2 / 9.2               | 16%, 16, 24                    | 0          |
+| Adaptive         | 0.2 / 0.8 / 1.9       | 0.0 / 0.2 / 2.6         | 0.5 / 6.4 / 8.6               | 18%, 16, 24                    | 0          |
+| Code             | 0.3 / 0.9 / 1.4       | 0.0 / 0.2 / 2.6         | 0.6 / 6.2 / 8.9               | 18%, 16, 24                    | 0          |
+| Rewards          | 0.2 / 0.6 / 3.4       | 0.0 / 0.2 / 0.3         | 3.3 / 6.8 / 8.3               | 28%, 16, 24                    | 0          |
+| Ghost            | 0.3 / 1.6 / 2.4       | 0.0 / 0.2 / 0.3         | 0.6 / 6.6 / 9.5               | 22%, 16, 40                    | 0          |
+| Speed ladder     | 0.2 / 0.8 / 1.3       | 0.0 / 0.2 / 0.3         | 0.5 / 6.2 / 8.8               | 19%, 16, 24                    | 0          |
+
+Every target holds, and all 45,012 presses of each run reached the journal. A press costs the same as
+before: the figure, the new font and the hidden line do not show in any percentile. The queue p99 of a
+ghost race fell from 3.0 to 1.6 ms, but one run of each does not say why, so the warning about its tick
+stands. A maximum is a single press out of 5000 and moves between runs, as the 14.9 ms of the old
+version and the 40 ms to paint of the new one show.
