@@ -1,12 +1,24 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from "vue";
+import FigureSlot from "../components/FigureSlot.vue";
 import OnboardingSteps from "../components/OnboardingSteps.vue";
+import PaperFigure from "../components/PaperFigure.vue";
 import ReliefMap from "../components/ReliefMap.vue";
+import type { Figure } from "../figure/scene";
 import { testFigures, testMap } from "../stats/test";
 import { useAppStore } from "../stores/app";
 import { useSessionStore } from "../stores/session";
 import { useStatsStore } from "../stores/stats";
 import { useTestStore } from "../stores/test";
+
+/** A result is teal, as on a summary. */
+const FIGURE: Figure = {
+  shape: "sphere",
+  paint: "teal",
+  x: 0.92,
+  y: -30,
+  size: 240,
+};
 
 const app = useAppStore();
 const session = useSessionStore();
@@ -17,10 +29,14 @@ const startButton = useTemplateRef<HTMLButtonElement>("start");
 const map = computed(() =>
   test.state === "ready" ? testMap(test.keys) : null,
 );
-const figures = computed(() => (test.row ? testFigures(test.row) : []));
+const figures = computed(() =>
+  test.state === "ready" && test.row ? testFigures(test.row) : [],
+);
 
 function retake(): void {
-  void session.startTest();
+  if (!session.starting) {
+    void session.startTest();
+  }
 }
 
 function startAdaptive(): void {
@@ -40,18 +56,30 @@ onMounted(() => startButton.value?.focus());
 
 <template>
   <div class="ob">
+    <PaperFigure :figure="FIGURE" />
     <header class="top">
       <span class="wordmark">Keymind</span>
       <OnboardingSteps v-if="app.onboarding" current="relief" />
     </header>
     <main class="ob__body">
-      <div class="page-head">
-        <h1>This is your starting relief</h1>
-        <p>
-          The higher the ground under a key, the slower or less accurate you are
-          on it.
-        </p>
-      </div>
+      <header class="cv-head">
+        <div class="cv-lead">
+          <h1><span class="cv-display">This is your starting relief</span></h1>
+          <p class="cv-body">
+            The higher the ground under a key, the slower or less accurate you
+            are on it.
+          </p>
+          <div v-if="figures.length > 0" class="cv-extra">
+            <ul class="tiles">
+              <li v-for="figure in figures" :key="figure.label">
+                <b>{{ figure.value }}</b>
+                <span>{{ figure.label }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <FigureSlot align="end" />
+      </header>
 
       <div v-if="test.state === 'error'" class="state state--error">
         <template v-if="test.unsaved">
@@ -97,39 +125,19 @@ onMounted(() => startButton.value?.focus());
           :pins="map.pins"
           :note="map.note"
         />
-        <div class="grid">
-          <div class="figures s6">
-            <div v-for="figure in figures" :key="figure.label" class="figure">
-              <b>{{ figure.value }}</b>
-              <span>{{ figure.label }}</span>
-            </div>
-          </div>
-        </div>
       </template>
 
       <div class="ob__foot">
         <div class="row">
-          <button
-            type="button"
-            class="btn btn--quiet"
-            :disabled="session.starting"
-            @click="retake"
+          <a class="link" href="#" @click.prevent="retake">Retake the test</a>
+          <a v-if="!app.onboarding" class="link" href="#" @click.prevent="home"
+            >Back to home</a
           >
-            Retake the test
-          </button>
-          <button
-            v-if="!app.onboarding"
-            type="button"
-            class="btn btn--quiet"
-            @click="home"
-          >
-            Back to home
-          </button>
         </div>
         <button
           ref="start"
           type="button"
-          class="btn btn--primary"
+          class="btn btn--primary btn--big"
           :disabled="session.starting"
           @click="startAdaptive"
         >
