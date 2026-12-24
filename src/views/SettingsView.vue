@@ -89,7 +89,7 @@ const SECTIONS = [
   { id: "typing", label: "Typing" },
   { id: "code", label: "Code" },
   { id: "progress", label: "Progress" },
-  { id: "app", label: "App" },
+  { id: "look", label: "App" },
   { id: "data", label: "Data" },
 ] as const;
 
@@ -485,7 +485,7 @@ const figureOptions = [
               </div>
             </div>
           </section>
-          <section id="app" class="sec" tabindex="-1">
+          <section id="look" class="sec" tabindex="-1">
             <header class="sec__h"><h2>App</h2></header>
             <div class="setting">
               <div>

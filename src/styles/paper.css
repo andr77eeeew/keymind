@@ -446,26 +446,25 @@ input {
   align-items: center;
   gap: var(--space-lg);
   padding-inline: var(--space-lg);
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+/* The figure shows through the menu bar while the page is at its top. Once the page scrolls, the bar
+   fills with paper, so text never runs under the menu. AppShell watches the mark for it: a scroll
+   timeline kept its last state when the page became too short to scroll. */
+.top.is-filled {
   background: color-mix(in oklab, var(--color-paper) 88%, transparent);
   backdrop-filter: blur(8px);
 }
-/* The figure shows through the menu bar while the page is at its top. Once the page scrolls, the bar
-   fills with paper over the first 48 px, so text never runs under the menu. The scroll drives it:
-   nothing runs while the page is still. */
-@supports (animation-timeline: scroll()) {
-  .top {
-    background: transparent;
-    backdrop-filter: none;
-    animation: top-fill linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 48px;
-  }
-  @keyframes top-fill {
-    to {
-      background: color-mix(in oklab, var(--color-paper) 88%, transparent);
-      backdrop-filter: blur(8px);
-    }
-  }
+.top-mark {
+  position: absolute;
+  top: 0;
+  height: 8px;
+  width: 1px;
+  pointer-events: none;
+}
+/* It takes the focus only so that Tab goes on from a new screen. */
+.content:focus {
+  outline: none;
 }
 .wordmark {
   font-family: var(--font-display);
@@ -615,6 +614,16 @@ html[data-gam="off"] .gam {
 /* ---- Containers: ink-ruled sections on paper, one glass sheet per screen at most ---- */
 .sec {
   min-width: 0;
+}
+/* The section a link has just opened. The last ones cannot reach the top of the window, so the marker
+   says which one it was. */
+.sec:focus {
+  outline: none;
+}
+.sec:focus > .sec__h > h2 {
+  text-decoration: underline 0.42em var(--color-mark-amber);
+  text-underline-offset: -0.28em;
+  text-decoration-skip-ink: none;
 }
 .sec__tools {
   display: flex;
@@ -2578,6 +2587,7 @@ html[data-kbd="off"] .rewards {
   .key,
   .switch__t,
   .switch__t::after,
+  .top,
   .seg button,
   .seg a,
   .input,
@@ -2655,6 +2665,15 @@ html[data-kbd="off"] .rewards {
   }
   .flame__core {
     fill: Canvas;
+  }
+  /* The system paints a plate behind each line of text. The one of a big figure is taller than its line
+     and would cover the label above it. */
+  .cv-label {
+    position: relative;
+  }
+  .sec:focus > .sec__h > h2 {
+    text-decoration: underline 2px Highlight;
+    text-underline-offset: 0.2em;
   }
   .paper {
     display: none;
