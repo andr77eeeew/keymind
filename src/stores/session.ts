@@ -47,6 +47,7 @@ import type {
 import { useAppStore } from "./app";
 import { useBrainStore } from "./brain";
 import { useProgressStore } from "./progress";
+import { useReactionsStore } from "./reactions";
 import { useSettingsStore } from "./settings";
 import { useTestStore } from "./test";
 
@@ -71,6 +72,7 @@ export interface FailedRow extends FailedImport {
 /** The choices on the setup screen, the session plan, and the result of the last session. */
 export const useSessionStore = defineStore("session", () => {
   const app = useAppStore();
+  const reactions = useReactionsStore();
 
   const mode = ref<Mode>("words");
   const wordsBy = ref<WordsBy>("count");
@@ -371,6 +373,14 @@ export const useSessionStore = defineStore("session", () => {
     app.go("setup");
   }
 
+  /** The user's own files, wherever a link to them was. */
+  function openLibrary(): void {
+    startError.value = null;
+    mode.value = "texts";
+    textSource.value = "import";
+    app.go("setup");
+  }
+
   /** Prepares a session from the current choices and opens the typing screen. */
   async function start(): Promise<void> {
     const setup = currentSetup();
@@ -648,6 +658,9 @@ export const useSessionStore = defineStore("session", () => {
   let pump: Promise<void> | null = null;
   let failureId = 0;
 
+  /** Every file since the queue was last empty, for the header and the figure. */
+  let batch = { names: [] as string[], failed: [] as string[], done: 0 };
+
   async function runImports(queue: File[]): Promise<void> {
     while (queue.length > 0) {
       const file = queue[0];
@@ -660,6 +673,7 @@ export const useSessionStore = defineStore("session", () => {
             `Imported. ${item.removed.toLocaleString("en")} characters have no key on this layout and were left out.`;
         }
       } catch (cause) {
+        batch.failed.push(file.name);
         failureId += 1;
         failedImports.value.push({
           id: failureId,
@@ -669,15 +683,27 @@ export const useSessionStore = defineStore("session", () => {
       }
       queue.shift();
       importing.value.shift();
+      batch.done += 1;
+      if (queue.length > 0) {
+        reactions.importGoesOn([...batch.names], batch.done);
+      }
     }
     pump = null;
+    reactions.importEnded(batch.names, batch.failed);
+    batch = { names: [], failed: [], done: 0 };
   }
 
   const queue: File[] = [];
 
   function addImports(files: readonly File[]): Promise<void> {
+    if (files.length === 0) {
+      return Promise.resolve();
+    }
+    const names = files.map((file) => file.name);
     queue.push(...files);
-    importing.value.push(...files.map((file) => file.name));
+    importing.value.push(...names);
+    batch.names.push(...names);
+    reactions.importGoesOn([...batch.names], batch.done);
     pump ??= runImports(queue);
     return pump;
   }
@@ -686,6 +712,9 @@ export const useSessionStore = defineStore("session", () => {
     failedImports.value = failedImports.value.filter(
       (failure) => failure.id !== id,
     );
+    if (failedImports.value.length === 0 && reactions.news?.bad) {
+      reactions.clearNews();
+    }
   }
 
   async function removeImport(id: string): Promise<void> {
@@ -765,6 +794,7 @@ export const useSessionStore = defineStore("session", () => {
     firstSession,
     loadHome,
     statusChanged,
+    openLibrary,
     openSetup,
     start,
     startChoice,

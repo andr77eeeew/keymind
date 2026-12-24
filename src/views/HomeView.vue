@@ -164,7 +164,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppShell :mode="pointed">
+  <AppShell
+    :mode="pointed"
+    :error="session.testFailed || failed || stats.homeState === 'error'"
+  >
     <div class="cv">
       <div class="cv-hero">
         <div class="cv-lead">

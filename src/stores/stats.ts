@@ -13,6 +13,7 @@ import {
   type StatsStatus,
 } from "../typing/api";
 import { useAppStore, type Screen } from "./app";
+import { useReactionsStore } from "./reactions";
 
 export type ReadState = "loading" | "ready" | "error";
 
@@ -38,6 +39,7 @@ function reader(fromDate: () => string | null): Reader {
 /** What Home and Statistics read from the projector. */
 export const useStatsStore = defineStore("stats", () => {
   const app = useAppStore();
+  const reactions = useReactionsStore();
 
   const period = ref<Period>("30");
   const home = reader(() => null);
@@ -115,6 +117,7 @@ export const useStatsStore = defineStore("stats", () => {
   /** Only the screen in front reads at once, because nothing may reach the typing screen. */
   function statusChanged(status: StatsStatus): void {
     if (status.state === "idle") {
+      reactions.rebuildEnded(true);
       if (rebuilding.value) {
         rebuilding.value = false;
         rebuilt.value = true;
@@ -128,6 +131,7 @@ export const useStatsStore = defineStore("stats", () => {
         showStatistics();
       }
     } else if (status.state === "failed") {
+      reactions.rebuildEnded(false);
       rebuilding.value = false;
       rebuildError.value = status.message;
       for (const target of readers) {
@@ -136,6 +140,7 @@ export const useStatsStore = defineStore("stats", () => {
         target.stale = true;
       }
     } else if (status.state === "rebuilding") {
+      reactions.rebuildBegan(false);
       for (const target of readers) {
         if (target.data.value === null || target.state.value === "error") {
           target.token += 1;
@@ -148,6 +153,7 @@ export const useStatsStore = defineStore("stats", () => {
 
   async function rebuild(): Promise<void> {
     rebuilding.value = true;
+    reactions.rebuildBegan(true);
     rebuilt.value = false;
     rebuildError.value = null;
     for (const target of readers) {
@@ -159,6 +165,7 @@ export const useStatsStore = defineStore("stats", () => {
     try {
       await rebuildStats();
     } catch (cause) {
+      reactions.rebuildEnded(false);
       rebuilding.value = false;
       rebuildError.value = String(cause);
       for (const target of readers) {

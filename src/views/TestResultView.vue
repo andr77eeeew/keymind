@@ -10,15 +10,19 @@ import { METRICS, type Metric } from "../stats/heat";
 import { anyKeyMeasured } from "../stats/spray";
 import { testFigures } from "../stats/test";
 import { useAppStore } from "../stores/app";
+import { useReactionsStore } from "../stores/reactions";
 import { useSessionStore } from "../stores/session";
 import { useStatsStore } from "../stores/stats";
 import { useTestStore } from "../stores/test";
 
-const paperFigure = figureFor("test-result");
 const app = useAppStore();
 const session = useSessionStore();
 const stats = useStatsStore();
 const test = useTestStore();
+const reactions = useReactionsStore();
+const paperFigure = computed(() =>
+  reactions.shown(figureFor("test-result"), test.state === "error", false),
+);
 const startButton = useTemplateRef<HTMLButtonElement>("start");
 
 const measured = computed(() => anyKeyMeasured(test.keys));

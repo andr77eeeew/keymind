@@ -196,6 +196,18 @@ const foot = computed<{ sum: string; why?: string; label?: string }>(() => {
     : { sum: importLine(item) };
 });
 
+/** What the user chose could not be read, or could not start. */
+const broken = computed(() => {
+  if (session.startError !== null) {
+    return true;
+  }
+  return session.mode === "texts"
+    ? session.textSource === "import" && session.libraryState === "error"
+    : session.mode === "code" &&
+        session.codeSource === "folder" &&
+        session.foldersState === "error";
+});
+
 const primaryLabel = computed(() => {
   if (session.startError) {
     return "Try again";
@@ -287,7 +299,7 @@ function confirmDelete(id: string): void {
 </script>
 
 <template>
-  <AppShell :mode="pointed ?? session.mode">
+  <AppShell :mode="pointed ?? session.mode" :error="broken">
     <div class="cv cv--setup">
       <header class="cv-head">
         <div class="cv-lead">

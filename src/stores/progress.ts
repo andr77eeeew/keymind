@@ -85,6 +85,9 @@ export const useProgressStore = defineStore("progress", () => {
   const challengesShown = () =>
     app.screen === "progress" && app.progressTab === "challenges";
 
+  /** Ids of the rewards since the last session began, and "day" when today began to count in it. */
+  const arrived = ref<string[]>([]);
+
   /** Rewards for the typing screen, oldest first. Each leaves on its own after its animation. */
   const band = ref<BandItem[]>([]);
   let bandKey = 0;
@@ -393,6 +396,7 @@ export const useProgressStore = defineStore("progress", () => {
     levelStale = true;
     overviewStale = true;
     achievementsStale = true;
+    arrived.value = [...arrived.value, reward.id];
     if (app.screen === "typing") {
       const lines = bandLines(reward);
       if (lines !== null) {
@@ -414,6 +418,7 @@ export const useProgressStore = defineStore("progress", () => {
    * header is read again when the typing screen closes, and at once on any other screen.
    */
   function dayCounted(days: number): void {
+    arrived.value = [...arrived.value, "day"];
     overviewStale = true;
     if (app.screen === "typing") {
       showInBand(dayLines(days));
@@ -436,6 +441,12 @@ export const useProgressStore = defineStore("progress", () => {
     clearTimeout(lingering.get(key));
     lingering.delete(key);
     band.value = band.value.filter((item) => item.key !== key);
+  }
+
+  /** A session begins, with nothing earned yet. */
+  function sessionBegan(): void {
+    clearBand();
+    arrived.value = [];
   }
 
   function clearBand(): void {
@@ -461,7 +472,9 @@ export const useProgressStore = defineStore("progress", () => {
     overviewState,
     achievements,
     achievementsState,
+    arrived,
     band,
+    sessionBegan,
     showLevel,
     showOverview,
     windowUsed,

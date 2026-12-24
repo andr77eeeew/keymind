@@ -445,6 +445,7 @@ input {
   display: flex;
   align-items: center;
   gap: var(--space-lg);
+  min-width: 0;
   padding-inline: var(--space-lg);
 }
 /* The figure shows through the menu bar while the page is at its top. Once the page scrolls, the bar
@@ -513,8 +514,63 @@ input {
   background: linear-gradient(var(--color-ink) 0 0) bottom / 100%
     var(--stroke-ink) no-repeat;
 }
-.top__right {
+/* What goes on behind the screen. */
+.top__news {
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: auto;
+}
+.news {
+  display: flex;
+  max-width: 24rem;
+  padding: var(--space-2xs) var(--space-sm);
+  font-size: var(--text-sm);
+  white-space: pre;
+  background: color-mix(in oklab, var(--color-paper-2) 86%, transparent);
+  border-radius: var(--radius-pill);
+}
+.news > *,
+.news::before {
+  flex: none;
+}
+/* A long title gives way, and what happened to it stays. */
+.news > .news__name {
+  flex: 0 1 auto;
+  min-width: 2ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.news.is-bad::before {
+  content: "!";
+  display: inline-block;
+  width: 1.4em;
+  margin-right: 0.45em;
+  text-align: center;
+  font-weight: 700;
+  color: var(--color-signal-ink);
+  background: var(--color-signal);
+  border-radius: var(--radius-pill);
+}
+/* Files hang over the window. */
+.drop {
+  position: fixed;
+  inset: var(--space-md);
+  z-index: var(--z-overlay);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-xs);
+  background: color-mix(in oklab, var(--color-paper) 95%, transparent);
+  outline: 2px dashed var(--color-ink);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+.drop__t {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-2xl);
+}
+.top__right {
   display: flex;
   gap: var(--space-md);
 }
@@ -532,6 +588,10 @@ input {
   }
   .nav {
     gap: var(--space-sm);
+  }
+  /* There is room for one of the two, and the news leaves again. */
+  .has-news .top__right {
+    display: none;
   }
 }
 .top__stat {
