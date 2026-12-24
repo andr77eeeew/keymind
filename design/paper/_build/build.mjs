@@ -11,6 +11,7 @@ import { progressPages } from './screens-progress.mjs';
 import { sessionPages } from './screens-session.mjs';
 import { practicePages } from './screens-practice.mjs';
 import { componentsPage, galleryPage } from './screens-system.mjs';
+import { labPage } from './screens-lab.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const paper = join(here, '..');
@@ -19,7 +20,7 @@ const screens = join(paper, 'screens');
 writeFileSync(join(paper, 'tokens.css'), tokensCss());
 writeFileSync(join(paper, 'tokens.json'), tokensJson());
 
-const pages = { ...typingPages, ...dataPages, ...progressPages, ...sessionPages, ...practicePages, components: componentsPage, index: galleryPage };
+const pages = { ...typingPages, ...dataPages, ...progressPages, ...sessionPages, ...practicePages, components: componentsPage, 'figure-lab': labPage, index: galleryPage };
 for (const [name, html] of Object.entries(pages)) writeFileSync(join(screens, `${name}.html`), html);
 console.log(`${Object.keys(pages).length} pages written`);
 

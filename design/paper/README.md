@@ -14,7 +14,8 @@ example `python -m http.server 4180 -d design`, then `http://localhost:4180/pape
 | --------------------------- | ------------------------------------------------------------------------------ |
 | `screens/`                  | All mockups, `index.html` is the gallery, `components.html` the state matrix   |
 | `tokens.css`, `tokens.json` | Colours, paints, fonts, spacing, radii and motion for both themes, generated   |
-| `_build/`                   | Generators: the tokens, the component sheet, the gallery                       |
+| `screens/figure-lab.html`   | A page to try and choose the figures, see "Figure lab"; opens from the file system |
+| `_build/`                   | Generators: the tokens, the component sheet, the gallery, `figure-lab/`        |
 | `screens/assets/`           | `screens.css` and `figure.js` by hand, `paper-airbrush.js` vendored, the fonts |
 
 Regenerate with `node design/paper/_build/build.mjs`. It checks 96 contrast pairs and exits with an
@@ -208,6 +209,23 @@ afford (ADR-0004). A still figure is one shader frame. Without WebGL the script 
 | lilac | What the brain picked, something special | Brain, Progress                 |
 | blue  | History                                  | Statistics                      |
 | coral | A warning about data                     | Rare: never for an app error. The streak flame is the one other use |
+
+## Figure lab
+
+`screens/figure-lab.html` is a prototype for decisions, not a screen of the app. It is one file with its
+fonts and scripts inside, so a double click opens it without a server. Its sources are in
+`_build/figure-lab/`, and the build puts them together.
+
+- **Screens:** a figure and a paint for each screen and mode, and the flow from one to the next.
+- **Events:** what the figure does on an import, a rebuild, an error, a reward and Start, always with words.
+- **Typing:** the figure in single frames, one at each fifth of the text, with a count of the frames drawn.
+- **Light:** its strength for each theme, with the contrast read from the drawn pixels.
+- **After Relief:** the keyboard with sprayed paint, tiers as petals, messages as rows, three app icons.
+- **Copy choices** gives all of it as text. Nothing here is decided until the user has chosen.
+
+Its shader is that of the system with four additions: paint ends inside the room the layout keeps for the
+figure, the light has a strength and a size in pixels, the fan has any number of sheets, and paint can lie
+under single keys. The vendored script stays as it is.
 
 ## Tokens
 
