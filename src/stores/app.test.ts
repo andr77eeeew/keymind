@@ -32,4 +32,11 @@ describe("app store", () => {
     expect(app.info).toBeNull();
     expect(app.error).toContain("bridge is down");
   });
+
+  it("opens Settings at the section a link names", () => {
+    const app = useAppStore();
+    app.goSettings("goals");
+    expect(app.screen).toBe("settings");
+    expect(app.settingsPart).toBe("goals");
+  });
 });

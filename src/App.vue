@@ -58,6 +58,9 @@ function deliver(status: StatsStatus): void {
 watch(
   () => app.screen,
   (screen) => {
+    // A new screen opens at its top. This runs before it renders, so a screen may still scroll to
+    // one of its sections when it mounts.
+    window.scrollTo(0, 0);
     if (screen !== "typing" && held !== null) {
       const status = held;
       held = null;

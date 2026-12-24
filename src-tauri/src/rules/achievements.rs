@@ -228,7 +228,8 @@ impl Condition {
         }
     }
 
-    /// What the meter counts. The screens word it.
+    /// What the meter counts. The screens word it. A session and a challenge differ even when both
+    /// are measured in percent or WPM, so that a challenge can say "Best run".
     pub fn unit(&self) -> &'static str {
         match self {
             Self::Sessions { .. } => "sessions",
@@ -237,8 +238,9 @@ impl Condition {
             Self::Level { .. } => "level",
             Self::Quests { .. } => "quests",
             Self::Letters { .. } => "letters",
-            Self::SessionAccuracy { .. } | Self::SessionRhythm { .. } => "percent",
-            Self::SessionWpm { .. } => "wpm",
+            Self::SessionAccuracy { .. } => "accuracy",
+            Self::SessionRhythm { .. } => "rhythm",
+            Self::SessionWpm { .. } => "speed",
             Self::SessionMinutes { .. } => "minutes",
             Self::Flawless { .. } => "chars",
             Self::FocusGain { .. } => "ms",
@@ -751,6 +753,12 @@ when = {blind}
         ))
         .unwrap();
         assert_eq!(file.achievement[0].when.unit(), "percent");
+        // A session measured in percent is not a challenge, and its meter says so.
+        let session = Condition::SessionAccuracy {
+            accuracy: 97.0,
+            minutes: 2.0,
+        };
+        assert_eq!(session.unit(), "accuracy");
         for bad in [
             "{ kind = \"challenge_best\", challenge = \"one_hand\", value = 50 }",
             "{ kind = \"challenge_best\", challenge = \"blind\", value = 120 }",

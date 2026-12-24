@@ -423,7 +423,7 @@ onMounted(() => {
           <div v-if="goals">
             <header class="cv-h">
               <h2 class="cv-label">Goals</h2>
-              <a class="link" href="#" @click.prevent="app.go('settings')"
+              <a class="link" href="#" @click.prevent="app.goSettings('goals')"
                 >Edit</a
               >
             </header>
@@ -449,7 +449,7 @@ onMounted(() => {
             <p class="state__h">No quests right now</p>
             <p>New daily quests appear tomorrow.</p>
           </div>
-          <QuestLines v-else :quests="homeQuests" />
+          <QuestLines v-else :quests="homeQuests" where="home" />
         </section>
       </template>
     </div>

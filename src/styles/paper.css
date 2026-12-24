@@ -520,17 +520,6 @@ input {
   align-content: start;
   min-width: 0;
 }
-.page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-sm) var(--space-lg);
-}
-.page-head p {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-}
 html[data-gam="off"] .gam {
   display: none !important;
 }
@@ -660,19 +649,6 @@ html[data-gam="off"] .gam {
 }
 
 /* Lists and tables are the default density */
-.rows > li,
-.rows > div {
-  display: grid;
-  align-items: center;
-  gap: var(--space-2xs) var(--space-md);
-  padding-block: var(--space-sm);
-  border-top: var(--stroke-hair) solid var(--color-rule);
-  font-size: var(--text-sm);
-}
-.rows > li:first-child,
-.rows > div:first-child {
-  border-top: 0;
-}
 .tbl {
   width: 100%;
   border-collapse: collapse;
@@ -713,11 +689,6 @@ html[data-gam="off"] .gam {
 }
 .tbl tbody tr {
   transition: background-color var(--dur-micro) var(--ease-out);
-}
-@media (hover: hover) {
-  .tbl--rows tbody tr:hover {
-    background: var(--color-paper-3);
-  }
 }
 .tbl-scroll {
   max-height: 260px;
@@ -813,9 +784,6 @@ details.tv summary {
 .tag--strong {
   background: var(--color-signal);
   color: var(--color-signal-ink);
-}
-.tag--target {
-  background: var(--color-target-soft);
 }
 .tag--accent {
   background: var(--color-accent-soft);
@@ -1949,7 +1917,7 @@ html[data-kbd="off"] .rewards {
     )
     no-repeat;
 }
-/* Nine modes fit a 480-pixel window without scrolling, so the names step down with its height. */
+/* Every mode fits a 480-pixel window without scrolling, so the names step down with its height. */
 @media (max-height: 40rem) {
   .rail__i {
     min-height: 34px;
@@ -2126,6 +2094,11 @@ html[data-kbd="off"] .rewards {
   font-size: var(--text-xs);
   color: var(--color-muted);
 }
+.lib__warn {
+  max-width: 68ch;
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
 .lib__r.is-importing,
 .lib__r.is-confirm {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -2270,7 +2243,44 @@ html[data-kbd="off"] .rewards {
   height: 26px;
 }
 
+.ach-bar {
+  justify-content: space-between;
+}
+
 /* ---- Settings ---- */
+.set-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-xl);
+  align-items: start;
+}
+.set-nav {
+  position: sticky;
+  top: calc(var(--bar-h) + var(--space-lg));
+  display: grid;
+  border-bottom: var(--stroke-ink) solid var(--color-ink);
+}
+.set-nav a {
+  padding-block: var(--space-xs);
+  border-top: var(--stroke-ink) solid var(--color-ink);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-lg);
+  text-decoration: none;
+}
+.set-nav a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: var(--stroke-ink);
+  text-underline-offset: 4px;
+}
+/* Where a link of the rail or of another screen lands. The focus is only a place to go on from. */
+.set-body [tabindex="-1"] {
+  scroll-margin-top: calc(var(--bar-h) + var(--space-lg));
+}
+.set-body [tabindex="-1"]:focus {
+  outline: none;
+}
 .set-body {
   display: grid;
   gap: var(--space-2xl);
@@ -2310,10 +2320,6 @@ html[data-kbd="off"] .rewards {
 .setting__c .input--num {
   width: 6.5rem;
 }
-#goals {
-  border-top: 0;
-  scroll-margin-top: calc(var(--bar-h) + var(--space-lg));
-}
 .setting--dep {
   padding-left: var(--space-lg);
 }
@@ -2326,6 +2332,12 @@ html[data-kbd="off"] .rewards {
   text-align: right;
 }
 @media (max-width: 60rem) {
+  .set-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .set-nav {
+    display: none;
+  }
   .setting {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2988,6 +3000,17 @@ html[data-reward-motion="off"] .levelup {
     animation: none;
   }
 }
+/* The streak that opens the Quests tab, and what is left of today */
+.huge .flame {
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.14em;
+  stroke-width: 0.7;
+}
+.streak-left {
+  width: 100%;
+  max-width: 22rem;
+}
 /* The streak beside the goals of a summary */
 .streak-row {
   display: flex;
@@ -3028,6 +3051,27 @@ html[data-reward-motion="off"] .levelup {
 .cv-trio > *,
 .cv-pair > * {
   min-width: 0;
+}
+/* The tabs of Progress over the opening of the open one */
+.cv-open {
+  display: grid;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+/* Setup is a screen of controls: the opening stays short, so a list of files or folders has the room. */
+.cv--setup {
+  gap: var(--space-lg);
+}
+.cv--setup .cv-head > .cv-slot {
+  width: 150px;
+  height: 150px;
+}
+.goals {
+  padding-top: var(--space-sm);
+  border-top: var(--stroke-ink) solid var(--color-ink);
+}
+.goals .cv-muted {
+  margin: 0;
 }
 .cv-num {
   margin: 0 0 var(--space-sm);
@@ -3098,6 +3142,27 @@ html[data-reward-motion="off"] .levelup {
   }
   .cv-actions {
     margin-top: var(--space-md);
+  }
+  .cv--setup {
+    gap: var(--space-md);
+  }
+  .cv--setup .cv-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cv--setup .cv-slot {
+    display: none;
+  }
+  .cv--setup .cv-lead {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .cv--setup .cv-display {
+    margin: 0;
+    font-size: var(--text-2xl);
+  }
+  .cv--setup .cv-actions {
+    margin: 0;
   }
 }
 /* The first launch fits its whole step into the window, so its words and its figure are smaller. */

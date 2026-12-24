@@ -86,6 +86,15 @@ Keymind's rules:
   row says "Now" or "Of all time" and opens no session.
 - The Brain opens with the key in focus. The open letters are tiles, and the words under a letter say
   what its marker says, so colour is never alone.
+- Each tab of Progress opens with its own number: the achievements earned, or the days of the streak
+  with the flame. Without one (nothing earned, streaks off, not read yet) it opens with its name.
+  While today does not count for the streak, a meter says how much of the five minutes is done.
+- The meter of an achievement says "Best run" only for a challenge. The core tells a session and a
+  challenge apart by their units (`speed` and `wpm`, `accuracy` and `percent`), because the page
+  cannot know which of the two a number in WPM came from.
+- Settings keeps the paper bare and shows only the sections of the stages that are done. "Edit goals"
+  and "Open data settings" open it at their section. In the clean mode the rows under Gamification are
+  disabled, since they change nothing there.
 - The primary button is filled with ink, as in the system. The accent, amber, marks what is "now":
   the current character, the next key and the current selection.
 

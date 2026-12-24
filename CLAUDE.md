@@ -62,8 +62,8 @@ tools/content/           Python pipeline that builds content/ from sources
 scripts/                 latency and rebuild benches, synthetic journal, CDP helper
 research/                notebooks and registered experiments
 design/                  mockups and design tokens; design/paper/ is the Paper & Airbrush direction
-                         (ADR-0019). The app uses its tokens, and its screens move over group by group;
-                         src/styles/legacy.css is what is left of the old layouts
+                         (ADR-0019), whose tokens the app uses; the older mockups beside it
+                         are removed at the end of the port
 docs/                    SPEC.md, adr/
 ```
 
