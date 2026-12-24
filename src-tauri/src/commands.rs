@@ -486,7 +486,7 @@ pub async fn ghost_race(
     .await
 }
 
-/// The keys of a starting test on their own, for the map on its result.
+/// The keys of a starting test on their own, for its result screen.
 #[tauri::command]
 pub async fn session_keys(
     state: State<'_, AppState>,

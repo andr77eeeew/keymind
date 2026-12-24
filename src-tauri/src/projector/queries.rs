@@ -594,7 +594,7 @@ pub fn session(connection: &Connection, sid: &str) -> Result<Option<SessionRow>,
     Ok(rows.pop())
 }
 
-/// The keys of one starting test, for the map on its result. Empty for any other session, and until
+/// The keys of one starting test, for its result screen. Empty for any other session, and until
 /// the projector reaches it.
 pub fn session_keys(connection: &Connection, sid: &str) -> Result<Vec<KeyRow>, ProjectorError> {
     let mut statement = connection.prepare_cached(

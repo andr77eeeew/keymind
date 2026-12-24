@@ -11,7 +11,7 @@ import {
 import type { ReadState } from "./stats";
 
 /**
- * The result of the starting test. Its map and figures come from the projector, which reaches the
+ * The result of the starting test. Its keys and figures come from the projector, which reaches the
  * end of the test a moment after it ends, so the screen waits for that.
  */
 export const useTestStore = defineStore("test", () => {

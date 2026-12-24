@@ -44,7 +44,7 @@ struct Checkpoint {
     /// checkpoints have none.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     targets: BTreeMap<String, Counters>,
-    /// The keys of a starting test by code, for its own map. `None` in every other mode.
+    /// The keys of a starting test by code, for its own result. `None` in every other mode.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     keys: Option<BTreeMap<String, Counters>>,
     /// The mode and the focus key, for the XP of the session. Older checkpoints have neither.
