@@ -28,10 +28,13 @@ function minutes(base: number): string {
   return Number.isInteger(value) ? `${value} min` : `${value.toFixed(1)} min`;
 }
 
-/** How the XP of a session adds up. The summary shows the total over these rows. */
+/**
+ * How the XP of a session adds up. The summary shows the total over these rows. None for a session too
+ * short to earn any, which the summary says in words: a huge zero reads as a failure.
+ */
 export function xpRows(xp: SessionXp): XpRow[] {
   if (xp.practice_ms < MIN_PRACTICE_MS) {
-    return [{ label: "Under 10 s of practice", value: "0" }];
+    return [];
   }
   const rows: XpRow[] = [
     { label: `${minutes(xp.base)} of practice`, value: String(xp.base) },
@@ -288,6 +291,15 @@ export function streakMeter(streak: Streak, goals: Goals): MeterView | null {
       };
 }
 
+/** A goal that is met says how much there was: "30 of 5 sessions" reads as a mistake. */
+function goalText(value: number, goal: number, unit: string): string {
+  if (value < goal) {
+    return outOf(value, goal, unit);
+  }
+  const count = amount(value, unit);
+  return `Done, ${count} ${count === "1" ? unit.replace(/s$/, "") : unit}`;
+}
+
 export function goalMeters(goals: Goals): {
   today: MeterView;
   week: MeterView;
@@ -297,14 +309,14 @@ export function goalMeters(goals: Goals): {
       label: "Today",
       value: Math.min(goals.today_minutes, goals.goal_minutes),
       max: goals.goal_minutes,
-      text: outOf(goals.today_minutes, goals.goal_minutes, "min"),
+      text: goalText(goals.today_minutes, goals.goal_minutes, "min"),
       done: goals.today_minutes >= goals.goal_minutes,
     },
     week: {
       label: "This week",
       value: Math.min(goals.week_sessions, goals.goal_sessions),
       max: goals.goal_sessions,
-      text: outOf(goals.week_sessions, goals.goal_sessions, "sessions"),
+      text: goalText(goals.week_sessions, goals.goal_sessions, "sessions"),
       done: goals.week_sessions >= goals.goal_sessions,
     },
   };

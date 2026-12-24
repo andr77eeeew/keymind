@@ -362,7 +362,10 @@ onBeforeUnmount(() => {
       >
         <section class="gam">
           <header class="cv-h"><h2 class="cv-label">XP</h2></header>
-          <div v-if="xp !== null">
+          <p v-if="xp !== null && rows.length === 0" class="cv-muted">
+            Too short for XP. It starts at ten seconds of practice.
+          </p>
+          <div v-else-if="xp !== null">
             <p class="cv-num">
               {{ xp.xp.toLocaleString("en") }}<small>XP</small>
             </p>
