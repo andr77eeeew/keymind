@@ -1,7 +1,6 @@
 import { targetGain, type TargetGain } from "../brain/view";
-import type { Records, SessionRow } from "../typing/api";
+import type { Records, SessionRow, Streak } from "../typing/api";
 import { clockText } from "../typing/summary";
-import { lostText } from "./symbols";
 import { localDate, shortDate } from "./trends";
 
 const DASH = "—";
@@ -73,9 +72,13 @@ export function sessionLine(row: SessionRow, now: Date): SessionLine {
 
 export interface RecordLine {
   label: string;
+  /** Set in the code font after the label. */
+  symbol?: string;
   value: string;
+  unit: string;
   date: string;
-  sid: string;
+  /** The session that set it. The streak has none. */
+  sid: string | null;
 }
 
 export function recordLines(records: Records): RecordLine[] {
@@ -84,7 +87,8 @@ export function recordLines(records: Records): RecordLine[] {
     const { value, date, sid } = records.best_wpm;
     lines.push({
       label: "Best speed",
-      value: `${Math.round(value)} WPM`,
+      value: String(Math.round(value)),
+      unit: "WPM",
       date: shortDate(date),
       sid,
     });
@@ -94,6 +98,7 @@ export function recordLines(records: Records): RecordLine[] {
     lines.push({
       label: "Best accuracy",
       value: value === 100 ? "100%" : `${value.toFixed(1)}%`,
+      unit: "accuracy",
       date: shortDate(date),
       sid,
     });
@@ -101,11 +106,28 @@ export function recordLines(records: Records): RecordLine[] {
   if (records.fastest_recovery) {
     const { value, date, sid, symbol } = records.fastest_recovery;
     lines.push({
-      label: `Fastest recovery after ${symbol}`,
-      value: lostText(value),
+      label: "Fastest recovery after",
+      symbol,
+      // A symbol that cost nothing did not save time either, the same as in the symbols table.
+      value: String(Math.max(0, Math.round(value))),
+      unit: "ms",
       date: shortDate(date),
       sid,
     });
   }
   return lines;
+}
+
+/** The longest streak as a record. The rules keep its length, not the days it covered. */
+export function streakRecord(streak: Streak): RecordLine | null {
+  if (streak.longest === 0) {
+    return null;
+  }
+  return {
+    label: "Longest streak",
+    value: streak.longest.toLocaleString("en"),
+    unit: streak.longest === 1 ? "day" : "days",
+    date: streak.days === streak.longest ? "Now" : "Of all time",
+    sid: null,
+  };
 }
