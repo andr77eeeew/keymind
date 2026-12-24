@@ -21,6 +21,8 @@ const SETTINGS: Settings = {
   theme: "light",
   paper_figure: "live",
   reactions: true,
+  typing_figure: "mode",
+  typing_colour: "figure",
   live_figures: true,
   theme_chosen: false,
   test_done: false,

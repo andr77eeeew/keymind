@@ -1,30 +1,55 @@
 import type { ProgressTab, Screen } from "../stores/app";
 import type { Mode } from "../typing/types";
-import type { Figure } from "./scene";
+import type { Figure, FigurePaint, FigureShape } from "./scene";
 
 /**
- * Which figure stands for what (ADR-0022). The paint keeps to one meaning: amber for what comes next,
- * blue for the past and for books, lilac for the brain and for what was earned, coral for code and for
- * rules, teal for a result.
+ * The paint a shape usually comes in (ADR-0022). It keeps to one meaning: amber for what comes next, blue
+ * for the past and for books, lilac for the brain and for what was earned, coral for code and for rules,
+ * teal for a result. Curtains are only there to choose, so any paint would do.
  */
-const SPHERE: Figure = { shape: "sphere", paint: "amber" };
-const HALO: Figure = { shape: "halo", paint: "lilac" };
-const RESULT: Figure = { shape: "rings", paint: "teal" };
+const PAINTS: Record<FigureShape, FigurePaint> = {
+  sphere: "amber",
+  glow: "amber",
+  halo: "lilac",
+  ribbons: "amber",
+  fan: "blue",
+  stripes: "coral",
+  petals: "lilac",
+  dunes: "blue",
+  rings: "teal",
+  curtains: "coral",
+};
+
+export function usualPaint(shape: FigureShape): FigurePaint {
+  return PAINTS[shape];
+}
+
+function usual(shape: FigureShape): Figure {
+  return { shape, paint: PAINTS[shape] };
+}
+
+const SPHERE = usual("sphere");
+const HALO = usual("halo");
+const RESULT = usual("rings");
 
 const MODES: Record<Mode, Figure> = {
   adaptive: HALO,
-  words: { shape: "ribbons", paint: "amber" },
-  texts: { shape: "fan", paint: "blue" },
-  code: { shape: "stripes", paint: "coral" },
-  symbols: { shape: "petals", paint: "lilac" },
-  zen: { shape: "glow", paint: "amber" },
+  words: usual("ribbons"),
+  texts: usual("fan"),
+  code: usual("stripes"),
+  symbols: usual("petals"),
+  zen: usual("glow"),
   test: SPHERE,
 };
 
+export function modeFigure(mode: Mode): Figure {
+  return MODES[mode];
+}
+
 const TABS: Record<ProgressTab, Figure> = {
-  achievements: { shape: "petals", paint: "lilac" },
+  achievements: usual("petals"),
   quests: { shape: "sphere", paint: "coral" },
-  challenges: { shape: "stripes", paint: "coral" },
+  challenges: usual("stripes"),
 };
 
 /** Settings is all controls, so its paper is bare. The typing screen has a figure of its own. */
@@ -36,7 +61,7 @@ const SCREENS: Record<
   home: SPHERE,
   setup: SPHERE,
   brain: HALO,
-  statistics: { shape: "dunes", paint: "blue" },
+  statistics: usual("dunes"),
   summary: RESULT,
   past: RESULT,
   "test-result": RESULT,
