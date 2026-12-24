@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { questFigure, questNote } from "../progress/words";
+import { questFigure, questNote, type QuestPlace } from "../progress/words";
 import type { Quest } from "../typing/api";
 
-defineProps<{ quests: Quest[] }>();
+defineProps<{ quests: Quest[]; where: QuestPlace }>();
 </script>
 
 <template>
@@ -20,7 +20,7 @@ defineProps<{ quests: Quest[] }>();
             ><template v-else>{{ quest.title }}</template></component
           ></b
         >
-        <small>{{ questNote(quest) }}</small>
+        <small>{{ questNote(quest, where) }}</small>
       </span>
       <span class="line__fig"
         ><em>{{ questFigure(quest).value }}</em

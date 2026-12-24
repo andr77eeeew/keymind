@@ -2,17 +2,21 @@
 import { computed, onMounted, ref, watch } from "vue";
 import AchievementList from "../components/AchievementList.vue";
 import AppShell from "../components/AppShell.vue";
+import FigureSlot from "../components/FigureSlot.vue";
 import ProgressMeter from "../components/ProgressMeter.vue";
-import QuestList from "../components/QuestList.vue";
+import QuestLines from "../components/QuestLines.vue";
 import SegControl from "../components/SegControl.vue";
+import StreakFlame from "../components/StreakFlame.vue";
 import TierMark from "../components/TierMark.vue";
-import { ghostRow, resultText } from "../progress/challenges";
+import { ghostRow, resultFigure } from "../progress/challenges";
 import {
   TIER_NAMES,
   achievementGroups,
   goalMeters,
   levelHead,
-  streakHead,
+  streakDays,
+  streakLine,
+  streakMeter,
 } from "../progress/words";
 import { useAppStore, type ProgressTab } from "../stores/app";
 import { useProgressStore } from "../stores/progress";
@@ -33,17 +37,21 @@ const TABS: readonly { tab: ProgressTab; label: string }[] = [
 const TIERS: readonly Tier[] = [1, 2, 3, 4];
 
 const overview = computed(() => progress.overview);
-const head = computed(() => {
-  const shown = overview.value;
-  const level = shown?.level ?? progress.level;
-  if (app.progressTab === "challenges") {
-    return "Special rules, on purpose";
-  }
-  if (app.progressTab === "achievements" || !settings.settings.streaks) {
-    return level ? levelHead(level) : "";
-  }
-  return shown ? streakHead(shown.streak, settings.settings.streak_freeze) : "";
+const levelLabel = computed(() => {
+  const level = overview.value?.level ?? progress.level;
+  return level ? levelHead(level) : "";
 });
+/** The big idea of the Quests tab. Without streaks the tab opens with its name. */
+const streak = computed(() =>
+  settings.settings.streaks && progress.overviewState !== "error"
+    ? (overview.value?.streak ?? null)
+    : null,
+);
+const untilToday = computed(() =>
+  streak.value && overview.value
+    ? streakMeter(streak.value, overview.value.goals)
+    : null,
+);
 
 type Show = "all" | "earned" | "progress";
 const show = ref<Show>("all");
@@ -56,6 +64,12 @@ const groups = computed(() => {
   const board = progress.achievements?.board;
   return board ? achievementGroups(board.items) : null;
 });
+/** The count opens the tab, once there is one. */
+const earnedCount = computed(() =>
+  progress.achievementsState === "error"
+    ? 0
+    : (groups.value?.earned.length ?? 0),
+);
 const ruleError = computed(() => progress.achievements?.error ?? null);
 const board = computed(() => overview.value?.quests ?? null);
 const noQuests = computed(
@@ -70,6 +84,12 @@ const goals = computed(() =>
 );
 
 const challengeList = computed(() => progress.challengeList);
+const challengeRows = computed(() =>
+  (challengeList.value?.board ?? []).map((item) => ({
+    item,
+    best: resultFigure(item.unit, item.best),
+  })),
+);
 const ghosts = computed(() =>
   (challengeList.value?.ghosts ?? []).map((item) => ghostRow(item)),
 );
@@ -95,76 +115,94 @@ watch(() => app.progressTab, read);
 
 <template>
   <AppShell>
-    <div class="page-head">
-      <h1>Progress</h1>
-      <p v-if="head">{{ head }}</p>
-    </div>
-    <!-- Events join in stage 5. -->
-    <nav class="tabs" aria-label="Progress">
-      <a
-        v-for="item in TABS"
-        :key="item.tab"
-        class="tab"
-        href="#"
-        :aria-current="app.progressTab === item.tab ? 'page' : undefined"
-        @click.prevent="open(item.tab)"
-        >{{ item.label }}</a
-      >
-    </nav>
-
-    <template v-if="app.progressTab === 'achievements'">
-      <div class="row ach-bar">
-        <div class="tier-key" aria-label="Tiers are counted by rings">
-          <span v-for="tier in TIERS" :key="tier"
-            ><TierMark :tier="tier" />{{ TIER_NAMES[tier] }}</span
+    <div class="cv">
+      <div class="cv-open">
+        <!-- Events join in stage 5. -->
+        <nav class="tabs" aria-label="Progress">
+          <a
+            v-for="item in TABS"
+            :key="item.tab"
+            class="tab"
+            href="#"
+            :aria-current="app.progressTab === item.tab ? 'page' : undefined"
+            @click.prevent="open(item.tab)"
+            >{{ item.label }}</a
           >
-        </div>
-        <SegControl v-model="show" label="Show" :options="showOptions" />
+        </nav>
+        <header class="cv-head">
+          <div v-if="app.progressTab === 'achievements'" class="cv-lead">
+            <p v-if="levelLabel" class="cv-label">{{ levelLabel }}</p>
+            <h1 v-if="earnedCount > 0 && groups">
+              <span class="huge">{{ earnedCount }}</span>
+              <span class="cv-headline"
+                >of {{ groups.total }} achievements earned</span
+              >
+            </h1>
+            <h1 v-else><span class="cv-display">Achievements</span></h1>
+          </div>
+          <div v-else-if="app.progressTab === 'challenges'" class="cv-lead">
+            <h1><span class="cv-display">Challenges</span></h1>
+            <p class="cv-headline">Special rules, on purpose</p>
+          </div>
+          <div v-else-if="streak" class="cv-lead">
+            <p class="cv-label">Streak</p>
+            <h1>
+              <span class="huge"
+                >{{ streak.days.toLocaleString("en")
+                }}<StreakFlame :lit="streak.today"
+              /></span>
+              <span class="cv-headline">{{ streakDays(streak) }}</span>
+            </h1>
+            <p class="cv-body">
+              {{ streakLine(streak, settings.settings.streak_freeze) }}
+            </p>
+            <div v-if="untilToday" class="cv-extra streak-left">
+              <ProgressMeter :meter="untilToday" />
+            </div>
+          </div>
+          <div v-else class="cv-lead">
+            <p v-if="levelLabel" class="cv-label">{{ levelLabel }}</p>
+            <h1><span class="cv-display">Quests</span></h1>
+          </div>
+          <FigureSlot align="end" />
+        </header>
       </div>
 
-      <div
-        v-if="progress.achievementsState === 'error'"
-        class="state state--error"
-      >
-        <p class="state__h">Achievements could not be loaded</p>
-        <p>
-          The statistics could not be read. Your journal is safe, and nothing
-          was granted or lost.
-        </p>
-        <div class="state__a">
-          <button type="button" class="btn" @click="app.go('settings')">
-            Open data settings
-          </button>
+      <template v-if="app.progressTab === 'achievements'">
+        <div
+          v-if="progress.achievementsState === 'error'"
+          class="state state--error"
+        >
+          <p class="state__h">Achievements could not be loaded</p>
+          <p>
+            The statistics could not be read. Your journal is safe, and nothing
+            was granted or lost.
+          </p>
+          <div class="state__a">
+            <button type="button" class="btn" @click="app.goSettings('data')">
+              Open data settings
+            </button>
+          </div>
         </div>
-      </div>
-      <div v-else-if="ruleError" class="state state--error">
-        <p class="state__h">Achievements could not be loaded</p>
-        <p>A rule file has an error, so nothing was granted or lost.</p>
-        <div class="state__a">
-          <button type="button" class="btn" @click="app.go('settings')">
-            Open data settings
-          </button>
+        <div v-else-if="ruleError" class="state state--error">
+          <p class="state__h">Achievements could not be loaded</p>
+          <p>A rule file has an error, so nothing was granted or lost.</p>
+          <div class="state__a">
+            <button type="button" class="btn" @click="app.goSettings('data')">
+              Open data settings
+            </button>
+          </div>
         </div>
-      </div>
-      <div v-else-if="groups === null" class="sk" aria-busy="true">
-        <span class="visually-hidden">Loading</span>
-        <i style="--w: 92%" />
-        <i style="--w: 74%" />
-        <i style="--w: 84%" />
-        <i style="--w: 66%" />
-        <i style="--w: 80%" />
-        <i style="--w: 70%" />
-      </div>
-      <div v-else class="stack stack--secs">
-        <section v-if="show !== 'progress'" class="sec">
-          <header class="sec__h">
-            <h2>Earned, {{ groups.earned.length }} of {{ groups.total }}</h2>
-          </header>
-          <AchievementList
-            v-if="groups.earned.length > 0"
-            :items="groups.earned"
+        <div v-else-if="groups === null" class="sk" aria-busy="true">
+          <span class="visually-hidden">Loading</span><i style="--w: 92%" /><i
+            style="--w: 74%"
+          /><i style="--w: 84%" /><i style="--w: 66%" /><i style="--w: 80%" /><i
+            style="--w: 70%"
           />
-          <div v-else class="state state--empty">
+        </div>
+        <template v-else>
+          <!-- With nothing earned there is nothing to filter, and the start takes the place. -->
+          <div v-if="earnedCount === 0" class="state state--empty">
             <p class="state__h">No achievements yet</p>
             <p>Your first one comes with your first session.</p>
             <div class="state__a">
@@ -178,234 +216,267 @@ watch(() => app.progressTab, read);
               </button>
             </div>
           </div>
-        </section>
-        <section
-          v-if="show !== 'earned' && groups.inProgress.length > 0"
-          class="sec"
-        >
-          <header class="sec__h"><h2>In progress</h2></header>
-          <AchievementList :items="groups.inProgress" />
-        </section>
-        <section v-if="show === 'all' && groups.hidden.length > 0" class="sec">
-          <header class="sec__h">
-            <h2>Hidden</h2>
-            <span class="muted" style="font-size: var(--text-sm)"
-              >{{ groups.hidden.length }} still hidden</span
+          <div v-else class="row ach-bar">
+            <div
+              class="tier-key"
+              role="group"
+              aria-label="Tiers are counted by rings"
             >
-          </header>
-          <AchievementList :items="groups.hidden" />
-        </section>
-      </div>
-    </template>
-
-    <template v-else-if="app.progressTab === 'challenges'">
-      <p v-if="session.playError" class="state state--error" role="alert">
-        {{ session.playError }}
-      </p>
-      <div
-        v-if="progress.challengesState === 'error'"
-        class="state state--error"
-      >
-        <p class="state__h">Challenges could not be loaded</p>
-        <p>
-          The statistics could not be read. Your journal is safe, and other
-          modes still work.
-        </p>
-        <div class="state__a">
-          <button type="button" class="btn" @click="app.go('settings')">
-            Open data settings
-          </button>
-        </div>
-      </div>
-      <div v-else-if="challengeList === null" class="sk" aria-busy="true">
-        <span class="visually-hidden">Loading</span>
-        <i style="--w: 92%" />
-        <i style="--w: 74%" />
-        <i style="--w: 84%" />
-        <i style="--w: 66%" />
-        <i style="--w: 80%" />
-        <i style="--w: 70%" />
-      </div>
-      <div v-else class="stack stack--secs gam">
-        <section class="sec">
-          <header class="sec__h"><h2>Challenges</h2></header>
-          <div v-if="challengeList.error" class="state state--error">
-            <p class="state__h">Challenges could not be loaded</p>
-            <p>A rule file has an error. Other modes still work.</p>
-            <div class="state__a">
-              <button type="button" class="btn" @click="app.go('settings')">
-                Open data settings
-              </button>
+              <span v-for="tier in TIERS" :key="tier"
+                ><TierMark :tier="tier" />{{ TIER_NAMES[tier] }}</span
+              >
             </div>
+            <SegControl v-model="show" label="Show" :options="showOptions" />
           </div>
-          <div
-            v-else-if="(challengeList.board ?? []).length === 0"
-            class="state state--empty"
+          <section v-if="earnedCount > 0 && show !== 'progress'" class="sec">
+            <header class="sec__h"><h2>Earned</h2></header>
+            <AchievementList :items="groups.earned" />
+          </section>
+          <section
+            v-if="
+              (earnedCount === 0 || show !== 'earned') &&
+              groups.inProgress.length > 0
+            "
+            class="sec"
           >
-            <p class="state__h">No challenges available</p>
-            <p>
-              Challenges come from local content files, and none were found.
-            </p>
-            <div class="state__a">
-              <button type="button" class="btn" @click="app.go('settings')">
-                Open data settings
-              </button>
-            </div>
+            <header class="sec__h"><h2>In progress</h2></header>
+            <AchievementList :items="groups.inProgress" />
+          </section>
+          <section
+            v-if="
+              (earnedCount === 0 || show === 'all') && groups.hidden.length > 0
+            "
+            class="sec"
+          >
+            <header class="sec__h">
+              <h2>Hidden</h2>
+              <span class="cv-muted"
+                >{{ groups.hidden.length }} still hidden</span
+              >
+            </header>
+            <AchievementList :items="groups.hidden" />
+          </section>
+        </template>
+      </template>
+
+      <template v-else-if="app.progressTab === 'challenges'">
+        <p v-if="session.playError" class="state state--error" role="alert">
+          {{ session.playError }}
+        </p>
+        <div
+          v-if="progress.challengesState === 'error'"
+          class="state state--error"
+        >
+          <p class="state__h">Challenges could not be loaded</p>
+          <p>
+            The statistics could not be read. Your journal is safe, and other
+            modes still work.
+          </p>
+          <div class="state__a">
+            <button type="button" class="btn" @click="app.goSettings('data')">
+              Open data settings
+            </button>
           </div>
-          <table v-else class="tbl tbl--rows tbl--challenge">
-            <thead>
-              <tr>
-                <th>Challenge</th>
-                <th>Rule</th>
-                <th class="n">Your best</th>
-                <th class="n"><span class="visually-hidden">Action</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="item in challengeList.board" :key="item.id">
-                <td>
-                  <b style="font-weight: var(--weight-medium)">{{
-                    item.title
-                  }}</b>
-                </td>
-                <td>{{ item.text }}</td>
-                <td class="n">{{ resultText(item.unit, item.best) }}</td>
-                <td class="n">
+        </div>
+        <div v-else-if="challengeList === null" class="sk" aria-busy="true">
+          <span class="visually-hidden">Loading</span><i style="--w: 92%" /><i
+            style="--w: 74%"
+          /><i style="--w: 84%" /><i style="--w: 66%" /><i style="--w: 80%" /><i
+            style="--w: 70%"
+          />
+        </div>
+        <div v-else class="cv-pair">
+          <section>
+            <header class="cv-h">
+              <h2 class="cv-label">Pick one</h2>
+              <span
+                v-if="challengeRows.some((row) => row.best)"
+                class="cv-muted"
+                >The figure is your best.</span
+              >
+            </header>
+            <div v-if="challengeList.error" class="state state--error">
+              <p class="state__h">Challenges could not be loaded</p>
+              <p>A rule file has an error. Other modes still work.</p>
+              <div class="state__a">
+                <button
+                  type="button"
+                  class="btn"
+                  @click="app.goSettings('data')"
+                >
+                  Open data settings
+                </button>
+              </div>
+            </div>
+            <div
+              v-else-if="challengeRows.length === 0"
+              class="state state--empty"
+            >
+              <p class="state__h">No challenges available</p>
+              <p>
+                Challenges come from local content files, and none were found.
+              </p>
+              <div class="state__a">
+                <button
+                  type="button"
+                  class="btn"
+                  @click="app.goSettings('data')"
+                >
+                  Open data settings
+                </button>
+              </div>
+            </div>
+            <ul v-else class="lines">
+              <li
+                v-for="{ item, best } in challengeRows"
+                :key="item.id"
+                class="line"
+              >
+                <span class="line__t"
+                  ><b>{{ item.title }}</b
+                  ><small>{{ item.text }}</small></span
+                >
+                <span class="line__a">
+                  <span v-if="best" class="line__fig"
+                    ><em>{{ best.value }}</em
+                    ><small>{{ best.of }}</small></span
+                  >
                   <button
                     type="button"
-                    class="btn btn--sm"
+                    class="line__go"
                     :disabled="session.starting || item.kind === null"
+                    :aria-label="`Start ${item.title}`"
                     @click="session.startChallenge(item)"
                   >
                     Start
                   </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-        <section class="sec">
-          <header class="sec__h"><h2>Ghost</h2></header>
-          <div v-if="ghosts.length === 0" class="state state--empty">
-            <p class="state__h">No ghost yet</p>
-            <p>
-              Finish a session of words by count, a passage or an adaptive text,
-              and your best run on it waits here.
-            </p>
-          </div>
-          <table v-else class="tbl tbl--rows tbl--challenge">
-            <thead>
-              <tr>
-                <th>Text</th>
-                <th>Race your own past run</th>
-                <th class="n">Your best</th>
-                <th class="n"><span class="visually-hidden">Action</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in ghosts" :key="row.sid">
-                <td>
-                  <b style="font-weight: var(--weight-medium)">{{
-                    row.text
-                  }}</b>
-                </td>
-                <td>{{ row.set }}</td>
-                <td class="n">{{ row.best }}</td>
-                <td class="n">
+                </span>
+              </li>
+            </ul>
+          </section>
+          <section>
+            <header class="cv-h">
+              <h2 class="cv-label">Race your ghost</h2>
+              <span v-if="ghosts.length > 0" class="cv-muted"
+                >The figure is your best run.</span
+              >
+            </header>
+            <div v-if="ghosts.length === 0" class="state state--empty">
+              <p class="state__h">No ghost yet</p>
+              <p>
+                Finish a session of words by count, a passage or an adaptive
+                text, and your best run on it waits here.
+              </p>
+            </div>
+            <ul v-else class="lines">
+              <li v-for="row in ghosts" :key="row.sid" class="line">
+                <span class="line__t"
+                  ><b>{{ row.text }}</b
+                  ><small>{{ row.set }}</small></span
+                >
+                <span class="line__a">
+                  <span class="line__fig"
+                    ><em>{{ row.best.value }}</em
+                    ><small>{{ row.best.of }}</small></span
+                  >
                   <button
                     type="button"
-                    class="btn btn--sm"
+                    class="line__go"
                     :disabled="session.starting"
+                    :aria-label="`Race your ghost on ${row.text}`"
                     @click="session.raceGhost(row.sid)"
                   >
                     Start
                   </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-      </div>
-    </template>
-
-    <div
-      v-else-if="progress.overviewState === 'error'"
-      class="state state--error"
-    >
-      <p class="state__h">Quests could not be loaded</p>
-      <p>
-        The statistics could not be read. Your journal is safe, and practice
-        still counts.
-      </p>
-      <div class="state__a">
-        <button type="button" class="btn" @click="app.go('settings')">
-          Open data settings
-        </button>
-      </div>
-    </div>
-    <div v-else-if="overview === null" class="sk" aria-busy="true">
-      <span class="visually-hidden">Loading</span>
-      <i style="--w: 92%" />
-      <i style="--w: 74%" />
-      <i style="--w: 84%" />
-      <i style="--w: 66%" />
-      <i style="--w: 80%" />
-    </div>
-    <div v-else class="grid">
-      <section v-if="board" class="sec s6">
-        <header class="sec__h"><h2>From the brain</h2></header>
-        <QuestList
-          v-if="board?.personal"
-          :quests="[board.personal]"
-          where="quests"
-        />
-        <div v-else class="state state--empty">
-          <p class="state__h">No personal quest yet</p>
-          <p>Your first adaptive session of the week sets one.</p>
+                </span>
+              </li>
+            </ul>
+          </section>
         </div>
-      </section>
-      <section class="sec s6">
-        <header class="sec__h"><h2>Your goals</h2></header>
-        <div
-          v-if="goals"
-          class="stack"
-          style="gap: var(--space-sm); padding-block: var(--space-xs)"
-        >
-          <ProgressMeter :meter="goals.today" />
-          <ProgressMeter :meter="goals.week" />
-          <div class="row">
-            <button
-              type="button"
-              class="btn btn--sm"
-              @click="app.go('settings')"
-            >
-              Edit goals
+      </template>
+
+      <div
+        v-else-if="progress.overviewState === 'error'"
+        class="state state--error"
+      >
+        <p class="state__h">Quests could not be loaded</p>
+        <p>
+          The statistics could not be read. Your journal is safe, and practice
+          still counts.
+        </p>
+        <div class="state__a">
+          <button type="button" class="btn" @click="app.goSettings('data')">
+            Open data settings
+          </button>
+        </div>
+      </div>
+      <div v-else-if="overview === null" class="sk" aria-busy="true">
+        <span class="visually-hidden">Loading</span><i style="--w: 92%" /><i
+          style="--w: 74%"
+        /><i style="--w: 84%" /><i style="--w: 66%" /><i style="--w: 80%" /><i
+          style="--w: 70%"
+        />
+      </div>
+      <template v-else>
+        <div class="cv-pair">
+          <section v-if="board">
+            <header class="cv-h">
+              <h2 class="cv-label">From the brain</h2>
+            </header>
+            <template v-if="board.personal">
+              <QuestLines :quests="[board.personal]" where="quests" />
+              <p class="cv-muted">
+                Your focus key this week, trained in your adaptive sessions.
+              </p>
+            </template>
+            <div v-else class="state state--empty">
+              <p class="state__h">No personal quest yet</p>
+              <p>Your first adaptive session of the week sets one.</p>
+            </div>
+          </section>
+          <section>
+            <header class="cv-h">
+              <h2 class="cv-label">Your goals</h2>
+              <button
+                type="button"
+                class="btn btn--sm"
+                @click="app.goSettings('goals')"
+              >
+                Edit goals
+              </button>
+            </header>
+            <div v-if="goals" class="stack goals">
+              <ProgressMeter :meter="goals.today" />
+              <ProgressMeter :meter="goals.week" />
+              <p class="cv-muted">
+                Set your own, or let Suggest pick one from your recent days.
+              </p>
+            </div>
+          </section>
+        </div>
+        <div v-if="overview.quests_error" class="state state--error">
+          <p class="state__h">Quests could not be loaded</p>
+          <p>A rule file has an error. Practice still counts.</p>
+          <div class="state__a">
+            <button type="button" class="btn" @click="app.goSettings('data')">
+              Open data settings
             </button>
-            <span class="muted" style="font-size: var(--text-xs)"
-              >Set your own, or let Suggest pick one from your recent
-              days.</span
-            >
           </div>
         </div>
-      </section>
-
-      <div v-if="overview.quests_error" class="state state--error s12">
-        <p class="state__h">Quests could not be loaded</p>
-        <p>A rule file has an error. Practice still counts.</p>
-      </div>
-      <div v-else-if="noQuests" class="state state--empty s12">
-        <p class="state__h">No quests right now</p>
-        <p>New daily quests appear tomorrow.</p>
-      </div>
-      <template v-else-if="board">
-        <section class="sec s6">
-          <header class="sec__h"><h2>Daily</h2></header>
-          <QuestList :quests="board.daily" where="quests" />
-        </section>
-        <section class="sec s6">
-          <header class="sec__h"><h2>Weekly</h2></header>
-          <QuestList :quests="board.weekly" where="quests" />
-        </section>
+        <div v-else-if="noQuests" class="state state--empty">
+          <p class="state__h">No quests right now</p>
+          <p>New daily quests appear tomorrow.</p>
+        </div>
+        <div v-else-if="board" class="cv-pair">
+          <section v-if="board.daily.length > 0">
+            <header class="cv-h"><h2 class="cv-label">Daily</h2></header>
+            <QuestLines :quests="board.daily" where="quests" />
+          </section>
+          <section v-if="board.weekly.length > 0">
+            <header class="cv-h"><h2 class="cv-label">Weekly</h2></header>
+            <QuestLines :quests="board.weekly" where="quests" />
+          </section>
+        </div>
       </template>
     </div>
   </AppShell>

@@ -22,7 +22,7 @@ export function amountText(unit: ChallengeUnit | null, value: number): string {
   }
 }
 
-/** A result as a cell or a line: a failed No errors run says so. */
+/** A result as a line: a failed No errors run says so. */
 export function resultText(
   unit: ChallengeUnit | null,
   result: RunResult | null,
@@ -32,6 +32,27 @@ export function resultText(
   }
   const amount = amountText(unit, result.value);
   return result.passed === false ? `Not passed, ${amount}` : amount;
+}
+
+/** A number at the end of a row, over what it counts. */
+export interface RowFigure {
+  value: string;
+  of: string;
+}
+
+/** The best run of a challenge: "312" over "characters", or `null` before the first run. */
+export function resultFigure(
+  unit: ChallengeUnit | null,
+  result: RunResult | null,
+): RowFigure | null {
+  if (result === null) {
+    return null;
+  }
+  if (unit === "percent") {
+    return { value: amountText(unit, result.value), of: "accuracy" };
+  }
+  const [value, of = ""] = amountText(unit, result.value).split(" ");
+  return { value, of: result.passed === false ? `${of}, not passed` : of };
 }
 
 /**
@@ -70,15 +91,15 @@ export interface GhostRow {
   text: string;
   /** "Ghost set on Oct 29." */
   set: string;
-  best: string;
+  best: RowFigure;
 }
 
-/** A row of the Ghost table on the Challenges tab. */
+/** A row of the ghosts on the Challenges tab. */
 export function ghostRow(item: GhostItem, now: Date = new Date()): GhostRow {
   return {
     sid: item.sid,
     text: textLabel(item.source, item.passage_source),
     set: `Ghost set on ${earnedOn(item.ts, now)}.`,
-    best: `${Math.round(item.wpm)} WPM`,
+    best: { value: String(Math.round(item.wpm)), of: "WPM" },
   };
 }

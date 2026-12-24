@@ -22,8 +22,11 @@ export type Screen =
   | "progress"
   | "settings";
 
-/** The tabs of the Progress screen. Challenges join later in stage 4, Events in stage 5. */
+/** The tabs of the Progress screen. Events join in stage 5. */
 export type ProgressTab = "achievements" | "quests" | "challenges";
+
+/** The sections of Settings that other screens link to. */
+export type SettingsPart = "goals" | "data";
 
 export const useAppStore = defineStore("app", () => {
   const info = ref<AppInfo | null>(null);
@@ -38,6 +41,8 @@ export const useAppStore = defineStore("app", () => {
   const onboarding = ref(false);
   const testStep = ref(false);
   const progressTab = ref<ProgressTab>("achievements");
+  /** Where Settings opens when a link named one of its sections. The screen clears it. */
+  const settingsPart = ref<SettingsPart | null>(null);
 
   async function loadInfo(): Promise<void> {
     try {
@@ -59,6 +64,12 @@ export const useAppStore = defineStore("app", () => {
     screen.value = "progress";
   }
 
+  /** Settings, scrolled to one of its sections. */
+  function goSettings(part: SettingsPart): void {
+    settingsPart.value = part;
+    screen.value = "settings";
+  }
+
   return {
     info,
     error,
@@ -67,8 +78,10 @@ export const useAppStore = defineStore("app", () => {
     onboarding,
     testStep,
     progressTab,
+    settingsPart,
     loadInfo,
     go,
     goProgress,
+    goSettings,
   };
 });

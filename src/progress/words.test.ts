@@ -18,10 +18,10 @@ import {
   questFigure,
   questMeter,
   questNote,
-  questTag,
-  streakHead,
+  streakDays,
   streakKept,
   streakLine,
+  streakMeter,
   streakToday,
   xpRows,
 } from "./words";
@@ -201,25 +201,42 @@ describe("quests", () => {
 
   it("splits the figure of a row and says when it is done", () => {
     expect(questFigure(quest({}))).toEqual({ value: "7", of: "of 10 min" });
-    expect(questNote(quest({}))).toBe("Daily");
-    expect(questNote(quest({ period: "weekly", done: true }))).toBe(
+    expect(questNote(quest({}), "home")).toBe("Daily");
+    expect(questNote(quest({ period: "weekly", done: true }), "home")).toBe(
       "Weekly. Done",
     );
-    expect(questNote(quest({ period: "personal", now_ms: 411.6 }))).toBe(
-      "From the brain. Now 412 ms",
+    expect(
+      questNote(quest({ period: "personal", now_ms: 411.6 }), "home"),
+    ).toBe("From the brain. Now 412 ms");
+  });
+
+  it("says on the Quests tab when a quest ends and what it is worth", () => {
+    expect(questNote(quest({}), "quests")).toBe("Today. 20 XP");
+    expect(questNote(quest({ period: "weekly", xp: 60 }), "quests")).toBe(
+      "Until Sunday. 60 XP",
+    );
+    expect(questNote(quest({ done: true }), "quests")).toBe(
+      "Done. 20 XP earned",
     );
   });
 
-  it("tags by kind on Home and by deadline on the Quests tab", () => {
-    expect(questTag(quest({}), "home")).toBe("Daily");
-    expect(questTag(quest({}), "quests")).toBe("Today");
-    expect(questTag(quest({ period: "weekly" }), "quests")).toBe(
-      "Until Sunday",
+  it("says where a personal quest started", () => {
+    const personal = quest({
+      period: "personal",
+      xp: 30,
+      value: 24,
+      goal: 44,
+      unit: "ms",
+      gram: "e",
+      target_ms: 392,
+      now_ms: 411.6,
+    });
+    expect(questNote(personal, "quests")).toBe(
+      "Now 412 ms, from 436 ms. 30 XP",
     );
-    expect(questTag(quest({ period: "personal" }), "home")).toBe(
-      "From the brain",
+    expect(questNote({ ...personal, now_ms: null }, "quests")).toBe(
+      "Not measured yet. 30 XP",
     );
-    expect(questTag(quest({ period: "personal" }), "quests")).toBe("Personal");
   });
 });
 
@@ -288,12 +305,25 @@ describe("streak", () => {
     );
   });
 
-  it("heads the Progress page", () => {
-    expect(streakHead(streak({}), true)).toBe(
-      "Streak 23 days, one freeze left",
-    );
-    expect(streakHead(streak({ days: 1 }), false)).toBe("Streak 1 day");
-    expect(streakHead(streak({ days: 0 }), true)).toBe("Streak 0 days");
+  it("opens the Quests tab with the days", () => {
+    expect(streakDays(streak({}))).toBe("days in a row");
+    expect(streakDays(streak({ days: 1 }))).toBe("day so far");
+    expect(streakDays(streak({ days: 0 }))).toBe("days, for now");
+  });
+
+  it("measures what is left of today until it counts", () => {
+    const goals: Goals = {
+      today_minutes: 3.4,
+      goal_minutes: 20,
+      week_sessions: 1,
+      goal_sessions: 5,
+      suggested_minutes: null,
+    };
+    expect(streakMeter(streak({ today: false }), goals)).toMatchObject({
+      label: "Until today counts",
+      text: "3 of 5 min",
+    });
+    expect(streakMeter(streak({}), goals)).toBeNull();
   });
 });
 
@@ -354,13 +384,15 @@ describe("achievements", () => {
     ).toBe("61 of 100");
     expect(
       achievementMeter(
-        achievement({ value: 96.48, goal: 97, unit: "percent" }),
+        achievement({ value: 96.48, goal: 97, unit: "accuracy" }),
       ),
-    ).toMatchObject({ label: "Best session", text: "96.4 of 97%" });
+    ).toMatchObject({ label: "Best accuracy", text: "96.4 of 97%" });
     expect(
-      achievementMeter(achievement({ value: 52.6, goal: 60, unit: "wpm" }))
-        ?.text,
-    ).toBe("52 of 60 WPM");
+      achievementMeter(achievement({ value: 52.6, goal: 60, unit: "speed" })),
+    ).toMatchObject({ label: "Best speed", text: "52 of 60 WPM" });
+    expect(
+      achievementMeter(achievement({ value: 45, goal: 50, unit: "wpm" })),
+    ).toMatchObject({ label: "Best run", text: "45 of 50 WPM" });
     expect(
       achievementMeter(achievement({ value: 212, goal: 500, unit: "chars" })),
     ).toMatchObject({ label: "Best run", text: "212 of 500" });
@@ -395,8 +427,8 @@ describe("achievements", () => {
   });
 
   it("heads the tab with the level", () => {
-    expect(levelHead({ level: 14, total: 0, into: 2340, need: 3000 })).toBe(
-      "Level 14, 2,340 of 3,000 XP",
+    expect(levelHead({ level: 14, total: 0, into: 2340, need: 3100 })).toBe(
+      "Level 14, 2,340 of 3,100 XP",
     );
   });
 });

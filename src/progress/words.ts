@@ -162,26 +162,35 @@ export function questFigure(quest: Quest): { value: string; of: string } {
   return { value, of: `of ${of}` };
 }
 
-/** The line under a quest on Home. */
-export function questNote(quest: Quest): string {
-  const kind = questTag(quest, "home");
-  if (quest.done) {
-    return `${kind}. Done`;
-  }
-  return quest.period === "personal"
-    ? `${kind}. ${questMeter(quest).label}`
-    : kind;
-}
+/** Home names the kind of a quest, the Quests tab says when it ends and what it is worth. */
+export type QuestPlace = "home" | "quests";
 
-/** The tag beside a quest. Home names the kind, the Quests tab names when it ends. */
-export function questTag(quest: Quest, where: "home" | "quests"): string {
-  if (quest.period === "personal") {
-    return where === "home" ? "From the brain" : "Personal";
-  }
+const QUEST_KINDS = {
+  daily: "Daily",
+  weekly: "Weekly",
+  personal: "From the brain",
+} as const;
+
+/** The line under a quest. */
+export function questNote(quest: Quest, where: QuestPlace): string {
+  const now = questMeter(quest).label;
   if (where === "home") {
-    return quest.period === "daily" ? "Daily" : "Weekly";
+    const kind = QUEST_KINDS[quest.period];
+    if (quest.done) {
+      return `${kind}. Done`;
+    }
+    return quest.period === "personal" ? `${kind}. ${now}` : kind;
   }
-  return quest.period === "daily" ? "Today" : "Until Sunday";
+  if (quest.done) {
+    return `Done. ${quest.xp} XP earned`;
+  }
+  if (quest.period !== "personal") {
+    return `${quest.period === "daily" ? "Today" : "Until Sunday"}. ${quest.xp} XP`;
+  }
+  // The goal is the whole way down to the target, so the two give the time it started from.
+  return quest.now_ms === null || quest.target_ms === null
+    ? `${now}. ${quest.xp} XP`
+    : `${now}, from ${Math.round(quest.target_ms + quest.goal)} ms. ${quest.xp} XP`;
 }
 
 export function daysText(days: number): string {
@@ -254,16 +263,29 @@ export function questGoal(quest: Quest): MeterView {
   };
 }
 
-/** "Streak 23 days, one freeze left" on the Progress page. */
-export function streakHead(streak: Streak, freeze: boolean): string {
-  const head = `Streak ${daysText(streak.days)}`;
-  if (!freeze || streak.days === 0) {
-    return head;
+/** What follows the number of days in the opening of the Quests tab. */
+export function streakDays(streak: Streak): string {
+  if (streak.days === 0) {
+    return "days, for now";
   }
-  const left =
-    ["no freezes", "one freeze", "two freezes"][streak.freezes] ??
-    "two freezes";
-  return `${head}, ${left} left`;
+  return streak.days === 1 ? "day so far" : "days in a row";
+}
+
+/** How far today is from counting for the streak, or `null` once it counts. */
+export function streakMeter(streak: Streak, goals: Goals): MeterView | null {
+  return streak.today
+    ? null
+    : {
+        label: "Until today counts",
+        value: Math.min(goals.today_minutes, STREAK_MINUTES),
+        max: STREAK_MINUTES,
+        text: outOf(
+          Math.min(goals.today_minutes, STREAK_MINUTES),
+          STREAK_MINUTES,
+          "min",
+        ),
+        done: false,
+      };
 }
 
 export function goalMeters(goals: Goals): {
@@ -305,8 +327,12 @@ const ACHIEVEMENT_UNITS: Record<AchievementUnit, [string, string]> = {
   level: ["Level", ""],
   quests: ["Quests", ""],
   letters: ["Letters", ""],
-  percent: ["Best session", "%"],
-  wpm: ["Best session", "WPM"],
+  accuracy: ["Best accuracy", "%"],
+  rhythm: ["Best rhythm", "%"],
+  speed: ["Best speed", "WPM"],
+  // A challenge: Blind mode, then the speed ladder.
+  percent: ["Best run", "%"],
+  wpm: ["Best run", "WPM"],
   minutes: ["Longest session", "min"],
   chars: ["Best run", ""],
   ms: ["Best gain", "ms"],
@@ -324,7 +350,7 @@ export function achievementMeter(achievement: Achievement): MeterView | null {
   const [label, after] = ACHIEVEMENT_UNITS[unit];
   // A percentage keeps one decimal, so 96.4 of 97% does not read as 96 of 97%.
   const shown = (n: number) =>
-    unit === "percent"
+    after === "%"
       ? (Math.floor(n * 10 + 1e-9) / 10).toLocaleString("en")
       : amount(n, unit);
   const numbers = `${shown(value)} of ${shown(goal)}`;
@@ -378,7 +404,7 @@ export function achievementGroups(items: Achievement[]): AchievementGroups {
   };
 }
 
-/** "Level 14, 2,340 of 3,000 XP" at the head of the Achievements tab. */
+/** "Level 14, 2,340 of 3,100 XP" over the opening of the Achievements tab. */
 export function levelHead(level: Level): string {
   return `Level ${level.level}, ${level.into.toLocaleString("en")} of ${level.need.toLocaleString("en")} XP`;
 }

@@ -4,6 +4,7 @@ import {
   amountText,
   beats,
   ghostRow,
+  resultFigure,
   resultText,
   textLabel,
 } from "./challenges";
@@ -26,6 +27,26 @@ describe("challenge results", () => {
       "312 characters",
     );
     expect(resultText("wpm", null)).toBe("—");
+  });
+
+  it("splits a best run into a figure and what it counts", () => {
+    expect(resultFigure("chars", { value: 1312, passed: true })).toEqual({
+      value: "1,312",
+      of: "characters",
+    });
+    expect(resultFigure("chars", { value: 87, passed: false })).toEqual({
+      value: "87",
+      of: "characters, not passed",
+    });
+    expect(resultFigure("percent", { value: 94.2, passed: null })).toEqual({
+      value: "94.2%",
+      of: "accuracy",
+    });
+    expect(resultFigure("wpm", { value: 45, passed: null })).toEqual({
+      value: "45",
+      of: "WPM",
+    });
+    expect(resultFigure("wpm", null)).toBeNull();
   });
 
   it("ranks a passed run above a longer failed one, like the core", () => {
@@ -75,7 +96,7 @@ describe("ghost races", () => {
       sid: "s1",
       text: "50 words, top 200",
       set: "Ghost set on Oct 29.",
-      best: "71 WPM",
+      best: { value: "71", of: "WPM" },
     });
   });
 });

@@ -16,7 +16,6 @@ import "@fontsource/jetbrains-mono/latin-500.css";
 import "./styles/fonts.css";
 import "../design/paper/tokens.css";
 import "./styles/paper.css";
-import "./styles/legacy.css";
 
 /**
  * The window is still hidden here. The first screen and its theme are settled before anything is
