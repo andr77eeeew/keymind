@@ -1,0 +1,161 @@
+<header class="lab-top">
+  <h1>Figure lab</h1>
+  <nav class="tabs" aria-label="Parts of the lab">
+    <a href="#screens">Screens</a><a href="#events">Events</a><a href="#typing">Typing</a><a href="#light">Light</a><a href="#relief">After Relief</a><a href="#choices">Choices</a>
+  </nav>
+  <div class="lab-tools">
+    <label class="check"><input type="checkbox" id="dark"><span>Dark</span></label>
+    <label class="check"><input type="checkbox" id="saving"><span>Power saving</span></label>
+    <button type="button" class="btn btn--sm btn--primary" data-copy>Copy choices</button>
+  </div>
+</header>
+<p class="visually-hidden" id="said" role="status"></p>
+<noscript><p>This page needs JavaScript: it draws every figure itself.</p></noscript>
+<main>
+
+<section class="tab" id="tab-screens" aria-labelledby="h-screens" hidden>
+  <h2 class="visually-hidden" id="h-screens">Screens and modes</h2>
+  <div class="split">
+    <fieldset class="map"><legend class="label">Screen</legend><div id="map"></div></fieldset>
+    <div class="split__main">
+      <div class="stage" data-host="screens"><div class="mock" id="mock"></div></div>
+      <div class="desk">
+        <label class="pickscreen"><span class="label">Screen</span><select id="map-select"></select></label>
+        <fieldset class="picks"><legend class="label"><span id="figure-of"></span></legend><div class="figs" id="figs"></div></fieldset>
+        <fieldset class="picks"><legend class="visually-hidden">Paint</legend><div class="paints" id="paints"></div></fieldset>
+        <div class="rowwrap"><p class="note">Arrow keys go through the list, and the figure flows from screen to screen.</p><button type="button" class="link" id="map-reset">Back to the starting map</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tab" id="tab-events" aria-labelledby="h-events" hidden>
+  <h2 class="visually-hidden" id="h-events">Events</h2>
+  <div class="stage" data-host="events">
+    <div class="mock mock--events">
+      <div class="lead">
+        <div class="slot" data-slot="start"></div>
+        <div id="event-words" aria-live="polite" aria-atomic="true"><p class="label" id="event-label"></p><p class="headline" id="event-head"></p><p class="body" id="event-body"></p></div>
+        <div class="actions"><button type="button" class="btn btn--primary" data-event="start" id="event-start">Start session</button></div>
+      </div>
+      <div class="side">
+        <p class="label">On this screen</p>
+        <ul class="lines">
+          <li class="line" id="row-files"><span class="line__t"><b>Your files</b><small id="files-note">Walden, read to 36%</small></span><span class="line__fig" id="files-count">1</span></li>
+          <li class="line" id="row-reward"><span class="line__t"><b><span id="reward-name">Warm hands</span></b><small>Finish 10 sessions</small></span><span class="line__fig" id="reward-state">9 of 10</span></li>
+          <li class="line" id="row-stats"><span class="line__t"><b>Statistics</b><small id="stats-note">Up to date</small></span><span class="line__fig">58 WPM</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="desk">
+    <div class="rowwrap">
+      <button type="button" class="btn btn--sm" data-event="import-one">Import a file</button>
+      <button type="button" class="btn btn--sm" data-event="import-three">Import three files</button>
+      <button type="button" class="btn btn--sm" data-event="done">Import done</button>
+      <button type="button" class="btn btn--sm" data-event="failed">Import failed</button>
+      <button type="button" class="btn btn--sm" data-event="rebuild">Rebuild statistics</button>
+      <button type="button" class="btn btn--sm" data-event="error">Error</button>
+      <button type="button" class="btn btn--sm" data-event="reward">Reward</button>
+      <button type="button" class="btn btn--sm" data-event="start-button">Start</button>
+    </div>
+    <div class="rowwrap">
+      <label class="inline"><span class="label">On screen before it</span><select id="event-base"></select></label>
+      <button type="button" class="link" data-event="rest">Back to rest</button>
+    </div>
+    <p class="note">An import ends by itself after a few seconds, or at once with Import done or Import failed. A single file has no known length, so sheets land while it is read and nothing says how much is left. The words under the figure always say the same as the figure.</p>
+  </div>
+</section>
+
+<section class="tab" id="tab-typing" aria-labelledby="h-typing" hidden>
+  <h2 class="visually-hidden" id="h-typing">The typing screen</h2>
+  <div class="stage stage--typing" data-host="typing" data-still>
+    <div class="type" id="type">
+      <div class="type__room"><div class="slot" data-slot="end" id="type-slot"></div></div>
+      <div class="type__bar"><span><b id="type-mode"></b> <span class="muted" id="type-detail"></span></span><span class="type__stat" id="type-state"></span></div>
+      <div class="story" id="type-story" role="progressbar" aria-label="Progress through the text" aria-valuemin="0" aria-valuemax="100"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+      <div class="type__text" id="type-text" tabindex="0" role="group" aria-label="Text to type. Letters move the cursor."></div>
+    </div>
+  </div>
+  <div class="desk">
+    <div class="rowwrap">
+      <button type="button" class="btn btn--sm" id="type-fifth">Type a fifth</button>
+      <button type="button" class="btn btn--sm" id="type-pause">Pause</button>
+      <button type="button" class="btn btn--sm" id="type-end">To the end</button>
+      <button type="button" class="btn btn--sm" id="type-again">Start again</button>
+      <p class="counter" id="type-frames"></p>
+    </div>
+    <div class="rowwrap">
+      <label class="inline"><span class="label">Mode</span><select id="type-as"></select></label>
+      <label class="inline"><span class="label">Figure</span><select id="type-figure"></select></label>
+      <label class="inline"><span class="label">Paint</span><select id="type-paint"></select></label>
+      <label class="inline"><span class="label">A step</span><select id="type-step"><option value="both">adds paint and turns the light</option><option value="build">adds paint</option><option value="turn">turns the light</option></select></label>
+    </div>
+    <p class="note">Click the text and type, or use the buttons. The figure is one frame. It is drawn again at each fifth of the text, on pause, after it and at the end, and the count above shows that nothing is drawn in between. Zen has no steps. The light does not follow the pointer here.</p>
+  </div>
+</section>
+
+<section class="tab" id="tab-light" aria-labelledby="h-light" hidden>
+  <h2 class="visually-hidden" id="h-light">The light under the pointer</h2>
+  <div class="stage" data-host="light">
+    <div class="mock mock--light">
+      <div class="lead">
+        <div class="slot" data-slot="start"></div>
+        <p class="headline">Move the pointer over these words</p>
+        <p class="body">Ink has to stay at 12:1 or more, wherever the light is.</p>
+        <p class="muted">Muted text has to stay at 4.5:1 or more. The light goes out over a control.</p>
+        <div class="actions"><button type="button" class="btn btn--primary">A button</button><button type="button" class="btn">Another one</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="desk">
+    <div class="lights" id="lights"></div>
+    <div class="rowwrap">
+      <label class="inline"><span class="label">Size</span><select id="light-size"><option value="110">110 px</option><option value="150">150 px</option><option value="210">210 px</option></select></label>
+      <label class="check"><input type="checkbox" id="light-on"><span>Full strength on the figure, where no text stands</span></label>
+      <button type="button" class="btn btn--sm" id="light-best">Set the strongest that passes</button>
+    </div>
+    <p class="note">100% is as strong as the light in the app today. The figures are read from the drawn paper, at the worst 8 px square, for the worst of the five paints, and a ripple counts too. The size is the distance at which a third of the light is left; it is the same in every window.</p>
+  </div>
+</section>
+
+<section class="tab tab--page" id="tab-relief" aria-labelledby="h-relief" hidden>
+  <h2 class="visually-hidden" id="h-relief">What replaces the last of Relief</h2>
+  <section class="band">
+    <header class="band__h"><h3>Your keys</h3><div class="rowwrap">
+      <div class="seg" role="group" aria-label="Show"><button type="button" data-metric="speed" aria-pressed="true">Speed</button><button type="button" data-metric="errors" aria-pressed="false">Errors</button></div>
+      <label class="inline"><span class="label">Paint</span><select id="keys-paint"></select></label></div></header>
+    <p class="muted" id="keys-note"></p>
+    <div class="keys" id="keys" data-metric="speed" role="img"><canvas class="keys__paint" aria-hidden="true"></canvas><!--KEYS--></div>
+  </section>
+  <section class="band">
+    <header class="band__h"><h3>Achievement tiers</h3></header>
+    <div class="tiers" id="tiers"></div>
+  </section>
+  <section class="band">
+    <header class="band__h"><h3>Messages and empty states</h3></header>
+    <div class="pair">
+      <div><p class="label">Now, a filled card</p><div class="cards" id="cards"></div></div>
+      <div><p class="label">New, a row under an ink rule</p><ul class="lines" id="msgs"></ul></div>
+    </div>
+  </section>
+  <section class="band">
+    <header class="band__h"><h3>App icon</h3></header>
+    <div class="icons" id="icons"></div>
+  </section>
+</section>
+
+<section class="tab tab--page" id="tab-choices" aria-labelledby="h-choices" hidden>
+  <h2 id="h-choices">Your choices</h2>
+  <div class="pair">
+    <div class="stack">
+      <fieldset><legend class="label">Events to build</legend><div id="keep-events" class="checks"></div></fieldset>
+      <fieldset><legend class="label">Replacements to build</legend><div id="keep-parts" class="checks"></div></fieldset>
+      <label class="stack stack--tight"><span class="label">Anything else</span><textarea id="notes" rows="4"></textarea></label>
+      <div class="rowwrap"><button type="button" class="btn btn--primary" data-copy>Copy choices</button><button type="button" class="link" id="reset">Reset everything</button></div>
+    </div>
+    <label class="stack stack--tight"><span class="label">What is copied</span><textarea id="out" rows="26" readonly></textarea></label>
+  </div>
+</section>
+</main>
+
