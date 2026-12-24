@@ -2,7 +2,14 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import PaperFigure from "../components/PaperFigure.vue";
 import StreakFlame from "../components/StreakFlame.vue";
-import type { Figure } from "../figure/scene";
+import { paper } from "../figure/paper";
+import {
+  atFifth,
+  FIFTHS,
+  fifthsDone,
+  typingFigure,
+  typingPlace,
+} from "../figure/typing";
 import { useAppStore } from "../stores/app";
 import { useProgressStore } from "../stores/progress";
 import { useSessionStore } from "../stores/session";
@@ -43,11 +50,20 @@ const isCode = plan.mode === "code";
 const isSymbols = plan.mode === "symbols";
 /** Code and Symbols show the time lost after a symbol (ADR-0017). */
 const showsRecovery = isCode || isSymbols;
-/** One frame, whatever the setting says: nothing moves on its own here (ADR-0004). */
-const FIGURE: Figure = isZen
-  ? { shape: "glow", paint: "amber", place: { x: 0.5, y: -170, size: 380 } }
-  : { shape: "sphere", paint: "amber", place: { x: 0.94, y: -20, size: 260 } };
 const isTimed = plan.seconds !== undefined;
+/** Nothing moves on its own here, whatever the setting says (ADR-0004). */
+const chosen = typingFigure(
+  plan.mode,
+  settings.settings.typing_figure,
+  settings.settings.typing_colour,
+);
+const figure = { ...chosen, place: typingPlace(plan.mode, chosen.shape) };
+/** The figure follows the text in steps of one frame (ADR-0022). Zen has no end to go to. */
+const hasSteps = !isZen && settings.settings.reactions;
+/** A constant: a new object on each render would take the figure back to its start. */
+const opening = hasSteps ? atFifth(figure, 0, false) : figure;
+let fifths = 0;
+let faded = false;
 
 const MODE_NAMES: Record<SessionPlan["mode"], string> = {
   adaptive: "Adaptive",
@@ -132,9 +148,20 @@ let resumeFocus: ReturnType<typeof setTimeout> | null = null;
 let ending = false;
 let skipped = false;
 
+/** Off the path of a key press: only the live timer, a pause and the end of a session call it. */
+function stepFigure(nextFifths: number, nextFaded: boolean): void {
+  if (hasSteps && (nextFifths !== fifths || nextFaded !== faded)) {
+    fifths = nextFifths;
+    faded = nextFaded;
+    paper.step(atFifth(figure, fifths, faded));
+  }
+}
+
 // The figures and the message are written directly: they change during typing, and Vue stays off
 // that path, as ADR-0004 explains.
 function showLive(stats: LiveStats): void {
+  // Backspace over the border of a fifth does not take the paint away again.
+  stepFigure(Math.max(fifths, fifthsDone(stats.progress, isTimed)), faded);
   if (timeEl.value) {
     // A countdown rounds up, so it reaches 00:00 only when the time is really over.
     timeEl.value.textContent = clockText(
@@ -194,7 +221,12 @@ function open(): void {
       live: showLive,
       message: showMessage,
       paused: onPaused,
-      ended: (sid, _reason, saved) => void onEnded(next, sid, saved),
+      ended: (sid, reason, saved) => {
+        if (reason === "completed") {
+          stepFigure(FIFTHS, false);
+        }
+        void onEnded(next, sid, saved);
+      },
     },
   });
   const stream = streamEl.value as HTMLElement;
@@ -208,6 +240,7 @@ function open(): void {
   );
   session = next;
   setActiveSession(next);
+  stepFigure(0, false);
   showLive({
     seconds: plan.seconds ?? 0,
     wpm: 0,
@@ -219,6 +252,7 @@ function open(): void {
 
 function onPaused(reason: PauseReason): void {
   pauseText.value = PAUSE_TEXT[reason];
+  stepFigure(fifths, true);
   const dialog = dialogEl.value;
   if (!dialog) {
     return;
@@ -281,6 +315,7 @@ function onBlur(): void {
 
 function resume(): void {
   closeDialog();
+  stepFigure(fifths, false);
   session?.resume();
 }
 
@@ -317,6 +352,11 @@ onMounted(async () => {
     return;
   }
   open();
+  // Now the lines are placed, so it is known how much room there is above them. The text of Zen has the
+  // whole window, and its old lines fade out under the figure.
+  if (!isZen) {
+    paper.keepAbove(windowEl.value ?? null);
+  }
   window.addEventListener("keydown", onKeyDown, { capture: true });
   window.addEventListener("keyup", onKeyUp, { capture: true });
   window.addEventListener("blur", onBlur);
@@ -324,6 +364,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   closed = true;
+  paper.keepAbove(null);
   if (resumeFocus !== null) {
     clearTimeout(resumeFocus);
   }
@@ -338,7 +379,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="app" :class="{ 'app--zen': isZen }">
-    <PaperFigure :figure="FIGURE" still />
+    <PaperFigure :figure="opening" still />
     <h1 class="visually-hidden">{{ title }}</h1>
     <header class="bar">
       <div class="bar__group">

@@ -52,7 +52,7 @@ watch([marks, () => props.few], paint, { flush: "post" });
 onBeforeUnmount(() => {
   sizes?.disconnect();
   if (canvas.value) {
-    paper.removeSpray(canvas.value);
+    paper.removePicture(canvas.value);
   }
 });
 </script>

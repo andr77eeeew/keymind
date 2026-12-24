@@ -11,6 +11,8 @@ const DEFAULTS: Settings = {
   theme: "system",
   paper_figure: "live",
   reactions: true,
+  typing_figure: "mode",
+  typing_colour: "figure",
   live_figures: true,
   theme_chosen: false,
   letters: "gradual",
