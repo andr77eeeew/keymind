@@ -5,6 +5,7 @@ import { brainNext } from "../typing/api";
 import AppShell from "../components/AppShell.vue";
 import FigureSlot from "../components/FigureSlot.vue";
 import SegControl from "../components/SegControl.vue";
+import { useModePreview } from "../components/modePreview";
 import { useAppStore } from "../stores/app";
 import { useSessionStore } from "../stores/session";
 import { useSettingsStore } from "../stores/settings";
@@ -24,6 +25,7 @@ import type { Mode } from "../typing/types";
 const app = useAppStore();
 const session = useSessionStore();
 const settings = useSettingsStore();
+const { pointed, point } = useModePreview();
 
 const rail: { mode: Mode; label: string }[] = [
   { mode: "adaptive", label: "Adaptive" },
@@ -285,7 +287,7 @@ function confirmDelete(id: string): void {
 </script>
 
 <template>
-  <AppShell>
+  <AppShell :mode="pointed ?? session.mode">
     <div class="cv cv--setup">
       <header class="cv-head">
         <div class="cv-lead">
@@ -307,6 +309,10 @@ function confirmDelete(id: string): void {
             href="#"
             :aria-current="session.mode === item.mode ? 'page' : undefined"
             @click.prevent="session.mode = item.mode"
+            @pointerenter="point(item.mode)"
+            @pointerleave="point(null)"
+            @focusin="point(item.mode)"
+            @focusout="point(null)"
             ><span>{{ item.label }}</span></a
           >
         </nav>

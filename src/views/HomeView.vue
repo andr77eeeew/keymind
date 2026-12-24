@@ -8,6 +8,7 @@ import SegControl from "../components/SegControl.vue";
 import SessionLines from "../components/SessionLines.vue";
 import SprayKeys from "../components/SprayKeys.vue";
 import StreakFlame from "../components/StreakFlame.vue";
+import { useModePreview } from "../components/modePreview";
 import { nextLead } from "../brain/view";
 import { goalMeters, streakLine } from "../progress/words";
 import { METRICS, type Metric } from "../stats/heat";
@@ -31,6 +32,7 @@ const stats = useStatsStore();
 const brain = useBrainStore();
 const progress = useProgressStore();
 const settings = useSettingsStore();
+const { pointed, point } = useModePreview();
 const primaryButton = useTemplateRef<HTMLButtonElement>("primary");
 
 const primary = computed(() => session.home.primary);
@@ -162,7 +164,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppShell>
+  <AppShell :mode="pointed">
     <div class="cv">
       <div class="cv-hero">
         <div class="cv-lead">
@@ -261,6 +263,10 @@ onMounted(() => {
                 v-for="row in session.home.others"
                 :key="row.used.mode"
                 class="line"
+                @pointerenter="point(row.used.mode)"
+                @pointerleave="point(null)"
+                @focusin="point(row.used.mode)"
+                @focusout="point(null)"
               >
                 <span class="line__t">
                   <b>{{ row.name }}</b>

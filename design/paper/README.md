@@ -121,8 +121,8 @@ Setup, the summaries of Words, Texts and Zen, saved summaries and onboarding.
   primary only after a challenge.
 - **The layout step sizes its keyboard to the window,** so Continue stays in view.
 - **The menu bar is clear while the page is at its top,** so the figure shows through it. Once the
-  page scrolls, the bar fills with paper over the first 48 px; the scroll position drives it, so
-  nothing runs while the page is still.
+  page scrolls, the bar fills with paper. In the app the fill fades out below the bar, because a straight
+  edge cut the figure in two.
 - **The next step is a big pill:** the primary action and Change setup at 56 px, Back to home a
   link.
 
@@ -132,7 +132,8 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
 
 - **The figure follows the section:** amber on Home, blue on Statistics, lilac on the Brain, teal on
   the adaptive summary. `shell()` picks it from the menu item, so a new screen in a section gets it
-  without asking. The Brain has the halo, every other section the sphere.
+  without asking. The Brain has the halo, every other section the sphere. The app goes further: each
+  screen and mode has a figure of its own (ADR-0022), as the figure lab shows.
 - **Home** opens with the key the next session works on. The five other modes, each with what it would
   repeat, and Recent sessions are the rows beside it; the painted
   keyboard, level, streak, goals, quests and the event follow in bands.

@@ -2,57 +2,66 @@ import { describe, expect, it } from "vitest";
 import {
   frameIsDue,
   hexToRgb,
-  placeInCorner,
-  placeInSlot,
-  toShape,
-  type Figure,
+  sceneInCorner,
+  sceneInSlot,
+  SHAPE_IDS,
+  type FigureShape,
 } from "./scene";
 
-const FIGURE: Figure = {
-  shape: "sphere",
-  paint: "amber",
-  x: 0.95,
-  y: -60,
-  size: 220,
-};
+describe("sceneInCorner", () => {
+  const place = { x: 0.95, y: -60, size: 220 };
+  const size = (width: number) =>
+    sceneInCorner("sphere", place, width).shape[3];
 
-describe("toShape", () => {
-  it("puts the middle of the paper at zero, with y upwards", () => {
-    const middle = { x: 0.5, y: 400, size: 220 };
-    expect(toShape("sphere", middle, 1100, 800)).toEqual([0, 0, 0, 0.2]);
-    const [, x, y] = toShape("sphere", FIGURE, 1100, 800);
-    expect(x).toBeCloseTo(0.45);
-    expect(y).toBeCloseTo(460 / 1100);
-  });
-});
-
-describe("placeInCorner", () => {
   it("shrinks with a narrow window, down to 60%, and never grows", () => {
-    expect(placeInCorner(FIGURE, 1920).size).toBeCloseTo(220);
-    expect(placeInCorner(FIGURE, 880).size).toBeCloseTo(176);
-    expect(placeInCorner(FIGURE, 500).size).toBeCloseTo(132);
+    expect(size(1920)).toBeCloseTo(220);
+    expect(size(880)).toBeCloseTo(176);
+    expect(size(500)).toBeCloseTo(132);
+  });
+
+  it("stands at its share of the width", () => {
+    const { shape } = sceneInCorner("sphere", place, 1000);
+    expect(shape.slice(0, 3)).toEqual([SHAPE_IDS.sphere, 950, -60]);
   });
 });
 
-describe("placeInSlot", () => {
+describe("sceneInSlot", () => {
   // The page is scrolled by 100, so the paper starts above the window.
   const paper = { left: 0, top: -100, width: 1000, height: 700 };
 
-  it("fits the slot and leans to the side it is told", () => {
+  it("fits a body in the slot and leans to the side it is told", () => {
     const slot = { left: 50, top: 0, width: 400, height: 200 };
-    const start = placeInSlot(slot, paper, "start");
-    expect(start.x).toBeCloseTo(0.15);
-    expect(start.y).toBeCloseTo(200);
-    expect(start.size).toBeCloseTo(176);
-    expect(placeInSlot(slot, paper, "end").x).toBeCloseTo(0.35);
+    const [, x, y, size] = sceneInSlot("sphere", slot, paper, "start").shape;
+    expect([x, y]).toEqual([150, 200]);
+    expect(size).toBeCloseTo(136);
+    expect(sceneInSlot("sphere", slot, paper, "end").shape[1]).toBe(350);
   });
 
-  it("stands at the bottom of a slot taller than the largest figure", () => {
+  it("stands at the bottom of a slot taller than the largest body", () => {
     const slot = { left: 0, top: 0, width: 500, height: 600 };
-    const { y, size } = placeInSlot(slot, paper, "start");
-    expect(size).toBeCloseTo(380 * 0.88);
-    expect(y).toBeCloseTo(600 - 190 + 100);
+    const [, , y, size] = sceneInSlot("sphere", slot, paper, "start").shape;
+    expect(size).toBeCloseTo(460 * 0.68);
+    expect(y).toBeCloseTo(600 - 230 + 100);
   });
+
+  it("spreads a shape without an outline over the whole slot", () => {
+    const slot = { left: 100, top: 0, width: 600, height: 300 };
+    const { shape, room, edge } = sceneInSlot("dunes", slot, paper, "end");
+    expect(shape.slice(1, 3)).toEqual([400, 250]);
+    expect(room).toEqual([400, 250, 300, 150]);
+    expect(edge).toBeCloseTo(72);
+  });
+
+  it.each(Object.keys(SHAPE_IDS) as FigureShape[])(
+    "keeps the room of %s inside its slot",
+    (shape) => {
+      const slot = { left: 40, top: 20, width: 300, height: 170 };
+      const { room, edge } = sceneInSlot(shape, slot, paper, "end");
+      expect(room).toEqual([190, 205, 150, 85]);
+      expect(edge).toBeGreaterThan(0);
+      expect(edge).toBeLessThan(85);
+    },
+  );
 });
 
 describe("hexToRgb", () => {
