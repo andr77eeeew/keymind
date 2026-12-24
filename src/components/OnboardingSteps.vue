@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /** The first-launch steps of this stage. Layout joins them at stage 11 (SPEC, "Первый запуск"). */
-defineProps<{ current: "theme" | "relief" }>();
+defineProps<{ current: "theme" | "keys" }>();
 
 const STEPS = [
   { id: "theme", name: "Theme" },
   { id: "test", name: "Starting test" },
-  { id: "relief", name: "Your relief" },
+  { id: "keys", name: "Your keys" },
 ] as const;
 </script>
 

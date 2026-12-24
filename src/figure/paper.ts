@@ -1,3 +1,4 @@
+import type { Spot } from "../stats/spray";
 import {
   frameIsDue,
   hexToRgb,
@@ -5,6 +6,7 @@ import {
   placeInSlot,
   toShape,
   type Figure,
+  type FigurePaint,
   type Place,
   type Rgb,
   type SlotAlign,
@@ -16,6 +18,13 @@ const MAX_DPR = 1.5;
 /** The moment a still figure shows. Any would do; the mockups use this one. */
 const STILL_TIME = 20;
 const TILE_PX = 256;
+/** Bare paper: the figure is out of sight. */
+const NO_FIGURE: Omit<Frame, keyof Colors> = {
+  time: STILL_TIME,
+  shape: [0, 100, 100, 1],
+  pointer: { x: 0, y: 0, on: 0 },
+  ripples: [],
+};
 
 interface Ripple {
   x: number;
@@ -49,6 +58,8 @@ class Paper {
   private figure: Figure | null = null;
   /** The rooms that layouts keep for the figure. During a screen change both screens have theirs. */
   private readonly slots = new Map<HTMLElement, SlotAlign>();
+  /** Keyboards with paint under their keys. Each is one still picture. */
+  private readonly sprays = new Map<HTMLCanvasElement, readonly Spot[]>();
   private live = false;
   private colors: Colors | null = null;
 
@@ -137,6 +148,62 @@ class Paper {
     this.redraw();
   }
 
+  /**
+   * Paint under the weak keys of a keyboard, drawn once on a canvas of its own. The shader of the figure
+   * draws it and the picture is copied, because a second WebGL context would stay for a still image.
+   */
+  spray(target: HTMLCanvasElement, spots: readonly Spot[]): void {
+    this.prepare();
+    this.sprays.set(target, spots);
+    this.drawSpray(target, spots);
+    // The canvas of the figure was borrowed. It is drawn again before the browser shows it.
+    this.redraw();
+  }
+
+  removeSpray(target: HTMLCanvasElement): void {
+    this.sprays.delete(target);
+  }
+
+  private drawSpray(target: HTMLCanvasElement, spots: readonly Spot[]): void {
+    const width = target.clientWidth;
+    const height = target.clientHeight;
+    const pen = target.getContext("2d");
+    if (width === 0 || height === 0 || !pen) {
+      return;
+    }
+    const { shader, canvas } = this;
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    target.width = Math.round(width * dpr);
+    target.height = Math.round(height * dpr);
+    const colors = this.readColors("amber");
+    if (shader && canvas) {
+      shader.resize(target.width, target.height, dpr);
+      if (shader.draw({ ...colors, ...NO_FIGURE, spots })) {
+        pen.drawImage(canvas, 0, 0);
+        return;
+      }
+    }
+    // Without WebGL the paint is smooth.
+    const [r, g, b] = colors.body.map((c) => Math.round(c * 255));
+    pen.scale(dpr, dpr);
+    for (const { x, y, radius, density } of spots) {
+      const paint = pen.createRadialGradient(x, y, 0, x, y, radius * 1.5);
+      paint.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${density * 0.8})`);
+      paint.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+      pen.fillStyle = paint;
+      pen.fillRect(0, 0, width, height);
+    }
+  }
+
+  /** After a new theme or a lost context. */
+  private repaint(): void {
+    this.colors = null;
+    for (const [target, spots] of this.sprays) {
+      this.drawSpray(target, spots);
+    }
+    this.redraw();
+  }
+
   /** The first screen with a figure creates the canvas and the listeners. They stay for the app. */
   private prepare(): void {
     if (this.watching) {
@@ -146,7 +213,7 @@ class Paper {
     this.canvas = document.createElement("canvas");
     this.light = document.createElement("div");
     this.light.className = "paper__light";
-    this.shader = createShader(this.canvas, () => this.redraw());
+    this.shader = createShader(this.canvas, () => this.repaint());
 
     this.sizes = new ResizeObserver(() => this.redraw());
     this.views = new IntersectionObserver((entries) => {
@@ -154,13 +221,13 @@ class Paper {
       this.sync();
     });
     // The theme changes the paper itself.
-    new MutationObserver(() => {
-      this.colors = null;
-      this.redraw();
-    }).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
+    new MutationObserver(() => this.repaint()).observe(
+      document.documentElement,
+      {
+        attributes: true,
+        attributeFilter: ["data-theme"],
+      },
+    );
     this.calm?.addEventListener("change", () => {
       this.redraw();
       this.sync();
@@ -293,7 +360,7 @@ class Paper {
       return;
     }
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-    this.colors ??= this.readColors(figure);
+    this.colors ??= this.readColors(figure.paint);
     host.parentElement?.style.setProperty(
       "--paper-grain",
       this.grain(shader, canvas, this.colors, dpr),
@@ -360,27 +427,20 @@ class Paper {
     }
     const size = Math.round(TILE_PX * dpr);
     shader.resize(size, size, dpr);
-    const empty: Frame = {
-      ...colors,
-      time: STILL_TIME,
-      shape: [0, 100, 100, 1],
-      pointer: { x: 0, y: 0, on: 0 },
-      ripples: [],
-    };
-    shader.draw(empty);
+    shader.draw({ ...colors, ...NO_FIGURE });
     const tile = `url("${canvas.toDataURL()}") 0 0 / ${size / dpr}px`;
     this.tiles.set(key, tile);
     return tile;
   }
 
-  private readColors(figure: Figure): Colors {
+  private readColors(paint: FigurePaint): Colors {
     const style = getComputedStyle(document.documentElement);
     const read = (name: string, fallback: Rgb) =>
       hexToRgb(style.getPropertyValue(name), fallback);
     return {
       ground: read("--color-paper", [0.965, 0.937, 0.89]),
-      body: read(`--paint-${figure.paint}`, [0.93, 0.68, 0.29]),
-      light: read(`--paint-${figure.paint}-light`, [0.97, 0.84, 0.55]),
+      body: read(`--paint-${paint}`, [0.93, 0.68, 0.29]),
+      light: read(`--paint-${paint}-light`, [0.97, 0.84, 0.55]),
     };
   }
 

@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, useTemplateRef } from "vue";
+import { computed, onMounted, ref, useTemplateRef } from "vue";
 import FigureSlot from "../components/FigureSlot.vue";
 import OnboardingSteps from "../components/OnboardingSteps.vue";
 import PaperFigure from "../components/PaperFigure.vue";
-import ReliefMap from "../components/ReliefMap.vue";
+import SegControl from "../components/SegControl.vue";
+import SprayKeys from "../components/SprayKeys.vue";
 import type { Figure } from "../figure/scene";
-import { testFigures, testMap } from "../stats/test";
+import { METRICS, type Metric } from "../stats/heat";
+import { anyKeyMeasured } from "../stats/spray";
+import { testFigures } from "../stats/test";
 import { useAppStore } from "../stores/app";
 import { useSessionStore } from "../stores/session";
 import { useStatsStore } from "../stores/stats";
@@ -26,9 +29,8 @@ const stats = useStatsStore();
 const test = useTestStore();
 const startButton = useTemplateRef<HTMLButtonElement>("start");
 
-const map = computed(() =>
-  test.state === "ready" ? testMap(test.keys) : null,
-);
+const measured = computed(() => anyKeyMeasured(test.keys));
+const keyMetric = ref<Metric>("speed");
 const figures = computed(() =>
   test.state === "ready" && test.row ? testFigures(test.row) : [],
 );
@@ -59,15 +61,15 @@ onMounted(() => startButton.value?.focus());
     <PaperFigure :figure="FIGURE" />
     <header class="top">
       <span class="wordmark">Keymind</span>
-      <OnboardingSteps v-if="app.onboarding" current="relief" />
+      <OnboardingSteps v-if="app.onboarding" current="keys" />
     </header>
     <main class="ob__body">
       <header class="cv-head">
         <div class="cv-lead">
-          <h1><span class="cv-display">This is your starting relief</span></h1>
+          <h1><span class="cv-display">This is where you start</span></h1>
           <p class="cv-body">
-            The higher the ground under a key, the slower or less accurate you
-            are on it.
+            Paint marks the keys that slow you down or go wrong. Training starts
+            with them.
           </p>
           <div v-if="figures.length > 0" class="cv-extra">
             <ul class="tiles">
@@ -85,15 +87,15 @@ onMounted(() => startButton.value?.focus());
         <template v-if="test.unsaved">
           <p class="state__h">The end of the test was not saved</p>
           <p>
-            The keys typed before it are in your journal, but the map needs the
-            whole minute. Take the test again.
+            The keys typed before it are in your journal, but the result needs
+            the whole minute. Take the test again.
           </p>
         </template>
         <template v-else>
           <p class="state__h">The statistics could not be read</p>
           <p>
             Your journal is safe and the test is in it. Rebuild the statistics
-            from it and the map comes back.
+            from it and the result comes back.
           </p>
           <div class="state__a">
             <button
@@ -108,23 +110,28 @@ onMounted(() => startButton.value?.focus());
         </template>
       </div>
       <div v-else-if="test.state === 'loading'" class="sk" aria-busy="true">
-        <span class="visually-hidden">Drawing the map</span>
+        <span class="visually-hidden">Measuring your keys</span>
         <i style="--w: 100%; height: 190px" />
       </div>
       <template v-else>
-        <div v-if="map === null" class="state state--empty">
-          <p class="state__h">Too little was typed to draw a map</p>
+        <div v-if="!measured" class="state state--empty">
+          <p class="state__h">Too little was typed to measure your keys</p>
           <p>
             Each key needs a few presses to measure. Take the test again, or
-            start training: the map grows from every session.
+            start training: every session measures them again.
           </p>
         </div>
-        <ReliefMap
-          v-else
-          :hills="map.hills"
-          :pins="map.pins"
-          :note="map.note"
-        />
+        <section v-else>
+          <header class="cv-h">
+            <h2 class="cv-title">Your keys</h2>
+            <SegControl
+              v-model="keyMetric"
+              label="Measure"
+              :options="METRICS"
+            />
+          </header>
+          <SprayKeys :keys="test.keys" :metric="keyMetric" />
+        </section>
       </template>
 
       <div class="ob__foot">
