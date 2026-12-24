@@ -854,6 +854,12 @@ html[data-embed] .review { display: none; }
   .nav__item[aria-current], .tab[aria-current], .rail__i[aria-current] { text-decoration: underline 2px; text-underline-offset: 0.35em; }
   .pick label:has(input:checked) { outline: 2px solid Highlight; }
   .flame { stroke: CanvasText; }
+  .mark { background: Mark; color: MarkText; }
+  .tier path, .ach.is-locked .tier path { stroke: CanvasText; }
+  .tier text { fill: CanvasText; }
+  .ach.is-earned .tier path { fill: Highlight; }
+  .spray__paint { display: none; }
+  .kbd--spray .key:is([data-h="3"], [data-h="4"], [data-h="5"]) { border-bottom: 4px solid Highlight; }
   .flame.is-lit { fill: CanvasText; }
   .flame__core { fill: Canvas; }
   .paper { display: none; }

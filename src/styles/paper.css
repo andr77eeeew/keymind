@@ -2647,6 +2647,11 @@ html[data-kbd="off"] .rewards {
   .flame {
     stroke: CanvasText;
   }
+  /* The browser colours marked words itself here, and on black they vanished. */
+  .mark {
+    background: Mark;
+    color: MarkText;
+  }
   .tier path,
   .ach.is-locked .tier path {
     stroke: CanvasText;
