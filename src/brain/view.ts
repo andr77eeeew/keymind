@@ -117,6 +117,19 @@ export function whyLine(view: BrainView): string {
   }
 }
 
+/** What the Brain screen says about the key in focus, after the key itself. */
+export function brainHeadline(view: BrainView): string {
+  if (!view.known) {
+    return "the most frequent letter";
+  }
+  if (view.reason !== "new") {
+    return "the weakest open key";
+  }
+  return view.letters.new.includes(view.focus)
+    ? "the newest letter"
+    : "a key to measure again";
+}
+
 /** What Home says about the key in focus, after the key itself. */
 function focusHeadline(view: BrainView): string {
   if (view.reason !== "new") {
@@ -165,7 +178,7 @@ export function recipeLines(view: BrainView): RecipeLine[] {
       value: share(view.shares.review),
     },
     { label: "Any open letters", value: share(view.shares.general) },
-    { label: "Length", value: `About ${Math.round(view.minutes)} min` },
+    { label: "About this long", value: `${Math.round(view.minutes)} min` },
   ];
 }
 
@@ -173,8 +186,8 @@ export type LetterState = "bar" | "samples" | "slow" | "errors";
 
 export interface LetterRow {
   gram: string;
-  time: string;
-  errors: string;
+  /** Its time and errors, or why there are none. */
+  figures: string;
   state: LetterState;
   stateText: string;
 }
@@ -197,42 +210,54 @@ function letterState(target: BrainTarget, view: BrainView): LetterState {
   return estimate.ms > view.bar.ms ? "slow" : "errors";
 }
 
-/** Each open letter against the bar. A letter with too few samples shows no figures. */
+/** Each open letter against the bar. A letter with too few samples shows no figures: it was never
+ *  typed, or so long ago that the model has forgotten most of it. */
 export function letterRows(view: BrainView): LetterRow[] {
   return view.open_keys.map((target) => {
     const state = letterState(target, view);
-    const known = state !== "samples";
+    const { estimate } = target;
+    let figures = `${ms(estimate.ms)}, ${percent(100 * estimate.error)}`;
+    if (state === "samples") {
+      figures =
+        estimate.total_samples === 0 ? "Not typed yet" : "Little recent data";
+    }
     return {
       gram: target.gram,
-      time: known ? ms(target.estimate.ms) : DASH,
-      errors: known ? percent(100 * target.estimate.error) : DASH,
+      figures,
       state,
       stateText: STATE_TEXT[state],
     };
   });
 }
 
+export interface LettersLine {
+  text: string;
+  /** The letter that opens next, or `null` when every one is open. */
+  next: string | null;
+}
+
 /** The line over the letters: how many keep within the bar, and what opens next. */
-export function lettersLine(view: BrainView): string {
+export function lettersLine(view: BrainView): LettersLine {
   const open = view.open_keys.length;
   const within = view.open_keys.filter((target) => target.meets_bar).length;
   const bar = `${ms(view.bar.ms)} and ${Math.round(100 * view.bar.errors)}% errors`;
-  const count = `${within} of ${open} open letters keep within the bar of ${bar}.`;
-  if (view.letters.next === null) {
-    return `${count} Every letter is open.`;
-  }
-  return `${count} ${view.letters.next} opens once all of them do.`;
+  return {
+    text: `${within} of ${open} keep within the bar of ${bar}.`,
+    next: view.letters.next,
+  };
 }
 
-/** "Today", "Yesterday" or "Nov 2". */
-export function dayText(date: string | null, today: string): string {
+/** "Last typed today", "Last typed yesterday" or "Last typed Nov 2". */
+export function lastTyped(date: string | null, today: string): string {
   if (date === null) {
-    return "Never";
+    return "Not typed yet";
   }
   if (date === today) {
-    return "Today";
+    return "Last typed today";
   }
   const yesterday = new Date(`${today}T12:00:00`);
   yesterday.setDate(yesterday.getDate() - 1);
-  return date === localDate(yesterday) ? "Yesterday" : shortDate(date);
+  return date === localDate(yesterday)
+    ? "Last typed yesterday"
+    : `Last typed ${shortDate(date)}`;
 }
