@@ -74,6 +74,56 @@ export function hasValues(trend: Trend): boolean {
   return trend.values.some((value) => value !== null);
 }
 
+/** The only value of a trend with one: a line needs two, so it is written instead of drawn. */
+export function onlyValue(
+  trend: Trend,
+): { date: string; value: number } | null {
+  let found: { date: string; value: number } | null = null;
+  for (const [index, value] of trend.values.entries()) {
+    if (value === null) {
+      continue;
+    }
+    if (found !== null) {
+      return null;
+    }
+    found = { date: trend.dates[index], value };
+  }
+  return found;
+}
+
+export interface LatestDay {
+  date: string;
+  wpm: string;
+  accuracy: string;
+  rhythm: string;
+}
+
+/** The figures of the last day of the trends, which the screen opens with. */
+export function latestDay(
+  days: readonly DayRow[],
+  from: string | null,
+): LatestDay | null {
+  let last: DayRow | null = null;
+  for (const day of days) {
+    const typed = day.wpm !== null || day.accuracy !== null;
+    const inside = from === null || day.date >= from;
+    if (typed && inside && (last === null || day.date > last.date)) {
+      last = day;
+    }
+  }
+  if (last === null) {
+    return null;
+  }
+  const write = (value: number | null, unit = "") =>
+    value === null ? "—" : `${Math.round(value)}${unit}`;
+  return {
+    date: last.date,
+    wpm: write(last.wpm),
+    accuracy: write(last.accuracy, "%"),
+    rhythm: write(last.rhythm, "%"),
+  };
+}
+
 export interface TrendRange {
   min: number;
   max: number;

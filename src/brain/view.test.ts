@@ -6,7 +6,8 @@ import type {
   SessionTarget,
 } from "../typing/api";
 import {
-  dayText,
+  brainHeadline,
+  lastTyped,
   letterRows,
   lettersLine,
   nextLead,
@@ -162,7 +163,7 @@ describe("the Brain screen", () => {
       { label: "Words with e", value: "60%" },
       { label: "Review, nothing is due", value: "0%" },
       { label: "Any open letters", value: "40%" },
-      { label: "Length", value: "About 3 min" },
+      { label: "About this long", value: "3 min" },
     ]);
   });
 
@@ -173,6 +174,7 @@ describe("the Brain screen", () => {
           brainTarget("e", { ms: 412 }),
           brainTarget("t", {}, true),
           brainTarget("a", { samples: 2 }),
+          brainTarget("n", { samples: 0, total_samples: 0 }),
           brainTarget("o", { error: 0.08 }),
         ],
       }),
@@ -181,26 +183,45 @@ describe("the Brain screen", () => {
       "slow",
       "bar",
       "samples",
+      "samples",
       "errors",
     ]);
-    expect(rows[0]).toMatchObject({ time: "412 ms", errors: "2.0%" });
-    expect(rows[2]).toMatchObject({ time: "—", errors: "—" });
+    expect(rows.map((row) => row.figures)).toEqual([
+      "412 ms, 2.0%",
+      "300 ms, 2.0%",
+      "Little recent data",
+      "Not typed yet",
+      "300 ms, 8.0%",
+    ]);
   });
 
   it("says how many letters keep within the bar and what opens next", () => {
-    expect(lettersLine(view())).toBe(
-      "1 of 2 open letters keep within the bar of 343 ms and 5% errors. a opens once all of them do.",
-    );
-    expect(
-      lettersLine(view({ letters: { open: [], next: null, new: [] } })),
-    ).toMatch(/Every letter is open\.$/);
+    expect(lettersLine(view())).toEqual({
+      text: "1 of 2 keep within the bar of 343 ms and 5% errors.",
+      next: "a",
+    });
   });
 
-  it("names days the short way", () => {
-    expect(dayText("2026-11-06", "2026-11-06")).toBe("Today");
-    expect(dayText("2026-11-05", "2026-11-06")).toBe("Yesterday");
-    expect(dayText("2026-10-31", "2026-11-06")).toBe("Oct 31");
-    expect(dayText(null, "2026-11-06")).toBe("Never");
+  it("says when a key was last typed", () => {
+    const today = "2026-11-06";
+    expect(lastTyped("2026-11-06", today)).toBe("Last typed today");
+    expect(lastTyped("2026-11-05", today)).toBe("Last typed yesterday");
+    expect(lastTyped("2026-10-31", today)).toBe("Last typed Oct 31");
+    expect(lastTyped(null, today)).toBe("Not typed yet");
+  });
+
+  it("names the key in focus by why it was picked", () => {
+    expect(brainHeadline(view())).toBe("the weakest open key");
+    expect(brainHeadline(view({ known: false, reason: "new" }))).toBe(
+      "the most frequent letter",
+    );
+    expect(brainHeadline(view({ reason: "new" }))).toBe(
+      "a key to measure again",
+    );
+    const opened = { open: ["e"], next: null, new: ["e"] };
+    expect(brainHeadline(view({ reason: "new", letters: opened }))).toBe(
+      "the newest letter",
+    );
   });
 });
 

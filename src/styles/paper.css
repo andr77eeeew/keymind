@@ -610,6 +610,9 @@ html[data-gam="off"] .gam {
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
+.sec__note--after {
+  margin-top: var(--space-sm);
+}
 .sec__h {
   display: flex;
   flex-wrap: wrap;
@@ -788,6 +791,12 @@ details.tv summary {
 }
 .mark[data-tone="teal"] {
   --mark: var(--color-mark-teal);
+}
+.mark[data-tone="lilac"] {
+  --mark: var(--color-mark-lilac);
+}
+.mark[data-tone="coral"] {
+  --mark: var(--color-mark-coral);
 }
 .tag {
   display: inline-flex;
@@ -1749,6 +1758,15 @@ html[data-kbd="off"] .rewards {
   font-weight: var(--weight-strong);
   margin-bottom: var(--space-2xs);
 }
+/* One day has no line, so its figure stands in the room of the chart. */
+.chart__one {
+  display: grid;
+  align-content: center;
+  gap: var(--space-xs);
+  min-height: 170px;
+  padding-inline: var(--space-sm);
+  border-left: var(--stroke-hair) solid var(--color-rule);
+}
 #tip {
   position: fixed;
   z-index: var(--z-tooltip);
@@ -1785,6 +1803,10 @@ html[data-kbd="off"] .rewards {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--color-rule-2);
 }
+.mx i.is-focus-cell {
+  position: relative;
+  outline: 2px solid var(--color-target);
+}
 .mx span {
   display: block;
 }
@@ -1806,7 +1828,7 @@ html[data-kbd="off"] .rewards {
 }
 .bars > div {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 4ch;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 5ch;
   gap: var(--space-sm);
   align-items: center;
 }
@@ -2760,6 +2782,18 @@ html[data-kbd="off"] .rewards {
   font-size: var(--text-2xl);
   letter-spacing: -0.02em;
 }
+.cv-h .cv-label + .cv-muted,
+.cv-muted--lead {
+  margin: 0 0 var(--space-md);
+}
+.cv-label .mark {
+  margin-left: var(--space-xs);
+}
+/* A key or a transition inside a sentence, without the marker. */
+.cv-gram {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+}
 .cv-extra {
   align-self: stretch;
   margin-top: var(--space-lg);
@@ -2809,6 +2843,14 @@ html[data-kbd="off"] .rewards {
   font-size: var(--text-sm);
   line-height: 1.35;
   color: var(--color-muted);
+}
+.line__t a {
+  text-decoration: none;
+}
+.line__t a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: var(--stroke-ink);
+  text-underline-offset: 4px;
 }
 .line__t small.clamp-2 {
   display: -webkit-box;
@@ -2909,6 +2951,21 @@ a.line__fig:hover em {
   line-height: 1.35;
   color: var(--color-muted);
 }
+/* The open letters of the Brain, a rule over each */
+.tiles--letters {
+  padding-top: 0;
+  border-top: 0;
+}
+.tiles--letters > li {
+  padding-top: var(--space-xs);
+  border-top: var(--stroke-ink) solid var(--color-ink);
+}
+.tiles--letters b {
+  font-size: 2.25rem;
+}
+.tiles--letters .mark {
+  font-weight: inherit;
+}
 /* A new level settles into the summary, unless rewards are not to move. */
 .levelup {
   animation: levelup var(--dur-long) var(--ease-settle) both;
@@ -2944,6 +3001,12 @@ html[data-reward-motion="off"] .levelup {
   height: 20px;
 }
 /* Bands */
+.cv .sec__h h2 {
+  font-size: var(--text-2xl);
+}
+.tbl--symbols .code-char {
+  font-size: var(--text-md);
+}
 .cv-band {
   min-width: 0;
   padding-top: var(--space-md);

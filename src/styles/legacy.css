@@ -11,20 +11,6 @@
   max-width: 1040px;
 }
 
-/* Statistics and the Brain */
-.trends-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
-.grams {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2xs) var(--space-xs);
-  align-items: baseline;
-}
-
 /* Progress */
 .quest {
   grid-template-columns: minmax(0, 1fr) auto;

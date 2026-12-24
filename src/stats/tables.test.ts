@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SessionRow } from "../typing/api";
-import { recordLines, sessionLine, whenText } from "./tables";
+import { recordLines, sessionLine, streakRecord, whenText } from "./tables";
 
 const NOW = new Date(2026, 10, 5, 15, 0);
 
@@ -107,11 +107,25 @@ describe("recordLines", () => {
       },
     });
     expect(lines).toEqual([
-      { label: "Best speed", value: "67 WPM", date: "Oct 29", sid: "a" },
-      { label: "Best accuracy", value: "99.1%", date: "Oct 17", sid: "b" },
       {
-        label: "Fastest recovery after {",
-        value: "312 ms",
+        label: "Best speed",
+        value: "67",
+        unit: "WPM",
+        date: "Oct 29",
+        sid: "a",
+      },
+      {
+        label: "Best accuracy",
+        value: "99.1%",
+        unit: "accuracy",
+        date: "Oct 17",
+        sid: "b",
+      },
+      {
+        label: "Fastest recovery after",
+        symbol: "{",
+        value: "312",
+        unit: "ms",
         date: "Nov 3",
         sid: "c",
       },
@@ -125,5 +139,24 @@ describe("recordLines", () => {
       fastest_recovery: null,
     });
     expect(lines[0].value).toBe("100%");
+  });
+});
+
+describe("streakRecord", () => {
+  const streak = { days: 4, longest: 23, freezes: 0, today: true };
+
+  it("says whether the longest streak is the one that runs now", () => {
+    expect(streakRecord(streak)).toMatchObject({
+      value: "23",
+      unit: "days",
+      date: "Of all time",
+      sid: null,
+    });
+    expect(streakRecord({ ...streak, days: 23 })?.date).toBe("Now");
+    expect(streakRecord({ ...streak, days: 1, longest: 1 })?.unit).toBe("day");
+  });
+
+  it("is not there before the first day", () => {
+    expect(streakRecord({ ...streak, days: 0, longest: 0 })).toBeNull();
   });
 });

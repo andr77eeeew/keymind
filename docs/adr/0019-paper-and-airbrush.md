@@ -78,6 +78,14 @@ Keymind's rules:
   opens the summary, and a slower focus is a row among the targets: a bad day is told, not shouted.
   While the projector still counts the result, the heading says only that the session ended, so a
   huge figure is never swapped for another one.
+- Statistics opens with the latest day of its trends, in the period and of the kind (text, or code and
+  symbols) the trends show. Records and Recent sessions are rows. A trend with one value is written
+  and not drawn, because a line needs two.
+- The transitions in focus are outlined in the matrix, and the longest streak is a record: what
+  ADR-0009 left out for want of data. The rules keep the length of the streak and not its days, so its
+  row says "Now" or "Of all time" and opens no session.
+- The Brain opens with the key in focus. The open letters are tiles, and the words under a letter say
+  what its marker says, so colour is never alone.
 - The primary button is filled with ink, as in the system. The accent, amber, marks what is "now":
   the current character, the next key and the current selection.
 

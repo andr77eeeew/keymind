@@ -9,6 +9,8 @@ const props = defineProps<{
   rows: readonly SessionRow[];
   /** The screen the saved summaries go back to. */
   from: Screen;
+  /** Adds what the session did to its focus key. Home leaves it to the statistics. */
+  gain?: boolean;
 }>();
 
 const stats = useStatsStore();
@@ -27,6 +29,9 @@ const lines = computed(() => {
           >{{ line.when }}. {{ line.time
           }}<template v-if="line.accuracy.endsWith('%')">
             at {{ line.accuracy }}</template
+          ><template v-if="gain && line.gain.gram"
+            >. <span class="cv-gram">{{ line.gain.gram }}</span>
+            {{ line.gain.text }}</template
           ></small
         ></span
       >

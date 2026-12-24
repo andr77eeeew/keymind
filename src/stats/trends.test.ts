@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { DayRow } from "../typing/api";
 import {
   hasValues,
+  latestDay,
   localDate,
+  onlyValue,
   periodStart,
   shortDate,
   trendOf,
@@ -119,5 +121,42 @@ describe("trendTicks", () => {
 
   it("stays between the ends on a narrow range", () => {
     expect(trendTicks({ min: 95, max: 100 })).toEqual([95, 98, 100]);
+  });
+});
+
+describe("onlyValue", () => {
+  const dates = ["2026-11-01", "2026-11-02", "2026-11-03"];
+
+  it("finds a value that stands alone", () => {
+    expect(onlyValue({ dates, values: [null, 58, null] })).toEqual({
+      date: "2026-11-02",
+      value: 58,
+    });
+  });
+
+  it("is nothing without values or with a line to draw", () => {
+    expect(onlyValue({ dates, values: [null, null, null] })).toBeNull();
+    expect(onlyValue({ dates, values: [50, null, 58] })).toBeNull();
+  });
+});
+
+describe("latestDay", () => {
+  it("takes the last day with a result, in whole numbers", () => {
+    const days = [
+      day("2026-11-03", 57.6),
+      day("2026-11-01", 50),
+      day("2026-11-04", null),
+    ];
+    expect(latestDay(days, null)).toEqual({
+      date: "2026-11-03",
+      wpm: "58",
+      accuracy: "97%",
+      rhythm: "—",
+    });
+  });
+
+  it("has no day outside the period", () => {
+    expect(latestDay([day("2026-10-01", 50)], "2026-10-30")).toBeNull();
+    expect(latestDay([], null)).toBeNull();
   });
 });
