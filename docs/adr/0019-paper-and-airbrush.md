@@ -73,6 +73,11 @@ Keymind's rules:
   bar at 1100 px, and it has to stay readable while typing.
 - The setup rail has only modes. A ghost race starts from a summary or from Challenges, as in the app
   (ADR-0014), so "Ghost" is not on it.
+- A summary opens with one result: that of a challenge, the margin of a race, or the gain on the focus
+  of an Adaptive or a Symbols session. The gain is huge only when there is one. Otherwise the speed
+  opens the summary, and a slower focus is a row among the targets: a bad day is told, not shouted.
+  While the projector still counts the result, the heading says only that the session ended, so a
+  huge figure is never swapped for another one.
 - The primary button is filled with ink, as in the system. The accent, amber, marks what is "now":
   the current character, the next key and the current selection.
 

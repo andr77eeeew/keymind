@@ -1,10 +1,22 @@
 <script setup lang="ts">
 import { onMounted, ref, useTemplateRef, watch } from "vue";
+import FigureSlot from "../components/FigureSlot.vue";
 import OnboardingSteps from "../components/OnboardingSteps.vue";
+import PaperFigure from "../components/PaperFigure.vue";
+import type { Figure } from "../figure/scene";
 import { useAppStore } from "../stores/app";
 import { useSessionStore } from "../stores/session";
 import { useSettingsStore } from "../stores/settings";
 import type { Theme } from "../typing/types";
+
+/** What comes next is amber, as on Home. */
+const FIGURE: Figure = {
+  shape: "sphere",
+  paint: "amber",
+  x: 0.92,
+  y: -30,
+  size: 240,
+};
 
 const app = useAppStore();
 const store = useSettingsStore();
@@ -56,16 +68,20 @@ async function proceed(): Promise<void> {
 
 <template>
   <div class="ob">
+    <PaperFigure :figure="FIGURE" />
     <header class="top">
       <span class="wordmark">Keymind</span>
       <OnboardingSteps v-if="app.testStep" current="theme" />
     </header>
     <main class="ob__body ob__body--narrow">
       <form class="ob__form" @submit.prevent="proceed">
-        <div class="stack">
-          <h1>How should Keymind look?</h1>
-          <p class="muted">You can change this at any time in Settings.</p>
-        </div>
+        <header class="cv-head">
+          <div class="cv-lead">
+            <h1><span class="cv-display">How should Keymind look?</span></h1>
+            <p class="cv-body">You can change this at any time in Settings.</p>
+          </div>
+          <FigureSlot align="end" />
+        </header>
         <fieldset ref="pick" class="pick pick--theme">
           <legend class="visually-hidden">Theme</legend>
           <label v-for="card in cards" :key="card.value">
@@ -120,7 +136,7 @@ async function proceed(): Promise<void> {
         <div class="ob__foot">
           <button
             type="submit"
-            class="btn btn--primary"
+            class="btn btn--primary btn--big"
             :disabled="saving || session.starting"
           >
             {{ app.testStep ? "Continue to the test" : "Continue" }}

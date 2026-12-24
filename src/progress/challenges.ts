@@ -2,13 +2,7 @@
 // (ADR-0014). Pure, so the wording is tested without a screen.
 import { bookOf } from "../typing/plan";
 import { poolText } from "../typing/remembered";
-import type {
-  ChallengeUnit,
-  GhostItem,
-  Race,
-  RunResult,
-  SessionChallenge,
-} from "../typing/api";
+import type { ChallengeUnit, GhostItem, RunResult } from "../typing/api";
 import type { TextSource } from "../typing/types";
 import { earnedOn } from "./words";
 
@@ -50,49 +44,6 @@ export function beats(result: RunResult, other: RunResult): boolean {
     return rank(result) > rank(other);
   }
   return result.value > other.value;
-}
-
-export interface ChallengeLines {
-  /** The result, such as "Not passed, 87 characters". */
-  result: string;
-  /** "New best", "Your best: 312 characters", or empty for a first run that did not count. */
-  best: string;
-  /** True for a run that beat every earlier one. */
-  newBest: boolean;
-}
-
-/** The challenge part of a summary, or `null` for a run left with Esc. */
-export function challengeLines(
-  challenge: SessionChallenge,
-): ChallengeLines | null {
-  const { result, best_before: before, unit } = challenge;
-  if (result === null) {
-    return null;
-  }
-  const newBest = before === null || beats(result, before);
-  return {
-    result: resultText(unit, result),
-    best: newBest ? "New best" : `Your best: ${resultText(unit, before)}`,
-    newBest,
-  };
-}
-
-function seconds(ms: number): string {
-  return `${(ms / 1000).toFixed(1)} s`;
-}
-
-/** "You beat your ghost by 1.8 s", or `null` for a race left with Esc. */
-export function raceLine(race: Race): string | null {
-  if (race.won === null) {
-    return null;
-  }
-  if (race.won) {
-    return `You beat your ghost by ${seconds(race.margin_ms)}`;
-  }
-  if (race.margin_ms < 50) {
-    return "A tie with your ghost";
-  }
-  return `Your ghost was ${seconds(race.margin_ms)} faster`;
 }
 
 /** The text a ghost ran on: a book title, "25 words, top 1,000" or "Adaptive, focus e". */

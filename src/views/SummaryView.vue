@@ -3,16 +3,24 @@ import { computed, onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 import AppShell from "../components/AppShell.vue";
 import ErrorDetails from "../components/ErrorDetails.vue";
 import ProgressMeter from "../components/ProgressMeter.vue";
+import StreakFlame from "../components/StreakFlame.vue";
 import SummaryFigures from "../components/SummaryFigures.vue";
+import SummaryLead from "../components/SummaryLead.vue";
+import TargetLines from "../components/TargetLines.vue";
 import TierMark from "../components/TierMark.vue";
-import TargetsTable from "../components/TargetsTable.vue";
-import { targetHeading } from "../brain/view";
-import { challengeLines, raceLine } from "../progress/challenges";
-import { TIER_NAMES, goalMeters, questMeter, xpRows } from "../progress/words";
+import {
+  TIER_NAMES,
+  goalMeters,
+  questGoal,
+  streakKept,
+  xpRows,
+} from "../progress/words";
 import { useAppStore } from "../stores/app";
 import { useBrainStore } from "../stores/brain";
 import { useProgressStore } from "../stores/progress";
 import { useSessionStore } from "../stores/session";
+import { useSettingsStore } from "../stores/settings";
+import { summaryOpening } from "../typing/opening";
 import { challengeAgain } from "../typing/plan";
 import { readingProgress, summaryContent } from "../typing/summary";
 
@@ -28,6 +36,7 @@ const app = useAppStore();
 const session = useSessionStore();
 const brain = useBrainStore();
 const progress = useProgressStore();
+const settings = useSettingsStore();
 const primary = useTemplateRef<HTMLButtonElement>("primary");
 
 const content = computed(() => {
@@ -63,10 +72,8 @@ const hasTargets = computed(() => {
   const kind = session.endedSession?.plan.source.kind;
   return (kind === "adaptive" || kind === "symbols") && !unsaved.value;
 });
-const gramHeading = computed(() =>
-  hasTargets.value && brain.endedTargets
-    ? targetHeading(brain.endedTargets)
-    : null,
+const targets = computed(() =>
+  hasTargets.value ? (brain.endedTargets ?? []) : [],
 );
 
 /** An unsaved session has no XP yet, and the store still holds the one before it. */
@@ -76,22 +83,47 @@ const xp = computed(() =>
 const rows = computed(() => (xp.value ? xpRows(xp.value) : []));
 
 /** Zen judges no press, so it has no errors to sort. */
+const isZen = computed(() => session.endedSession?.plan.mode === "zen");
 const details = computed(() =>
-  xp.value === null || session.endedSession?.plan.mode === "zen"
-    ? null
-    : progress.endedDetails,
+  xp.value === null || isZen.value ? null : progress.endedDetails,
 );
 
+/** The clean mode shows no challenges and no races, so their sessions open with the speed. */
+const plays = computed(() => settings.settings.gamification);
 /** The challenge and the race of this session, read with its XP. */
 const play = computed(() => (xp.value === null ? null : progress.endedPlay));
-const challenge = computed(() => {
-  const shown = play.value?.challenge;
-  return shown ? { title: shown.title, lines: challengeLines(shown) } : null;
+
+/** The figures are here at once. What the session changed comes a moment later, from the projector. */
+const waiting = computed(() => {
+  const ended = session.endedSession;
+  if (!ended || unsaved.value) {
+    return false;
+  }
+  const counts = plays.value && (ended.plan.challenge || ended.plan.ghost);
+  return (
+    (hasTargets.value &&
+      brain.endedTargets === null &&
+      brain.endedState !== "error") ||
+    (Boolean(counts) && xp.value === null && progress.endedState !== "error")
+  );
 });
-const race = computed(() => {
-  const shown = play.value?.race;
-  return shown ? { won: shown.won, line: raceLine(shown) } : null;
-});
+
+const opening = computed(() =>
+  content.value === null || session.summaryFailed
+    ? null
+    : summaryOpening({
+        content: content.value,
+        targets: targets.value,
+        challenge: plays.value ? (play.value?.challenge ?? null) : null,
+        race: plays.value ? (play.value?.race ?? null) : null,
+        waiting: waiting.value,
+      }),
+);
+const plainTitle = computed(() =>
+  session.summaryFailed && unsaved.value
+    ? "The session could not be saved yet"
+    : "Session ended",
+);
 
 function next(): void {
   if (again.value) {
@@ -108,14 +140,15 @@ const goals = computed(() => {
     return null;
   }
   const meters = [goalMeters(shown.goals).today, goalMeters(shown.goals).week];
-  const personal = shown.quests?.personal;
-  if (personal) {
-    meters.push({
-      ...questMeter(personal),
-      label: `Quest: bring ${personal.gram ?? ""} under ${personal.target_ms ?? ""} ms`,
-    });
+  if (shown.quests?.personal) {
+    meters.push(questGoal(shown.quests.personal));
   }
-  return meters;
+  return {
+    meters,
+    streak: settings.settings.streaks
+      ? { lit: shown.streak.today, ...streakKept(shown.streak, shown.goals) }
+      : null,
+  };
 });
 
 const timed = session.endedSession?.plan.seconds !== undefined;
@@ -146,220 +179,236 @@ onBeforeUnmount(() => {
 
 <template>
   <AppShell>
-    <div v-if="xp?.new_level" class="levelup gam" role="status">
-      <b>Level {{ xp.new_level }}</b>
-      <button
-        type="button"
-        class="btn btn--sm"
-        @click="app.goProgress('achievements')"
-      >
-        See what opened
-      </button>
-    </div>
-    <div class="page-head page-head--stack">
-      <h1 v-if="gramHeading && content && !session.summaryFailed">
-        {{ gramHeading.lead }}<span class="gram">{{ gramHeading.gram }}</span
-        >{{ gramHeading.tail }}
-      </h1>
-      <h1 v-else>
-        {{
-          session.summaryFailed
-            ? unsaved
-              ? "The session could not be saved yet"
-              : "Session ended"
-            : (content?.heading ?? "Session ended")
-        }}
-      </h1>
-      <p v-if="content">{{ content.sub }}</p>
-    </div>
-
-    <div v-if="session.summaryFailed" class="state state--error">
-      <template v-if="unsaved">
-        <p class="state__h">Your typing has not reached the disk yet</p>
-        <p>
-          Keymind keeps trying while it runs, so leave it open until the disk
-          responds.
-        </p>
-      </template>
-      <template v-else>
-        <p class="state__h">The summary could not be read</p>
-        <p>
-          Your typing is safe in the journal. Later sessions are not affected.
-        </p>
-      </template>
-    </div>
-    <div v-else-if="content === null" class="sk" aria-busy="true">
-      <span class="visually-hidden">Loading</span>
-      <i style="--w: 92%" />
-      <i style="--w: 74%" />
-      <i style="--w: 84%" />
-    </div>
-    <template v-else>
-      <SummaryFigures :content="content" />
-      <section v-if="!unsaved" class="sec gam">
-        <header class="sec__h"><h2>XP</h2></header>
-        <div v-if="progress.endedState === 'error'" class="state state--error">
-          <p class="state__h">The XP could not be read</p>
-          <p>
-            Your typing is saved, so nothing is lost. The XP counts once the
-            statistics can be read.
-          </p>
-        </div>
-        <div v-else-if="xp === null" class="sk" aria-busy="true">
-          <span class="visually-hidden">Loading</span>
-          <i style="--w: 84%" />
-          <i style="--w: 62%" />
-        </div>
-        <table v-else class="tbl">
-          <tbody>
-            <tr v-for="row in rows" :key="row.label">
-              <td>
-                <b v-if="row.total">{{ row.label }}</b
-                ><template v-else>{{ row.label }}</template>
-              </td>
-              <td class="n">
-                <b v-if="row.total">{{ row.value }}</b
-                ><template v-else>{{ row.value }}</template>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-      <ErrorDetails v-if="details" :details="details" />
-      <section v-if="challenge" class="sec gam">
-        <header class="sec__h">
-          <h2>{{ challenge.title ?? "Challenge" }}</h2>
-          <a class="link" href="#" @click.prevent="app.goProgress('challenges')"
+    <div class="cv">
+      <div class="cv-hero">
+        <SummaryLead :opening="opening" :title="plainTitle">
+          <button
+            ref="primary"
+            type="button"
+            class="btn btn--primary btn--big"
+            :disabled="session.starting"
+            @click="next"
+          >
+            {{ nextLabel }}
+          </button>
+          <button
+            v-if="play?.ghost && !again"
+            type="button"
+            class="btn btn--big gam"
+            :disabled="session.starting"
+            @click="session.raceGhost(play.ghost)"
+          >
+            Race your ghost
+          </button>
+          <a
+            v-if="again"
+            class="link gam"
+            href="#"
+            @click.prevent="app.goProgress('challenges')"
             >All challenges</a
           >
-        </header>
-        <div v-if="challenge.lines" class="row">
-          <b>{{ challenge.lines.result }}</b>
-          <span
-            :class="challenge.lines.newBest ? 'tag tag--accent' : 'muted'"
-            >{{ challenge.lines.best }}</span
-          >
-        </div>
-        <p v-else class="muted">
-          Left before the end, so this run has no result.
-        </p>
-      </section>
-      <section v-if="race" class="sec gam">
-        <header class="sec__h"><h2>Ghost race</h2></header>
-        <p v-if="race.line">
-          <b>{{ race.line }}</b>
-        </p>
-        <p v-else class="muted">
-          Left before the end, so the race has no result.
-        </p>
-      </section>
-      <section v-if="goals" class="sec gam">
-        <header class="sec__h"><h2>Goals</h2></header>
-        <div class="stack" style="gap: var(--space-sm)">
-          <ProgressMeter
-            v-for="meter in goals"
-            :key="meter.label"
-            :meter="meter"
-          />
-        </div>
-      </section>
-      <section v-if="xp && xp.earned.length > 0" class="sec gam">
-        <header class="sec__h">
-          <h2>Achievements</h2>
           <a
+            v-else-if="play?.ghost"
             class="link"
             href="#"
-            @click.prevent="app.goProgress('achievements')"
-            >All achievements</a
+            @click.prevent="app.go('setup')"
+            >Change setup</a
           >
-        </header>
-        <ul class="ach-grid">
-          <li v-for="item in xp.earned" :key="item.id" class="ach is-earned">
-            <TierMark :tier="item.tier" />
-            <div>
-              <p class="ach__t">{{ item.title }}</p>
-              <div class="ach__m">
-                <span class="tag tag--accent">{{ TIER_NAMES[item.tier] }}</span>
+          <button
+            v-else
+            type="button"
+            class="btn btn--big"
+            @click="app.go('setup')"
+          >
+            Change setup
+          </button>
+          <a class="link" href="#" @click.prevent="app.go('home')"
+            >Back to home</a
+          >
+        </SummaryLead>
+
+        <div class="cv-side">
+          <p v-if="session.playError" class="state state--error" role="alert">
+            {{ session.playError }}
+          </p>
+          <div v-if="xp?.new_level" class="levelup gam" role="status">
+            <div class="lines">
+              <div class="line">
+                <span class="line__t">
+                  <b
+                    ><mark class="mark">Level {{ xp.new_level }}</mark></b
+                  >
+                  <small>Reached in this session</small>
+                </span>
+                <a
+                  class="link"
+                  href="#"
+                  @click.prevent="app.goProgress('achievements')"
+                  >See what opened</a
+                >
               </div>
             </div>
-          </li>
-        </ul>
-      </section>
-      <section v-if="hasTargets" class="sec">
-        <header class="sec__h"><h2>Targets</h2></header>
-        <div v-if="brain.endedState === 'error'" class="state state--error">
-          <p class="state__h">The targets could not be read</p>
-          <p>
-            Your typing is saved. They show up in this session's saved summary
-            once the statistics can be read.
-          </p>
-        </div>
-        <div
-          v-else-if="brain.endedTargets === null"
-          class="sk"
-          aria-busy="true"
-        >
-          <span class="visually-hidden">Loading</span>
-          <i style="--w: 92%" />
-          <i style="--w: 74%" />
-        </div>
-        <div
-          v-else-if="brain.endedTargets.length === 0"
-          class="state state--empty"
-        >
-          <p class="state__h">No targets in this session</p>
-          <p>Sessions from before targets were recorded have none.</p>
-        </div>
-        <TargetsTable v-else :targets="brain.endedTargets" />
-      </section>
-      <div v-if="reading" class="result__extra">
-        <div class="meter">
-          <div class="meter__head">
-            <span>Read so far</span>
-            <b>{{ reading.text }}</b>
+          </div>
+
+          <div v-if="session.summaryFailed" class="state state--error">
+            <template v-if="unsaved">
+              <p class="state__h">Your typing has not reached the disk yet</p>
+              <p>
+                Keymind keeps trying while it runs, so leave it open until the
+                disk responds.
+              </p>
+            </template>
+            <template v-else>
+              <p class="state__h">The summary could not be read</p>
+              <p>
+                Your typing is safe in the journal. Later sessions are not
+                affected.
+              </p>
+            </template>
           </div>
           <div
-            class="meter__bar"
-            role="progressbar"
-            aria-label="Read so far"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            :aria-valuenow="reading.value"
+            v-else-if="opening === null || content === null"
+            class="sk"
+            aria-busy="true"
           >
-            <i :style="{ '--v': reading.value / 100 }" />
+            <span class="visually-hidden">Loading</span>
+            <i style="--w: 92%" />
+            <i style="--w: 74%" />
+            <i style="--w: 84%" />
           </div>
+          <template v-else>
+            <SummaryFigures :figures="opening.figures" :note="content.note">
+              <div v-if="reading" class="cv-extra">
+                <ProgressMeter
+                  :meter="{
+                    label: 'Read so far',
+                    value: reading.value,
+                    max: 100,
+                    text: reading.text,
+                    done: reading.finished,
+                  }"
+                />
+              </div>
+            </SummaryFigures>
+            <section v-if="hasTargets">
+              <header class="cv-h"><h2 class="cv-label">Targets</h2></header>
+              <div
+                v-if="brain.endedState === 'error'"
+                class="state state--error"
+              >
+                <p class="state__h">The targets could not be read</p>
+                <p>
+                  Your typing is saved. They show up in this session's saved
+                  summary once the statistics can be read.
+                </p>
+              </div>
+              <div
+                v-else-if="brain.endedTargets === null"
+                class="sk"
+                aria-busy="true"
+              >
+                <span class="visually-hidden">Loading</span>
+                <i style="--w: 92%" />
+                <i style="--w: 74%" />
+              </div>
+              <div v-else-if="targets.length === 0" class="state state--empty">
+                <p class="state__h">No targets in this session</p>
+                <p>Sessions from before targets were recorded have none.</p>
+              </div>
+              <TargetLines
+                v-else
+                :targets="targets"
+                :code="content.symbol !== undefined"
+              />
+            </section>
+            <section v-if="xp && xp.earned.length > 0" class="gam">
+              <header class="cv-h">
+                <h2 class="cv-label">Achievements</h2>
+                <a
+                  class="link"
+                  href="#"
+                  @click.prevent="app.goProgress('achievements')"
+                  >All achievements</a
+                >
+              </header>
+              <ul class="ach-grid">
+                <li
+                  v-for="item in xp.earned"
+                  :key="item.id"
+                  class="ach is-earned"
+                >
+                  <TierMark :tier="item.tier" />
+                  <div>
+                    <p class="ach__t">{{ item.title }}</p>
+                    <div class="ach__m">
+                      <span class="tag tag--accent">{{
+                        TIER_NAMES[item.tier]
+                      }}</span>
+                    </div>
+                  </div>
+                </li>
+              </ul>
+            </section>
+          </template>
         </div>
       </div>
-    </template>
 
-    <p v-if="session.playError" class="state state--error" role="alert">
-      {{ session.playError }}
-    </p>
-    <div class="row">
-      <button
-        ref="primary"
-        type="button"
-        class="btn btn--primary"
-        :disabled="session.starting"
-        @click="next"
+      <!-- An unsaved session has nothing to count yet. Without XP and errors, Zen in the clean mode has
+           no band at all. -->
+      <div
+        v-if="opening !== null && !unsaved"
+        class="cv-band cv-trio"
+        :class="{ gam: isZen }"
       >
-        {{ nextLabel }}
-      </button>
-      <button
-        v-if="play?.ghost && !again"
-        type="button"
-        class="btn gam"
-        :disabled="session.starting"
-        @click="session.raceGhost(play.ghost)"
-      >
-        Race your ghost
-      </button>
-      <button type="button" class="btn" @click="app.go('setup')">
-        Change setup
-      </button>
-      <button type="button" class="btn btn--quiet" @click="app.go('home')">
-        Back to home
-      </button>
+        <section class="gam">
+          <header class="cv-h"><h2 class="cv-label">XP</h2></header>
+          <div v-if="xp !== null">
+            <p class="cv-num">
+              {{ xp.xp.toLocaleString("en") }}<small>XP</small>
+            </p>
+            <table class="tbl">
+              <tbody>
+                <tr v-for="row in rows" :key="row.label">
+                  <td>{{ row.label }}</td>
+                  <td class="n">{{ row.value }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div
+            v-else-if="progress.endedState === 'error'"
+            class="state state--error"
+          >
+            <p class="state__h">The XP could not be read</p>
+            <p>
+              Your typing is saved, so nothing is lost. The XP counts once the
+              statistics can be read.
+            </p>
+          </div>
+          <div v-else class="sk" aria-busy="true">
+            <span class="visually-hidden">Loading</span>
+            <i style="--w: 84%" />
+            <i style="--w: 62%" />
+          </div>
+        </section>
+        <ErrorDetails v-if="details" :details="details" />
+        <section v-if="goals" class="gam">
+          <header class="cv-h"><h2 class="cv-label">Goals</h2></header>
+          <div class="stack">
+            <ProgressMeter
+              v-for="meter in goals.meters"
+              :key="meter.label"
+              :meter="meter"
+            />
+            <p v-if="goals.streak" class="streak-row">
+              <StreakFlame :lit="goals.streak.lit" />
+              <span
+                ><b>{{ goals.streak.head }}</b> {{ goals.streak.text }}</span
+              >
+            </p>
+          </div>
+        </section>
+      </div>
     </div>
   </AppShell>
 </template>

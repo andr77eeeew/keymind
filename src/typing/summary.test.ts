@@ -59,11 +59,9 @@ describe("summaryContent", () => {
     const content = summaryContent(WORDS, SUMMARY, 18);
     expect(content.heading).toBe("Session complete");
     expect(content.sub).toBe("Words, 4 words from the 1,000 most common");
-    expect(content.lead).toEqual([
+    expect(content.figures).toEqual([
       { value: "58", label: "WPM" },
       { value: "97.2%", label: "Accuracy" },
-    ]);
-    expect(content.rest).toEqual([
       { value: "291", label: "CPM" },
       { value: "84%", label: "Rhythm evenness" },
       { value: "00:27", label: "Time" },
@@ -97,8 +95,9 @@ describe("summaryContent", () => {
   it("gives Zen its own figures, without accuracy", () => {
     const content = summaryContent(ZEN, SUMMARY, 0);
     expect(content.sub).toBe("Zen, free typing");
-    expect(content.lead.map((figure) => figure.label)).toEqual(["WPM", "Time"]);
-    expect(content.rest.map((figure) => figure.label)).toEqual([
+    expect(content.figures.map((figure) => figure.label)).toEqual([
+      "WPM",
+      "Time",
       "CPM",
       "Rhythm evenness",
     ]);
@@ -168,12 +167,13 @@ describe("summaryContent", () => {
       1,
     );
     expect(content.sub).toBe("Words, stopped at 1 of 4 words");
-    expect(content.lead).toEqual([
-      { value: "—", label: "WPM" },
-      { value: "100%", label: "Accuracy" },
+    expect(content.figures.map((figure) => figure.value)).toEqual([
+      "—",
+      "100%",
+      "—",
+      "—",
+      "00:01",
     ]);
-    expect(content.rest[0].value).toBe("—");
-    expect(content.rest[1].value).toBe("—");
     expect(content.note).toBe("A dash means too few presses to measure.");
   });
 });

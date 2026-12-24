@@ -20,6 +20,7 @@ import {
   questNote,
   questTag,
   streakHead,
+  streakKept,
   streakLine,
   streakToday,
   xpRows,
@@ -46,8 +47,7 @@ describe("xpRows", () => {
     expect(xpRows(xp({ practice_ms: 180_000, base: 30, xp: 41 }))).toEqual([
       { label: "3 min of practice", value: "30" },
       { label: "Accuracy 97%", value: "× 0.97" },
-      { label: "Gain on the focus key", value: "+12" },
-      { label: "Earned", value: "41 XP", total: true },
+      { label: "Focus gain, up to 20", value: "+12" },
     ]);
   });
 
@@ -58,11 +58,18 @@ describe("xpRows", () => {
     });
   });
 
-  it("has no focus row outside the adaptive mode", () => {
+  it("shows the focus gain of a Symbols session, which its XP counts too", () => {
+    expect(xpRows(xp({ mode: "symbols" }))).toContainEqual({
+      label: "Focus gain, up to 20",
+      value: "+12",
+    });
+  });
+
+  it("has no focus row in a mode without a focus", () => {
     const labels = xpRows(xp({ mode: "words", bonus: 0 })).map(
       (row) => row.label,
     );
-    expect(labels).not.toContain("Gain on the focus key");
+    expect(labels).not.toContain("Focus gain, up to 20");
   });
 
   it("gives Zen its fixed factor instead of accuracy", () => {
@@ -75,10 +82,7 @@ describe("xpRows", () => {
   it("says why a short session earned nothing", () => {
     expect(
       xpRows(xp({ practice_ms: 9_000, base: 0, bonus: 0, xp: 0 })),
-    ).toEqual([
-      { label: "Under 10 s of practice", value: "0" },
-      { label: "Earned", value: "0 XP", total: true },
-    ]);
+    ).toEqual([{ label: "Under 10 s of practice", value: "0" }]);
   });
 });
 
@@ -244,6 +248,31 @@ describe("streak", () => {
     expect(streakLine(streak({ days: 0, freezes: 0 }), true)).toBe(
       "Five minutes today starts a new one. Your longest was 30 days.",
     );
+  });
+
+  it("says beside the goals of a summary what the day still needs", () => {
+    const goals = (today_minutes: number): Goals => ({
+      today_minutes,
+      goal_minutes: 10,
+      week_sessions: 1,
+      goal_sessions: 5,
+      suggested_minutes: null,
+    });
+    expect(streakKept(streak({}), goals(12))).toEqual({
+      head: "Streak 23 days.",
+      text: "Today counts.",
+    });
+    const open = streak({ today: false });
+    expect(streakKept(open, goals(3.2)).text).toBe(
+      "Two more minutes today keep it.",
+    );
+    expect(streakKept(open, goals(4.5)).text).toBe(
+      "One more minute today keeps it.",
+    );
+    expect(streakKept(streak({ days: 0, today: false }), goals(0.4))).toEqual({
+      head: "No streak yet.",
+      text: "Five more minutes today start one.",
+    });
   });
 
   it("says what the flame means", () => {
