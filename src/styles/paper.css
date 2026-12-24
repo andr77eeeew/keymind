@@ -446,14 +446,25 @@ input {
   align-items: center;
   gap: var(--space-lg);
   padding-inline: var(--space-lg);
-  transition: background-color var(--dur-short) var(--ease-out);
 }
 /* The figure shows through the menu bar while the page is at its top. Once the page scrolls, the bar
    fills with paper, so text never runs under the menu. AppShell watches the mark for it: a scroll
    timeline kept its last state when the page became too short to scroll. */
-.top.is-filled {
+.top::before {
+  content: "";
+  position: absolute;
+  /* It fades out below the bar. A straight lower edge would cut the figure in two. */
+  inset: 0 0 calc(-1 * var(--space-lg));
+  z-index: -1;
   background: color-mix(in oklab, var(--color-paper) 88%, transparent);
   backdrop-filter: blur(8px);
+  mask-image: linear-gradient(#000 calc(100% - var(--space-lg)), transparent);
+  opacity: 0;
+  transition: opacity var(--dur-short) var(--ease-out);
+  pointer-events: none;
+}
+.top.is-filled::before {
+  opacity: 1;
 }
 .top-mark {
   position: absolute;
@@ -1135,7 +1146,7 @@ details.tv summary {
   color: var(--color-heat-ink-5);
 }
 .heat {
-  --key: clamp(34px, calc((100cqw - 14 * var(--key-gap)) / 15), 56px);
+  --key: clamp(34px, calc((100cqw - 14 * var(--key-gap)) / 15), 72px);
   --key-gap: 3px;
   --key-font: 14px;
   container-type: inline-size;
@@ -2880,6 +2891,10 @@ html[data-kbd="off"] .rewards {
   max-height: 40svh;
   min-height: 0;
   margin: 0;
+}
+/* Dunes have no outline, so they need a horizon and not a square. */
+.cv-head--wide > .cv-slot {
+  width: clamp(150px, 34vw, 520px);
 }
 /* Rows */
 .lines {
