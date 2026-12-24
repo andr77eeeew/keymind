@@ -76,6 +76,14 @@ describe("the reactions", () => {
     expect(shape()).toBe("rings");
   });
 
+  it("show a rebuild over the rest of a failed import", () => {
+    const store = useReactionsStore();
+    store.importGoesOn(["a.txt"], 0);
+    store.importEnded(["a.txt"], ["a.txt"]);
+    store.rebuildBegan(true);
+    expect(shape()).toBe("rings");
+  });
+
   it("end the rings after a rebuild, whatever the projector says next", () => {
     const store = useReactionsStore();
     store.rebuildBegan(true);

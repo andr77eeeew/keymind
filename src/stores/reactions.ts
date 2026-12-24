@@ -91,6 +91,12 @@ export const useReactionsStore = defineStore("reactions", () => {
     clearTimeout(quietTimer);
     const show = () => {
       clearTimeout(ringsTimer);
+      if (files.value === null) {
+        // An import that has ended must not hide what goes on now.
+        clearTimeout(sheetsTimer);
+        sheets.value = null;
+        notAdded.value = false;
+      }
       rebuildSince = performance.now();
       rebuilding.value = true;
       spreading.value = true;
