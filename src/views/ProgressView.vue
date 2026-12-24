@@ -60,6 +60,24 @@ const showOptions = [
   { value: "earned", label: "Earned" },
   { value: "progress", label: "In progress" },
 ] as const;
+/** The open tab could not be read, or a challenge on it could not start. */
+const broken = computed(() => {
+  switch (app.progressTab) {
+    case "achievements":
+      return progress.achievementsState === "error" || ruleError.value !== null;
+    case "challenges":
+      return (
+        progress.challengesState === "error" ||
+        Boolean(progress.challengeList?.error) ||
+        session.playError !== null
+      );
+    default:
+      return (
+        progress.overviewState === "error" ||
+        Boolean(overview.value?.quests_error)
+      );
+  }
+});
 const groups = computed(() => {
   const board = progress.achievements?.board;
   return board ? achievementGroups(board.items) : null;
@@ -121,7 +139,7 @@ watch(
 </script>
 
 <template>
-  <AppShell>
+  <AppShell :error="broken">
     <div class="cv">
       <div class="cv-open">
         <!-- Events join in stage 5. -->

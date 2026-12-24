@@ -21,15 +21,31 @@ export interface Place {
   size: number;
 }
 
+/** The sheets of a fan: how many there are, and how many have landed. Half a sheet still hangs. */
+export interface Sheets {
+  total: number;
+  landed: number;
+}
+
 export interface Figure {
   shape: FigureShape;
   paint: FigurePaint;
   /** Only for a screen without a slot, where the text leaves a corner free. */
   place?: Place;
+  /** A fan that is still being laid. Without it all its sheets are there. */
+  sheets?: Sheets;
+  /** Rings that run outwards faster than they usually do. */
+  spreading?: boolean;
 }
 
+/** Sheets that land do not make another figure, but another number of them does. */
 export function sameFigure(a: Figure | null, b: Figure | null): boolean {
-  return a?.shape === b?.shape && a?.paint === b?.paint;
+  return (
+    a?.shape === b?.shape &&
+    a?.paint === b?.paint &&
+    a?.sheets?.total === b?.sheets?.total &&
+    a?.spreading === b?.spreading
+  );
 }
 
 /** What the shader needs to know about a figure, in CSS pixels from the top left corner of the paper. */

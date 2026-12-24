@@ -1,7 +1,7 @@
 # ADR-0022: Leaving Relief, figures and reactions
 
-- Status: accepted; the painted keyboard, petals, message rows, the icon and the figures per screen are
-  done, the reactions and the typing figure follow
+- Status: accepted; the painted keyboard, petals, message rows, the icon, the figures per screen and the
+  reactions are done, the typing figure follows
 - Date: 2026-12-24
 - Replaces the decision of ADR-0019 to keep the relief as a data graphic
 
@@ -86,13 +86,30 @@ and Petals is a figure of the system.
 - **The dots of bare paper have the colour of a rule,** not of the paint. So the tile below the canvas is
   the same on every screen and does not change during a flow.
 
-**Reactions** (after that), under a policy **Reactions**, on by default
+**Reactions**, under a policy **Reactions**, on by default (`src/figure/mood.ts`, `src/stores/reactions.ts`)
 
 - An import is a fan that gains a sheet for each file, a rebuild is spreading rings, and a reward or Start
   sends a ripple. With several at once the order is error, import, rebuild, the screen's own figure.
 - **An error of the app may be coral.** Until now coral was only for errors in the data. The rule that stays
   is the one that matters: words and shape carry the meaning, and the colour only repeats it.
-- No percentage for an import. The core does not report one, and an invented bar would lie.
+- No percentage for an import. The core does not report one, and an invented bar would lie. One file is the
+  whole fan of the Texts mode. Of several files, the sheet of the one being read hangs over the others and
+  lands when the file is in.
+- **The header says every one of them in words,** also with the policy off: "Importing Walden, 1 of 3",
+  "Walden added", "Rebuilding statistics". A line about files leads to the library. Good news leaves after six
+  seconds on a screen, a file that was not added stays until the line is opened or its row is dismissed.
+  In a narrow window the line takes the place of the level and the streak.
+- **A figure stays for at least 2.2 seconds,** because most imports and rebuilds are over before the first
+  sheet has landed. The words change at once. A rebuild that the core starts on its own shows only after half
+  a second.
+- Settings keeps its bare paper, the typing screen gets nothing at all (ADR-0004), and the starting steps
+  show only errors, because they have no header to say the rest.
+- A button pressed with a key ripples like one under the pointer. After Start there is little time to see
+  it, and Start does not wait for it.
+- **Files can be dropped on any screen that has the header.** The page takes them as an HTML5 drop, so it
+  still sees no paths. For that the window has `dragDropEnabled: false`: otherwise Tauri takes the drop in
+  WebView2 for itself and gives out paths. The other side is that the page has to refuse the drops it does not
+  want, or WebView2 would open the file in place of the app.
 
 **The typing figure** (last): "By mode" or a figure and a paint of the user's choice. It changes in single
 frames, at each fifth of the text, on a pause and at the end, and each step adds paint and turns the light.
@@ -113,4 +130,4 @@ The light under the pointer stays as it is, held by a test to 12:1 for ink and 4
   card of the development laptop (RTX 4050, 1650 by 1080 pixels) it is 0.2 to 0.25 ms instead of 0.4, and
   0.4 to 0.5 ms during a flow, when there are two figures. No integrated card was at hand to measure.
 - The mockups keep one shape per section. The figure lab shows the figures of this table.
-- Three more policies will join the settings table of SPEC: Reactions, Typing figure and Typing colour.
+- The policy Reactions is in the settings table of SPEC. Typing figure and Typing colour will join it.

@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, useTemplateRef } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  useTemplateRef,
+  watch,
+} from "vue";
 import AppShell from "../components/AppShell.vue";
 import ErrorDetails from "../components/ErrorDetails.vue";
 import ProgressMeter from "../components/ProgressMeter.vue";
@@ -18,6 +25,7 @@ import {
 import { useAppStore } from "../stores/app";
 import { useBrainStore } from "../stores/brain";
 import { useProgressStore } from "../stores/progress";
+import { useReactionsStore } from "../stores/reactions";
 import { useSessionStore } from "../stores/session";
 import { useSettingsStore } from "../stores/settings";
 import { summaryOpening } from "../typing/opening";
@@ -37,6 +45,7 @@ const session = useSessionStore();
 const brain = useBrainStore();
 const progress = useProgressStore();
 const settings = useSettingsStore();
+const reactions = useReactionsStore();
 const primary = useTemplateRef<HTMLButtonElement>("primary");
 
 const content = computed(() => {
@@ -140,16 +149,63 @@ const goals = computed(() => {
     return null;
   }
   const meters = [goalMeters(shown.goals).today, goalMeters(shown.goals).week];
-  if (shown.quests?.personal) {
-    meters.push(questGoal(shown.quests.personal));
+  const quest = shown.quests?.personal
+    ? questGoal(shown.quests.personal)
+    : null;
+  if (quest) {
+    meters.push(quest);
   }
   return {
     meters,
+    quest,
     streak: settings.settings.streaks
       ? { lit: shown.streak.today, ...streakKept(shown.streak, shown.goals) }
       : null,
   };
 });
+
+/** What this session earned, by the mark on its row. */
+const rewards = computed(() => {
+  const earned: string[] = [];
+  const quest = progress.overview?.quests?.personal;
+  if (xp.value?.new_level) {
+    earned.push("level");
+  }
+  if (xp.value?.earned.length) {
+    earned.push("achievements");
+  }
+  if (goals.value && quest?.done && progress.arrived.includes(quest.id)) {
+    earned.push("quest");
+  }
+  if (goals.value?.streak && progress.arrived.includes("day")) {
+    earned.push("day");
+  }
+  return earned;
+});
+// The rows come one after another, as the statistics are read. Each sends its ripple once.
+watch(
+  rewards,
+  async (now, before = []) => {
+    if (!settings.settings.reward_animations) {
+      return;
+    }
+    await nextTick();
+    for (const reward of now.filter((id) => !before.includes(id))) {
+      const row = document.querySelector(`[data-reward="${reward}"]`);
+      if (row) {
+        reactions.ripple(row);
+      }
+    }
+  },
+  { immediate: true },
+);
+
+const broken = computed(
+  () =>
+    session.summaryFailed ||
+    session.playError !== null ||
+    progress.endedState === "error",
+);
 
 const timed = session.endedSession?.plan.seconds !== undefined;
 const guardMs = timed ? TIMED_GUARD_MS : FOCUS_DELAY_MS;
@@ -178,7 +234,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <AppShell>
+  <AppShell :error="broken">
     <div class="cv">
       <div class="cv-hero">
         <SummaryLead :opening="opening" :title="plainTitle">
@@ -231,7 +287,12 @@ onBeforeUnmount(() => {
           <p v-if="session.playError" class="state state--error" role="alert">
             {{ session.playError }}
           </p>
-          <div v-if="xp?.new_level" class="levelup gam" role="status">
+          <div
+            v-if="xp?.new_level"
+            class="levelup gam"
+            role="status"
+            data-reward="level"
+          >
             <div class="lines">
               <div class="line">
                 <span class="line__t">
@@ -331,7 +392,7 @@ onBeforeUnmount(() => {
                   >All achievements</a
                 >
               </header>
-              <ul class="ach-grid">
+              <ul class="ach-grid" data-reward="achievements">
                 <li
                   v-for="item in xp.earned"
                   :key="item.id"
@@ -402,8 +463,9 @@ onBeforeUnmount(() => {
               v-for="meter in goals.meters"
               :key="meter.label"
               :meter="meter"
+              :data-reward="meter === goals.quest ? 'quest' : undefined"
             />
-            <p v-if="goals.streak" class="streak-row">
+            <p v-if="goals.streak" class="streak-row" data-reward="day">
               <StreakFlame :lit="goals.streak.lit" />
               <span
                 ><b>{{ goals.streak.head }}</b> {{ goals.streak.text }}</span

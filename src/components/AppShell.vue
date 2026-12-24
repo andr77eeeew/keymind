@@ -1,17 +1,29 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useTemplateRef,
+  watch,
+} from "vue";
 import { streakToday } from "../progress/words";
 import { figureFor } from "../figure/scenes";
+import { newsText } from "../figure/mood";
 import PaperFigure from "./PaperFigure.vue";
 import StreakFlame from "./StreakFlame.vue";
 import { useAppStore, type Screen } from "../stores/app";
 import { useProgressStore } from "../stores/progress";
+import { GOOD_NEWS_MS, useReactionsStore } from "../stores/reactions";
+import { useSessionStore } from "../stores/session";
 import { useSettingsStore } from "../stores/settings";
 import type { Mode } from "../typing/types";
 
 const app = useAppStore();
 const progress = useProgressStore();
 const settings = useSettingsStore();
+const session = useSessionStore();
+const reactions = useReactionsStore();
 
 /** A dash until the level is read, and when it cannot be. */
 const levelText = computed(() =>
@@ -26,13 +38,39 @@ const streak = computed(() => progress.overview?.streak ?? null);
 const props = defineProps<{
   /** The mode that is chosen or pointed at, on a screen that offers modes. */
   mode?: Mode | null;
+  /** The screen shows an error, so its figure does too. */
+  error?: boolean;
 }>();
 
 // The screen of this shell, not of the app: the app has already moved on while this one leaves.
 const { screen } = app;
 const figure = computed(() =>
-  figureFor(screen, { mode: props.mode, tab: app.progressTab }),
+  reactions.shown(
+    figureFor(screen, { mode: props.mode, tab: app.progressTab }),
+    props.error,
+  ),
 );
+
+const line = computed(() => reactions.line);
+
+// Good news has its time on a screen, so what ended during a session is still there after it. Bad news
+// stays, because a failed file waits in the library for an answer.
+let newsTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  () => reactions.news,
+  (news) => {
+    clearTimeout(newsTimer);
+    if (news && !news.bad) {
+      newsTimer = setTimeout(reactions.clearNews, GOOD_NEWS_MS);
+    }
+  },
+  { immediate: true },
+);
+
+function openLibrary(): void {
+  reactions.clearNews();
+  session.openLibrary();
+}
 
 /** The menu bar fills with paper once the mark at the top of the page has scrolled away. */
 const topMark = useTemplateRef<HTMLElement>("topMark");
@@ -56,7 +94,10 @@ onMounted(() => {
     content.value?.focus({ preventScroll: true });
   }
 });
-onBeforeUnmount(() => watcher?.disconnect());
+onBeforeUnmount(() => {
+  watcher?.disconnect();
+  clearTimeout(newsTimer);
+});
 
 /** Progress is all gamification, so the clean mode hides it with the rest. */
 const items: { screen: Screen; label: string; gam?: boolean }[] = [
@@ -82,7 +123,7 @@ function isCurrent(screen: Screen): boolean {
   <div class="shell">
     <PaperFigure v-if="figure" :figure="figure" />
     <div ref="topMark" class="top-mark" aria-hidden="true" />
-    <header class="top" :class="{ 'is-filled': filled }">
+    <header class="top" :class="{ 'is-filled': filled, 'has-news': line }">
       <a
         class="wordmark"
         href="#"
@@ -102,6 +143,21 @@ function isCurrent(screen: Screen): boolean {
           >{{ item.label }}</a
         >
       </nav>
+      <!-- It is always there, because a screen reader reads only what changes in it. -->
+      <p class="top__news" role="status">
+        <component
+          :is="line.library ? 'a' : 'span'"
+          v-if="line"
+          class="news"
+          :class="{ 'is-bad': line.bad }"
+          :href="line.library ? '#' : undefined"
+          :title="newsText(line)"
+          @click.prevent="line.library && openLibrary()"
+          ><span>{{ line.before }}</span
+          ><span v-if="line.name" class="news__name">{{ line.name }}</span
+          ><span>{{ line.after }}</span></component
+        >
+      </p>
       <div class="top__right gam">
         <a
           class="top__stat"

@@ -34,7 +34,7 @@ const store = useSessionStore();
 const settings = useSettingsStore();
 const progress = useProgressStore();
 // Rewards from before this session are old news.
-progress.clearBand();
+progress.sessionBegan();
 
 // `store.plan` is cleared when the session ends, while this view is still on its way out.
 const plan = store.plan as SessionPlan;

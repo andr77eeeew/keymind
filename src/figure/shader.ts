@@ -34,6 +34,7 @@ uniform vec4 uPtr;
 uniform vec3 uRip[${MAX_RIPPLES}];
 uniform vec4 uShapeA, uShapeB, uRoomA, uRoomB;
 uniform float uEdgeA, uEdgeB;
+uniform vec2 uDetailA, uDetailB;
 uniform vec3 uBodyA, uBodyB, uLightA, uLightB, uGround, uGrain;
 uniform vec4 uSpot[${MAX_SPOTS}];
 
@@ -60,8 +61,9 @@ float roundBox(vec2 p, vec2 b, float r) {
   return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r;
 }
 
-// How much paint there is at a point: s is the shape, its middle and its size.
-float shape(vec4 s, vec2 p, float t) {
+// How much paint there is at a point: s is the shape, its middle and its size. The detail is the number of
+// sheets in a fan and how many have landed, or how far the rings have run.
+float shape(vec4 s, vec2 detail, vec2 p, float t) {
   vec2 q = vec2(p.x - s.y, s.z - p.y) / s.w;
   vec2 w = vec2(fbm(q * 1.7 + t * .11), fbm(q * 1.7 + 11. - t * .09)) - .5;
   float d = 0.;
@@ -90,14 +92,16 @@ float shape(vec4 s, vec2 p, float t) {
       d = max(d, spray(q.x - x, .13));
     }
   } else if (s.x < 4.5) {
-    // Fan: four sheets, each over the one before.
-    for (int i = 0; i < 4; i++) {
-      float k = float(i);
-      float an = .52 - k * .30 + sin(t * .3 + k) * .03;
-      vec2 e = q - vec2(-.20 + k * .13, -.02 - k * .05);
+    // Fan: sheets that share one angle and one width, each over the one before. The last comes from above.
+    for (int i = 0; i < 8; i++) {
+      float k = float(i), land = clamp(detail.y - k, 0., 1.);
+      if (k >= detail.x || land <= 0.) break;
+      float at = detail.x < 1.5 ? .45 : k / (detail.x - 1.);
+      float an = .52 - at * .90 + sin(t * .3 + k) * .03;
+      vec2 e = q - vec2(-.20 + at * .39, -.02 - at * .15) - (1. - land) * vec2(.10, .42);
       e = mat2(cos(an), -sin(an), sin(an), cos(an)) * e + w * .035;
       float b = roundBox(e, vec2(.27, .36), .035);
-      d = b < 0. ? exp(b / .115) * .98 + .10 : d;
+      d = b < 0. ? mix(d, exp(b / .115) * .98 + .10, smoothstep(0., .5, land)) : d;
     }
   } else if (s.x < 5.5) {
     // Stripes: slanted, and gone before the corners.
@@ -118,7 +122,7 @@ float shape(vec4 s, vec2 p, float t) {
     }
   } else {
     // Rings: they spread from the middle.
-    float f = fract(length(q + w * .12) * 4.2 - t * .16);
+    float f = fract(length(q + w * .12) * 4.2 - t * .16 - detail.y);
     d = smoothstep(0., .03, f) * pow(1. - f, 1.7) * smoothstep(1.02, .25, length(q));
   }
   return d;
@@ -131,10 +135,10 @@ float inside(vec4 room, float edge, vec2 p) {
 }
 
 // The paint of one figure at a point that was at p before the pointer and the ripples moved it to q.
-float figure(vec4 s, vec4 room, float edge, vec2 p, vec2 q) {
+float figure(vec4 s, vec2 detail, vec4 room, float edge, vec2 p, vec2 q) {
   float in1 = inside(room, edge, p);
   // Most of the paper is outside, and there is nothing to work out there.
-  return in1 > 0. ? in1 * shape(s, q, uT) : 0.;
+  return in1 > 0. ? in1 * shape(s, detail, q, uT) : 0.;
 }
 
 // Paint under the weak keys of a keyboard, in CSS pixels. Spots that meet add up and never pass 1.
@@ -174,13 +178,13 @@ void main() {
     light += w * .20;
   }
 
-  float d = uShapeA.x > ${SPOTS_ID}. - .5 ? spots(p) : figure(uShapeA, uRoomA, uEdgeA, p, q);
+  float d = uShapeA.x > ${SPOTS_ID}. - .5 ? spots(p) : figure(uShapeA, uDetailA, uRoomA, uEdgeA, p, q);
   vec3 body = uBodyA, bright = uLightA;
   if (uMix > 0.) {
     // One figure flows into the next in patches, as if new paint covered the old.
     float n = fbm(q / wide * 2.2 + 4.) * .8 + g * .14;
     float k = smoothstep(n - .22, n + .22, uMix * 1.5 - .25);
-    d = mix(d, figure(uShapeB, uRoomB, uEdgeB, p, q), k);
+    d = mix(d, figure(uShapeB, uDetailB, uRoomB, uEdgeB, p, q), k);
     body = mix(body, uBodyB, k);
     bright = mix(bright, uLightB, k);
   }
@@ -214,6 +218,8 @@ const UNIFORMS = [
   "uRoomB",
   "uEdgeA",
   "uEdgeB",
+  "uDetailA",
+  "uDetailB",
   "uBodyA",
   "uBodyB",
   "uLightA",
@@ -226,6 +232,8 @@ type Uniform = (typeof UNIFORMS)[number];
 
 /** A figure in its place, with its paint. */
 export interface Painted extends Scene {
+  /** A fan: its sheets and how many have landed. Rings: 0 and how far they have run. */
+  detail: [number, number];
   body: Rgb;
   light: Rgb;
 }
@@ -362,11 +370,13 @@ export function createShader(
       );
       gl.uniform4fv(at.uRoomA, figure.room);
       gl.uniform1f(at.uEdgeA, figure.edge);
+      gl.uniform2fv(at.uDetailA, figure.detail);
       gl.uniform3fv(at.uBodyA, figure.body);
       gl.uniform3fv(at.uLightA, figure.light);
       gl.uniform4fv(at.uShapeB, next.shape);
       gl.uniform4fv(at.uRoomB, next.room);
       gl.uniform1f(at.uEdgeB, next.edge);
+      gl.uniform2fv(at.uDetailB, next.detail);
       gl.uniform3fv(at.uBodyB, next.body);
       gl.uniform3fv(at.uLightB, next.light);
       if (frame.spots) {

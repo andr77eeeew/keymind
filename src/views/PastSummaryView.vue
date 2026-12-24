@@ -65,7 +65,7 @@ onMounted(() => back.value?.focus());
 </script>
 
 <template>
-  <AppShell>
+  <AppShell :error="stats.pastFailed || session.playError !== null">
     <div class="cv">
       <div class="cv-hero">
         <SummaryLead :opening="opening" title="Session">

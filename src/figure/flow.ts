@@ -36,7 +36,12 @@ export class FigureFlow {
 
   show(figure: Figure | null): void {
     if (this.running) {
-      this.waiting = sameFigure(figure, this.to) ? null : { figure };
+      if (sameFigure(figure, this.to)) {
+        this.to = figure;
+        this.waiting = null;
+      } else {
+        this.waiting = { figure };
+      }
     } else if (sameFigure(figure, this.to)) {
       this.to = figure;
     } else {

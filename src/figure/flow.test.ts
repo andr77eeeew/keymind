@@ -39,6 +39,19 @@ describe("FigureFlow", () => {
     expect(flow.running).toBe(false);
   });
 
+  it("lets sheets land without a flow, and flows into another number of them", () => {
+    const fan = (total: number, landed: number): Figure => ({
+      ...FAN,
+      sheets: { total, landed },
+    });
+    const flow = resting(fan(3, 0));
+    flow.show(fan(3, 1));
+    expect(flow.running).toBe(false);
+    expect(flow.last?.sheets?.landed).toBe(1);
+    flow.show(fan(5, 1));
+    expect(flow.running).toBe(true);
+  });
+
   it("finishes a flow before the next one and goes faster", () => {
     const flow = resting(SPHERE);
     flow.show(HALO);

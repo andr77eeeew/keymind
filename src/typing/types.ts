@@ -18,6 +18,8 @@ export interface Settings {
   backspace: BackspacePolicy;
   theme: Theme;
   paper_figure: PaperFigure;
+  /** The figure shows an import, a rebuild, an error or a reward. The words never depend on it. */
+  reactions: boolean;
   live_figures: boolean;
   theme_chosen: boolean;
   letters: LetterPolicy;

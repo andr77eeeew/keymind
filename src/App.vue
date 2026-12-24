@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { defineAsyncComponent, onBeforeUnmount, onMounted, watch } from "vue";
+import DropFiles from "./components/DropFiles.vue";
 import { useAppStore } from "./stores/app";
 import { useBrainStore } from "./stores/brain";
 import { useProgressStore } from "./stores/progress";
@@ -197,4 +198,5 @@ onBeforeUnmount(() => {
   <TestResultView v-else-if="app.screen === 'test-result'" />
   <SetupView v-else-if="app.screen === 'setup'" />
   <HomeView v-else />
+  <DropFiles />
 </template>

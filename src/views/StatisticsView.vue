@@ -206,7 +206,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppShell>
+  <AppShell :error="stats.screenState === 'error'">
     <div ref="root" class="cv">
       <header class="cv-head cv-head--wide">
         <div class="cv-lead">

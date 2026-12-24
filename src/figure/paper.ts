@@ -29,11 +29,17 @@ const TILE_PX = 256;
 const LONGEST_REACH = 380;
 /** A screen that comes this long after the last figure left starts from bare paper. */
 const FORGOTTEN_MS = 1000;
+/** The sheets of a fan that lies there. */
+const WHOLE_FAN = 4;
+/** Sheets that land in a second. */
+const LANDING = 2.2;
+/** Rings that pass one place in a second while they spread. */
+const SPREADING = 0.9;
 const BLACK: Rgb = [0, 0, 0];
 /** Bare paper that does not move. */
 const NO_FIGURE: Omit<Frame, keyof Ground> = {
   time: STILL_TIME,
-  figure: { ...NO_SCENE, body: BLACK, light: BLACK },
+  figure: { ...NO_SCENE, detail: [0, 0], body: BLACK, light: BLACK },
   pointer: { x: 0, y: 0, on: 0, reach: 1 },
   ripples: [],
 };
@@ -70,6 +76,9 @@ class Paper {
   private host: HTMLElement | null = null;
   private readonly flow = new FigureFlow();
   private leftAt = -FORGOTTEN_MS;
+  /** How many sheets have landed, and how far the rings have run. */
+  private landed = 0;
+  private spread = 0;
   /** The rooms that layouts keep for the figure. During a screen change both screens have theirs. */
   private readonly slots = new Map<HTMLElement, SlotAlign>();
   /** Keyboards with paint under their keys. Each is one still picture. */
@@ -107,8 +116,10 @@ class Paper {
     }
     this.host = host;
     this.live = live;
-    this.ripples = [];
-    this.flow.show(figure);
+    if (!live) {
+      this.ripples = [];
+    }
+    this.show(figure);
     if (this.shader && this.canvas) {
       host.append(this.canvas);
     }
@@ -124,7 +135,7 @@ class Paper {
   }
 
   update(figure: Figure, live: boolean): void {
-    this.flow.show(figure);
+    this.show(figure);
     this.live = live;
     if (this.light) {
       this.tint(this.light);
@@ -133,6 +144,36 @@ class Paper {
     if (this.raf === 0) {
       this.redraw();
     }
+  }
+
+  private show(figure: Figure): void {
+    if (figure.sheets && !this.flow.last?.sheets) {
+      this.landed = 0;
+    }
+    this.flow.show(figure);
+  }
+
+  /** A ripple from the middle of an element, or of the figure. Only live, like the one of a press. */
+  ripple(from: Element | null): void {
+    if (this.raf === 0 || !this.host) {
+      return;
+    }
+    if (from) {
+      const at = from.getBoundingClientRect();
+      if (at.height > 0) {
+        this.addRipple(at.left + at.width / 2, at.top + at.height / 2);
+      }
+      return;
+    }
+    const box = this.host.getBoundingClientRect();
+    const scene = this.scene(this.host, box, this.flow.last);
+    if (scene !== NO_SCENE) {
+      this.addRipple(box.left + scene.shape[1], box.top + scene.shape[2]);
+    }
+  }
+
+  private addRipple(x: number, y: number): void {
+    this.ripples.push({ x, y, age: 0 });
   }
 
   private tint(light: HTMLElement): void {
@@ -280,10 +321,24 @@ class Paper {
       (e) => {
         this.point(e);
         if (this.raf !== 0) {
-          this.ripples.push({ x: e.clientX, y: e.clientY, age: 0 });
+          this.addRipple(e.clientX, e.clientY);
         }
       },
       passive,
+    );
+    // A button that a key pressed answers like one under the pointer. No pointer has clicked it. This
+    // comes before the button itself, which may take its screen away.
+    window.addEventListener(
+      "click",
+      (e) => {
+        if (e.isTrusted && e.detail === 0 && e.target instanceof Element) {
+          const button = e.target.closest("button, a");
+          if (button) {
+            this.ripple(button);
+          }
+        }
+      },
+      { capture: true },
     );
     document.documentElement.addEventListener("pointerleave", () => {
       this.pointer.toOn = 0;
@@ -366,7 +421,12 @@ class Paper {
       Math.abs(pointer.toOn - pointer.on) < 0.01 &&
       Math.hypot(pointer.toX - pointer.x, pointer.toY - pointer.y) < 1;
     const elapsed = now - this.lastFrame;
-    const calm = settled && this.ripples.length === 0 && !this.flow.running;
+    const sheets = this.flow.last?.sheets?.landed ?? this.landed;
+    const calm =
+      settled &&
+      this.ripples.length === 0 &&
+      !this.flow.running &&
+      this.landed === sheets;
     if (!frameIsDue(elapsed, calm)) {
       return;
     }
@@ -374,6 +434,13 @@ class Paper {
     const dt = Math.min(elapsed / 1000, 0.1);
     this.time += dt;
     this.flow.step(dt);
+    this.landed =
+      this.landed < sheets
+        ? Math.min(sheets, this.landed + dt * LANDING)
+        : Math.max(sheets, this.landed - dt * LANDING);
+    if (this.flow.last?.spreading) {
+      this.spread += dt * SPREADING;
+    }
     const follow = 1 - Math.exp(-dt * 7);
     pointer.x += (pointer.toX - pointer.x) * follow;
     pointer.y += (pointer.toY - pointer.y) * follow;
@@ -438,6 +505,7 @@ class Paper {
     const { from, to, mix } = this.flow.now;
     const painted = (figure: Figure | null): Painted => ({
       ...this.scene(host, box, figure),
+      detail: this.detail(figure),
       // Bare paper has no paint of its own. It takes the one it flows into, or the change would grey it.
       ...this.paint((figure ?? to ?? from)?.paint ?? "amber"),
     });
@@ -458,6 +526,18 @@ class Paper {
         ? this.ripples.map((r) => [r.x - box.left, r.y - box.top, r.age])
         : [],
     });
+  }
+
+  private detail(figure: Figure | null): [number, number] {
+    if (figure?.shape === "rings") {
+      return [0, figure.spreading ? this.spread : 0];
+    }
+    if (figure?.sheets) {
+      const { total, landed } = figure.sheets;
+      // Nothing lands while the loop rests, so the sheets are simply there.
+      return [total, this.raf === 0 ? landed : this.landed];
+    }
+    return [WHOLE_FAN, WHOLE_FAN];
   }
 
   /**

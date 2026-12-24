@@ -57,7 +57,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppShell>
+  <AppShell :error="brain.nextState === 'error'">
     <div v-if="view === null" class="cv">
       <header class="cv-head">
         <div class="cv-lead">

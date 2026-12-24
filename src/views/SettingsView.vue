@@ -24,6 +24,7 @@ const backspace = bound("backspace");
 const onError = bound("on_error");
 const theme = bound("theme");
 const paperFigure = bound("paper_figure");
+const reactions = bound("reactions");
 const liveFigures = bound("live_figures");
 const letters = bound("letters");
 const codeIndents = bound("code_indents");
@@ -517,6 +518,25 @@ const figureOptions = [
                   label="Figure on the paper"
                   :options="figureOptions"
                 />
+              </div>
+            </div>
+            <div class="setting">
+              <div>
+                <p class="setting__t">Reactions</p>
+                <p class="setting__d">
+                  The figure shows an import, a rebuild or an error, and ripples
+                  for a reward. The words that say so stay either way.
+                </p>
+              </div>
+              <div class="setting__c">
+                <label class="switch">
+                  <input v-model="reactions" type="checkbox" role="switch" />
+                  <span class="switch__t" />
+                  <span class="visually-hidden">Reactions</span>
+                  <span class="switch__state">{{
+                    reactions ? "On" : "Off"
+                  }}</span>
+                </label>
               </div>
             </div>
           </section>

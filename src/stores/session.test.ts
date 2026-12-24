@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionPlan } from "../typing/types";
 import { useAppStore } from "./app";
+import { useReactionsStore } from "./reactions";
 import { useSessionStore } from "./session";
 import { useTestStore } from "./test";
 
@@ -192,6 +193,8 @@ describe("session store", () => {
     release();
     await Promise.all([first, second]);
     expect(running).toEqual(["start", "end", "start", "end"]);
+    // Both were one import, so they end as one.
+    expect(useReactionsStore().line?.after).toBe("2 files added");
   });
 
   it("starts a remembered setup, and opens the setup of one that cannot start", async () => {

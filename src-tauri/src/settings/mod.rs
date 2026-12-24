@@ -89,6 +89,9 @@ pub struct Settings {
     pub backspace: BackspacePolicy,
     pub theme: Theme,
     pub paper_figure: PaperFigure,
+    /// The figure shows an import, a rebuild, an error or a reward (ADR-0022). The words that say the
+    /// same do not depend on it.
+    pub reactions: bool,
     /// WPM, accuracy and elapsed time on the typing screen. A time limit always shows.
     pub live_figures: bool,
     /// The first-launch step is done. It needs its own flag, because choosing the value that is
@@ -131,6 +134,7 @@ impl Default for Settings {
             backspace: BackspacePolicy::default(),
             theme: Theme::default(),
             paper_figure: PaperFigure::default(),
+            reactions: true,
             live_figures: true,
             theme_chosen: false,
             letters: LetterPolicy::default(),
@@ -323,6 +327,7 @@ mod tests {
         assert_eq!(settings.backspace, BackspacePolicy::Allowed);
         assert_eq!(settings.theme, Theme::System);
         assert_eq!(settings.paper_figure, PaperFigure::Live);
+        assert!(settings.reactions);
         assert!(settings.live_figures);
         assert!(!settings.theme_chosen);
         assert_eq!(settings.letters, LetterPolicy::Gradual);
