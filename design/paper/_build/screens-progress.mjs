@@ -27,7 +27,7 @@ const achievements = page({
     label: '<span data-show="full loading error">Level 14, 2,340 of 3,100 XP</span><span data-show="empty">Level 1, 0 of 500 XP</span>',
     title: `<span data-show="full">${huge('14')}<span class="cv-headline">of 42 achievements earned</span></span><span data-show="loading empty error">${display('Achievements')}</span>`,
   }, `<div data-show="full loading"><div class="row" style="justify-content:space-between">
-  <div class="tier-key" aria-label="Tiers are counted by rings">${[1, 2, 3, 4].map((t) => `<span>${tierMark(t)}${TIER[t]}</span>`).join('')}</div>
+  <div class="tier-key" aria-label="Tiers are counted by petals">${[1, 2, 3, 4].map((t) => `<span>${tierMark(t)}${TIER[t]}</span>`).join('')}</div>
   <span class="seg" data-toggle role="group" aria-label="Show"><button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Earned</button><button type="button" aria-pressed="false">In progress</button></span>
 </div></div>
 ${region({
@@ -47,7 +47,7 @@ ${region({
       ${ach({ tier: 2, title: 'Eyes closed', text: 'Finish Blind mode at 95% accuracy.', value: 94.2, max: 95, label: 'Best run', unit: '%' })}
       ${ach({ tier: 2, title: 'Climber', text: 'Hold 50 WPM on the speed ladder.', value: 45, max: 50, label: 'Best run', unit: ' WPM' })}
       ${ach({ tier: 3, title: 'Long practice', text: 'Practice for 100 hours in all.', value: 62, max: 100, label: 'Hours' })}
-      ${ach({ tier: 4, title: 'Flat map', text: 'Every letter under 150 ms at 98% accuracy.', value: 9, max: 26, label: 'Letters' })}
+      ${ach({ tier: 4, title: 'No weak keys', text: 'Every letter under 150 ms at 98% accuracy.', value: 9, max: 26, label: 'Letters' })}
     </ul>`)}
     ${sec('Hidden', `<ul class="ach-grid">${hiddenAch(1)}${hiddenAch(2)}${hiddenAch(3)}${hiddenAch(4)}${hiddenAch(5)}</ul>`, '<span class="muted" style="font-size:var(--text-sm)">5 still hidden</span>')}`,
     rows: 6,

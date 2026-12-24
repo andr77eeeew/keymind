@@ -1,6 +1,6 @@
 // What the first builds of the app need: starting a session, Home before there is data, the typing
 // screen without a keyboard, Zen, messages while typing, and plain summaries.
-import { band, display, esc, fig, go, head, hero, huge, keyboard, line, lines, meter, page, part, region, relief, runBar, shell, textStream, tiles, typedStage, typingScreen, variantsOf } from './lib.mjs';
+import { band, display, esc, fig, go, head, hero, huge, keyboard, line, lines, meter, page, part, region, runBar, shell, SPRAY_NOTE, sprayKeys, textStream, tiles, typedStage, typingScreen, variantsOf } from './lib.mjs';
 import { codeChar, codeGram, errorsPart } from './screens-practice.mjs';
 
 // ---- Sample copy, written for the mockups or in the public domain
@@ -71,13 +71,11 @@ const homeNow = page({
   ${Object.entries(NO_REPEAT).map(([id, o]) => vh(id, `<div data-show="full">${hero({ ...noRepeatLead(o), side: otherSessions([ROW_WORDS, ROW_ZEN]) })}</div><div data-show="loading empty error">${wordsNow(otherSessions([ROW_WORDS, ROW_ZEN]))}</div>`)).join('\n  ')}</div>`, { nav: ['home', 'settings'], gam: false }),
 });
 
-// Stage 2 onward: Statistics joins the menu, and the sheet gains the map. The start stays first.
+// Stage 2 onward: Statistics joins the menu, and Home gains the painted keyboard. The start stays first.
 const STAGE2 = [['many', 'Ten sessions or more'], ['few', 'Fewer than ten sessions'], ['paste', 'Last setup cannot repeat']];
 const v2 = variantsOf(STAGE2);
-const flatMap = (caption) => `<div class="map map--flat">${relief({ weak: [], seedValue: 7 })}${keyboard({ targets: [], cls: 'kbd--map' })}<p class="map__note">${caption}</p></div>`;
 const RECENT = [['Today, 12:04', 'Words', '00:27', 58, '97%', 'home-words'], ['Today, 11:58', 'Texts', '00:46', 52, '98%', 'home'], ['Yesterday, 18:40', 'Words', '01:00', 61, '96%', 'home-words'], ['Yesterday, 18:20', 'Zen', '04:12', 49, 'None', 'home-words']];
 const recentLines = (rows) => lines(rows.map(([when, mode, time, wpm, acc, v]) => line(mode, `${when}. ${time}${acc === 'None' ? '' : ` at ${acc}`}`, fig(wpm, 'WPM', `summary-saved.html?variant=${v}`))));
-const pin = (x, y, text) => `<span class="pin" style="left:calc(50% + ${(x - 7.5).toFixed(2)} * (var(--key) + var(--key-gap)));top:calc(50% + ${(y - 3.5).toFixed(2)} * (var(--key) + var(--key-gap)))">${text}</span>`;
 // The last three sessions fit beside the start; Statistics has the rest.
 const homeStatsHero = (leadOf, rows) => hero({
   ...leadOf,
@@ -91,18 +89,18 @@ const homeStatsHero = (leadOf, rows) => hero({
 });
 const homeStats = page({
   title: 'Keymind: home with statistics',
-  description: 'Home once statistics exist: the relief appears, recent sessions follow, and the start stays first.',
+  description: 'Home once statistics exist: the painted keyboard appears, recent sessions follow, and the start stays first.',
   data: true,
   variants: STAGE2,
   note: 'Empty is the state before the first session. There is no adaptive mode yet.',
   body: shell('home', `<div class="cv">
   ${v2('many few', homeStatsHero(WORDS_LEAD, [ROW_WALDEN, ROW_ZEN]))}${v2('paste', `<div data-show="full">${homeStatsHero(noRepeatLead(NO_REPEAT.paste), [ROW_WORDS, ROW_ZEN])}</div><div data-show="loading empty error">${homeStatsHero(WORDS_LEAD, [ROW_WALDEN, ROW_ZEN])}</div>`)}
   ${band('Your keys', region({
-    full: `${v2('many paste', `<div class="map">${relief({ seedValue: 7 })}${keyboard({ targets: ['KeyE', 'KeyS'], cls: 'kbd--map' })}${pin(3.5, 1.5, '<b>E</b> 212 ms')}${pin(2.25, 2.5, '<b>S</b> 188 ms')}</div>`)}
-      ${v2('few', `<div class="map">${relief({ weak: [['KeyE', 0.5], ['KeyP', 0.35]], seedValue: 7 })}${keyboard({ targets: [], cls: 'kbd--map' })}<p class="map__note">Drawn from 3 sessions, so it will shift as you type more.</p></div>`)}`,
+    full: `${v2('many paste', `<p class="cv-muted">${SPRAY_NOTE}</p>${sprayKeys()}`)}
+      ${v2('few', `<p class="cv-muted">${SPRAY_NOTE} Drawn from 3 sessions, so it will shift as you type more.</p>${sprayKeys({ thin: true })}`)}`,
     loading: '<div class="sk"><i style="--w:100%;height:190px"></i></div>',
-    empty: flatMap('The ground is flat for now. Your first session raises the first hills.'),
-    error: ['The statistics could not be read', 'Your journal is safe. Rebuild the statistics from it and the map comes back.', '<button class="btn" type="button">Rebuild from the journal</button>'],
+    empty: ['No keys measured yet', 'Your first session measures them.', ''],
+    error: ['The statistics could not be read', 'Your journal is safe. Rebuild the statistics from it and your keys come back.', '<button class="btn" type="button">Rebuild from the journal</button>'],
   }), '<a class="link" href="statistics.html">Open statistics</a>')}
   </div>`, { nav: ['home', 'stats', 'settings'], gam: false }),
 });

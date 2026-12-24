@@ -1,6 +1,5 @@
 // Home, the adaptive session summary, statistics and the brain panel, in Paper & Airbrush, in the canvas layouts.
-import { band, display, errStep, esc, fig, fingerAvg, fingerErrAvg, fingerNames, flame, go, gram, head, hero, huge, keyboard, keyErr, keyMedian, keyMs, line, lines, medianOf, meter, msStep, page, part, region, relief, reseed, rnd, sec, shell, streak, STREAK_KEPT, streakNote, tiles, variantsOf } from './lib.mjs';
-import { mapPin } from './screens-typing.mjs';
+import { band, display, errStep, esc, fig, fingerAvg, fingerErrAvg, fingerNames, flame, go, gram, head, hero, huge, keyboard, keyErr, keyMedian, keyMs, line, lines, medianOf, meter, msStep, page, part, region, reseed, rnd, sec, shell, SPRAY_NOTE, sprayKeys, streak, STREAK_KEPT, streakNote, tiles, variantsOf } from './lib.mjs';
 
 // ---- Line chart: one axis, 2px line, last point marked and labelled
 // Without min and max the range follows the app (src/stats/trends.ts): whole fives a little wider than the
@@ -93,7 +92,7 @@ const homeLead = (lead, rows) => hero({ align: 'end', note: 'Enter starts it.', 
 const adaptiveLead = {
   label: '<span data-show="full">Your next session works on</span><span data-show="empty">Before your first session</span><span data-show="loading error">Your next session</span>',
   title: `<span data-show="full">${huge('e')}<span class="cv-headline">your weakest key right now</span></span><span data-show="empty">${display('One minute to start')}</span><span data-show="loading error">${display('Adaptive words')}</span>`,
-  body: '<span data-show="full">It takes about 412 ms, and the bar is 343 ms. <mark class="mark">About 3 minutes</mark>, mostly words with e.</span><span data-show="empty">Your first session draws the map of your keys. A short test can draw it first.</span><span data-show="loading">About 3 minutes. The brain is still reading your statistics.</span><span data-show="error">About 3 minutes. Your statistics could not be read, so the brain starts from the most frequent letters.</span>',
+  body: '<span data-show="full">It takes about 412 ms, and the bar is 343 ms. <mark class="mark">About 3 minutes</mark>, mostly words with e.</span><span data-show="empty">Your first session measures your keys. A short test can draw it first.</span><span data-show="loading">About 3 minutes. The brain is still reading your statistics.</span><span data-show="error">About 3 minutes. Your statistics could not be read, so the brain starts from the most frequent letters.</span>',
   actions: `${START('typing-words.html')}<a class="link" data-show="full loading error" href="brain-later.html">Why this key</a><a class="link" data-show="empty" href="onboarding-test.html">Take the starting test</a>`,
 };
 const folderLead = (title, body, label = 'Choose a folder', href = 'session-setup.html?variant=code-folders') => ({ label: 'Code', title: display(title), body, actions: START(href, label), note: 'Enter opens it.' });
@@ -109,7 +108,7 @@ const homeHeros = [
 ].join('\n  ');
 const home = page({
   title: 'Keymind: home',
-  description: 'Dashboard: the key the next session works on, the other modes with their last setups, recent sessions, the relief, level, goals, quests and the event.',
+  description: 'Dashboard: the key the next session works on, the other modes with their last setups, recent sessions, the keyboard with paint under the weak keys, level, goals, quests and the event.',
   data: true,
   gam: true,
   variants: HOME,
@@ -117,15 +116,11 @@ const home = page({
   ${homeHeros}
 
   ${band('Your keys', region({
-    full: `<div class="map">
-        ${relief({ seedValue: 7 })}
-        ${keyboard({ targets: ['KeyE'], cls: 'kbd--map' })}
-        ${mapPin(3.5, 1.5, '<b>e</b> 412 ms')}
-      </div>`,
+    full: `<p class="cv-muted">${SPRAY_NOTE}</p>${sprayKeys()}`,
     loading: '<div class="sk"><i style="--w:100%;height:190px"></i></div>',
-    empty: ['No relief yet', 'A one-minute test draws your first map.', '<a class="btn" href="onboarding-test.html">Take the starting test</a>'],
-    error: ['The statistics could not be read', 'Your journal is safe. Rebuild the statistics from it and the map comes back.', '<button class="btn" type="button">Rebuild from the journal</button>'],
-  }), '<span class="cv-muted" data-show="full">Higher ground is slower. The bar is 343 ms.</span>')}
+    empty: ['No keys measured yet', 'A one-minute test measures the first ones.', '<a class="btn" href="onboarding-test.html">Take the starting test</a>'],
+    error: ['The statistics could not be read', 'Your journal is safe. Rebuild the statistics from it and your keys come back.', '<button class="btn" type="button">Rebuild from the journal</button>'],
+  }), '<span class="seg" data-show="full" data-seg-target=".spray" data-seg-attr="metric" role="group" aria-label="Measure"><button type="button" data-value="speed" aria-pressed="true">Speed</button><button type="button" data-value="errors" aria-pressed="false">Errors</button></span>')}
 
   <section class="cv-band cv-trio gam" aria-label="Level, streak and goals">
     <div class="cv-stat">

@@ -1,6 +1,5 @@
 // Generates design/paper/tokens.*, design/paper/screens/*.html. Run: node design/paper/_build/build.mjs
-// Part 1 of the redesign restyled every Relief screen; part 2 gave each group of screens its own
-// generator in this folder: typing, session, data, progress and settings.
+// Each group of screens has its own generator in this folder: typing, session, data, progress and settings.
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
