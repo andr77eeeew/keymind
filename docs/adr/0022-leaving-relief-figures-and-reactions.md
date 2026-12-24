@@ -1,7 +1,7 @@
 # ADR-0022: Leaving Relief, figures and reactions
 
 - Status: accepted; the painted keyboard, petals, message rows, the icon, the figures per screen and the
-  reactions are done, the typing figure follows
+  reactions and the typing figure are done; the latency bench of its steps is still to run
 - Date: 2026-12-24
 - Replaces the decision of ADR-0019 to keep the relief as a data graphic
 
@@ -111,9 +111,24 @@ and Petals is a figure of the system.
   WebView2 for itself and gives out paths. The other side is that the page has to refuse the drops it does not
   want, or WebView2 would open the file in place of the app.
 
-**The typing figure** (last): "By mode" or a figure and a paint of the user's choice. It changes in single
-frames, at each fifth of the text, on a pause and at the end, and each step adds paint and turns the light.
-If the latency bench shows that the steps miss the targets of ADR-0004, the steps go and the choice stays.
+**The typing figure** (`src/figure/typing.ts`)
+
+- **Typing figure** is "By mode" or one of ten shapes, and **Typing colour** is "By figure" or one of five
+  paints. Curtains are the tenth shape: they stand for no screen and are only there to choose. Settings shows
+  each choice as a small print, drawn by the same shader and copied, like the paint under the keyboard.
+- **It changes in single frames:** at each fifth of the text or the time, on a pause and at the end. Each
+  fifth adds paint and turns the light, and a fan gains a sheet. A pause leaves 40% of the paint. Between
+  the steps nothing is drawn. The live timer finds the step twice a second, never a press, and calls the
+  canvas directly, so Vue does not render the screen for it.
+- Paint that a text has earned stays when Backspace crosses a fifth. A restart begins with little paint again.
+- With Reactions off the figure is whole and never changes. Zen has no end, so it has no steps either.
+- **The paint ends where the text begins.** Until now the corner was only numbers, and shapes without an
+  outline would run over a long snippet of code in a low window. Now the layout is asked for the top of the
+  text. The cost is one more box to read in each of these few frames.
+- In Zen the old lines go up under the figure while they fade out. A shape chosen for Zen is therefore drawn
+  with 40% of its paint; its own glow is soft anyway.
+- **If the latency bench shows that the steps miss the targets of ADR-0004, the steps go and the choice
+  stays.** The bench has a run for it, with a step every half second, where a real text has five in all.
 
 The light under the pointer stays as it is, held by a test to 12:1 for ink and 4.5:1 for muted text
 (ADR-0021).
@@ -130,4 +145,5 @@ The light under the pointer stays as it is, held by a test to 12:1 for ink and 4
   card of the development laptop (RTX 4050, 1650 by 1080 pixels) it is 0.2 to 0.25 ms instead of 0.4, and
   0.4 to 0.5 ms during a flow, when there are two figures. No integrated card was at hand to measure.
 - The mockups keep one shape per section. The figure lab shows the figures of this table.
-- The policy Reactions is in the settings table of SPEC. Typing figure and Typing colour will join it.
+- The policies Reactions, Typing figure and Typing colour are in the settings table of SPEC. An older
+  version of the app skips a choice it does not know, like any setting.
