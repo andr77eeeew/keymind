@@ -54,6 +54,13 @@ every page load starts anew. The app differs in three ways:
   place from it. The room beside the text changes with the window, the fonts and the words, so numbers
   in the code would put the figure under text sooner or later. A screen without a slot keeps the
   corner. The cost is one more box to read for each frame, and nothing else moves then.
+- **The light under the pointer is a layer of the page and not part of the shader.** The system's script
+  mixes white into the paper there. On dark paper that took the text from 16:1 to 1.6:1, the spot grew
+  with the window, and it was cut where the canvas ends. The layer is fixed to the window, has one size,
+  and is moved with a transform, so it needs no loop. A test holds it to 12:1 for the ink and 4.5:1 for
+  the muted text.
+- The paint leans by a fifteenth of the figure at most, so it never reaches the controls beside its slot.
+  A ripple fades out above the lower edge of the canvas, which a scrolled page shows.
 - The paints come from the tokens, so the canvas and the styles cannot drift apart.
 - The canvas asks for the low-power graphics card.
 

@@ -18,5 +18,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.ts"],
+    // The contrast of the pointer light is checked against the real styles, which are empty without this.
+    css: true,
   },
 });

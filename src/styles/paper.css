@@ -137,6 +137,35 @@ input {
   width: 100%;
   height: 100%;
 }
+/* The light under the pointer. It is this weak because text stands on it: `light.test.ts` holds the ink to
+   12:1 and the muted text to 4.5:1. The size is fixed, so a wide window does not get a wider spot. */
+.paper__light {
+  --light-strength: 26%;
+  position: fixed;
+  top: -170px;
+  left: -170px;
+  width: 340px;
+  height: 340px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--light) var(--light-strength), transparent),
+    color-mix(
+        in srgb,
+        var(--light) calc(var(--light-strength) * 0.4),
+        transparent
+      )
+      45%,
+    transparent
+  );
+  opacity: 0;
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+[data-theme="dark"] .paper__light {
+  --light-strength: 13%;
+}
+.paper__light.is-on {
+  opacity: 1;
+}
 /* The canvas covers the first window of a page, and the tile goes on below it (ADR-0021). */
 .shell > .paper,
 .ob > .paper {
