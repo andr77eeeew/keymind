@@ -265,7 +265,7 @@ when = { kind = "challenge_best", challenge = "speed_ladder", value = 75 }
 
 [[achievement]]
 id = "flat-map"
-title = "Flat map"
+title = "No weak keys"
 text = "Every letter under 150 ms at 98% accuracy."
 tier = 4
 when = { kind = "keys_under", ms = 150, count = 26, accuracy = 98 }

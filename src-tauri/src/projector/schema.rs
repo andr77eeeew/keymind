@@ -140,7 +140,7 @@ CREATE TABLE session_targets (
     PRIMARY KEY (sid, gram)
 ) WITHOUT ROWID;
 
--- The keys of each starting test on their own, counted like key_stats, so its result draws a map of
+-- The keys of each starting test on their own, counted like key_stats, so its result shows
 -- that minute alone. Other modes add nothing here.
 CREATE TABLE session_keys (
     sid       TEXT NOT NULL,

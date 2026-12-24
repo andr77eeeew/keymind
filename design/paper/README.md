@@ -1,9 +1,8 @@
 # Design: Paper & Airbrush
 
-The direction every mockup moves to (ADR-0019). It replaces "Relief", described in `../README.md`,
-whose rules on data states, sessions, messages and summaries still hold unless this file says
-otherwise. The look comes from the design system Paper & Airbrush: cream paper with grain, one
-airbrushed figure per screen, ink rules 1.5px, pill buttons with an ink fill, a marker behind the
+The look of Keymind (ADR-0019, ADR-0022). The rules on behaviour, such as data states, messages and
+summaries, are in `../README.md`. The look comes from the design system Paper & Airbrush: cream paper with
+grain, one airbrushed figure per screen, ink rules 1.5px, pill buttons with an ink fill, a marker behind the
 words to read first, Piazzolla for headings and figures, Golos Text for everything else.
 
 Open `screens/index.html` through a local web server: the figure script and the fonts are separate
@@ -21,28 +20,13 @@ example `python -m http.server 4180 -d design`, then `http://localhost:4180/pape
 Regenerate with `node design/paper/_build/build.mjs`. It checks 96 contrast pairs and exits with an
 error if one fails.
 
-## Where the redesign stands
-
-1. **Part 1, done:** tokens, fonts, the figure, the stylesheet and the components. The stylesheet
-   keeps the class names of Relief, so `_build/build.mjs` writes every Relief screen with it, and each
-   one already wears the new look. The layouts are still Relief's.
-2. **Part 2, done:** every group of screens has its own generator in `_build/`: typing, the
-   session, data, progress and settings. `../_build/lib.mjs` still provides the shared markup
-   (keyboard, relief, tables), which `_build/lib.mjs` extends. The layouts then moved to those of the
-   reference canvas, see below.
-3. **Part 3, done:** the screens Relief never drew: Code with your own folders, Symbols, challenges,
-   ghost races, their summaries, the symbols table and the goals editor. The words are those of the app.
-4. **Part 4, done:** events by the rules of ADR-0020, and a flame that says whether the streak is kept
-   today.
-
-Every screen was audited after part 3: findings, fixes and open decisions are in `AUDIT.md`.
-
-The app keeps importing `../tokens.css` until it is ported. The role names here are the same, so the
-port changes values, adds the new roles and swaps the stylesheet.
+Each group of screens has its own generator in `_build/`: typing, session, data, practice, progress and
+settings. `base.mjs` has the markup they share, and `lib.mjs` adds the layouts. The app imports `tokens.css`,
+and `src/styles/paper.css` has the parts of `screens.css` it uses. Findings of the last audit are in `AUDIT.md`.
 
 ## Principles
 
-The seven principles of Relief stand, with these changes:
+The seven principles of `../README.md`, and:
 
 - **The paper carries one figure.** It sits behind the content, at the top, and its paint says what the
   screen is about. Text sits low, as in the system, where the figure leaves room.
@@ -52,8 +36,11 @@ The seven principles of Relief stand, with these changes:
   mode open in setup.
 - **High contrast in Windows keeps the meaning.** A `forced-colors` block redraws what a fill said:
   the cursor, errors, meters, switches and the chosen option. The figure goes.
-- **Errors are calm.** A heavier ink edge and a "!" with a message, never red. Coral and the
-  `bad` role are for data about errors, such as "too many errors" on a letter, and come with words.
+- **Errors are calm.** A row under a heavier ink rule, with a "!" and words that say what is safe. The words
+  and the shape carry the meaning. Coral may say it too: the figure turns coral while a screen shows an
+  error (ADR-0022). The `bad` role is for data about errors, such as "too many errors" on a letter.
+- **A message is a row,** like the rows around it: the words on the left, what to do on the right, an ink
+  rule above. A filled card is only for a sheet that lies over the page, such as the pause.
 
 ## Canvas layouts
 
@@ -81,8 +68,7 @@ screen is built from five pieces, which `_build/lib.mjs` writes and `screens.css
 
 ## Typing screens
 
-Every typing screen, with or without the keyboard, and the starting test. The frame is Relief's, with
-these changes:
+Every typing screen, with or without the keyboard, and the starting test. What sets it apart:
 
 - **The text is Piazzolla 500,** and the screen opens without the on-screen keyboard; the Mockup
   control brings it back as the stage 12 variant.
@@ -95,7 +81,6 @@ these changes:
   words, the text or the time. The fill moves in half-second steps.
 - **Without the keyboard the text is larger,** 30 to 40 px with the window width, in the same
   column.
-- **No contour ground under the keyboard.** The relief stays where it shows data.
 - **Nothing moves on its own.** The wave across the keyboard band is gone; a reward appears and
   leaves in one step, with no fade; keys do not ease.
 - **Code wraps** long lines instead of scrolling sideways (note 8), and a window under 800 px high
@@ -122,7 +107,7 @@ layout; the screens without the keyboard are the ones the app has now.
 Setup, the summaries of Words, Texts and Zen, saved summaries and onboarding.
 
 - **Amber for what comes next** (setup, the theme and layout steps), **teal for a result** (summaries,
-  the starting relief). A figure never carries text on its paint, because light ink on a bright paint
+  the starting test). A figure never carries text on its paint, because light ink on a bright paint
   fails contrast in the dark theme.
 - **A summary opens with its result,** set huge: the speed, or the time in Zen. The other figures are
   tiles beside it.
@@ -149,7 +134,8 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
   the adaptive summary. `shell()` picks it from the menu item, so a new screen in a section gets it
   without asking. The Brain has the halo, every other section the sphere.
 - **Home** opens with the key the next session works on. The five other modes, each with what it would
-  repeat, and Recent sessions are the rows beside it; the relief map, level, streak, goals, quests and the event follow in bands.
+  repeat, and Recent sessions are the rows beside it; the painted
+  keyboard, level, streak, goals, quests and the event follow in bands.
 - **The adaptive summary** opens with the gain on the focus key, and the targets are its rows. XP,
   Errors, Goals and the tip follow in that order.
 - **Statistics** opens with the latest day of the trends right below it. Records and Recent sessions
@@ -164,8 +150,11 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
   number. The Mockup control "Streak today" or `?streak=open` switches it.
 - **Level and streak sit on a glass pill,** like the figures of a typing session, because the figure
   is behind them.
-- **The relief stays where it shows data:** the map on Home and the heat keyboard on Statistics are
-  drawn in ink, with no figure under them.
+- **Paint under the weak keys** (`sprayKeys()`): amber, and denser for a weaker key, on Home and after the
+  starting test. Each key also shows its number, for speed or for errors, so nothing rests on the paint. With
+  fewer than ten sessions the paint is thinner. In high contrast a line under the key replaces it. The app
+  sprays it with the shader of the figure, the mockups lay a smooth gradient in the same places.
+- **Every other key is heat** on Statistics, where the numbers are compared across the whole keyboard.
 
 ## Progress, settings and the tray
 
@@ -173,6 +162,8 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
   the special part of the app.
 - **Each tab has its own big idea:** 14 achievements, a streak of 23 days, the event itself, the name of
   the challenges. Quests, rewards, past events and challenges are rows.
+- **A tier is counted in petals,** one for bronze up to four for platinum, in the lilac paint when earned and as
+  an outline until then. The word stands beside it.
 - **Settings keeps the paper bare.** A screen of controls has nothing to illustrate; the tray page,
   which lives under Settings, has none either.
 - The reminder notifications shrink to the window, so the tray page fits 720 px.
@@ -208,11 +199,11 @@ afford (ADR-0004). A still figure is one shader frame. Without WebGL the script 
 | teal  | A result                                 | Summaries                       |
 | lilac | What the brain picked, something special | Brain, Progress                 |
 | blue  | History                                  | Statistics                      |
-| coral | A warning about data                     | Rare: never for an app error. The streak flame is the one other use |
+| coral | A warning about data                     | Rare: too many errors, an error of the app, and the streak flame |
 
 ## Figure lab
 
-`screens/figure-lab.html` is a prototype for decisions, not a screen of the app. It is one file with its
+`screens/figure-lab.html` is the prototype ADR-0022 was decided on, not a screen of the app. It is one file with its
 fonts and scripts inside, so a double click opens it without a server. Its sources are in
 `_build/figure-lab/`, and the build puts them together.
 
@@ -220,8 +211,8 @@ fonts and scripts inside, so a double click opens it without a server. Its sourc
 - **Events:** what the figure does on an import, a rebuild, an error, a reward and Start, always with words.
 - **Typing:** the figure in single frames, one at each fifth of the text, with a count of the frames drawn.
 - **Light:** its strength for each theme, with the contrast read from the drawn pixels.
-- **After Relief:** the keyboard with sprayed paint, tiers as petals, messages as rows, three app icons.
-- **Copy choices** gives all of it as text. Nothing here is decided until the user has chosen.
+- **After Relief** (the look before this one): the keyboard with sprayed paint, tiers as petals, messages as rows, three app icons.
+- **Copy choices** gives all of it as text. What was chosen is in ADR-0022.
 
 Its shader is that of the system with four additions: paint ends inside the room the layout keeps for the
 figure, the light has a strength and a size in pixels, the fan has any number of sheets, and paint can lie
@@ -229,7 +220,8 @@ under single keys. The vendored script stays as it is.
 
 ## Tokens
 
-The role names of `../tokens.css`, with these additions:
+Components use role names and never raw values. Beside the common ones (`--color-paper`, `-ink`, `-muted`,
+`-rule`, `-accent`, `-focus`, the `--space-*` and `--text-*` scales):
 
 | Group     | Names                                                                                     |
 | --------- | ----------------------------------------------------------------------------------------- |
@@ -244,9 +236,8 @@ and tritanopia in both themes. Heat is amber from light to dark, and the number 
 
 ## Typed text
 
-The shapes of Relief, redrawn. No state changes the width or height of a character, so the stored
-line breaks stay right (redesign note 1); the bold weight Relief gave to unseen symbols is gone for
-the same reason.
+No state changes the width or height of a character, so the stored line breaks stay right (redesign
+note 1). Each state differs in shape as well as colour.
 
 | State    | Shape                                                                  |
 | -------- | ---------------------------------------------------------------------- |

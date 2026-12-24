@@ -16,6 +16,10 @@ const SPEED_LIMITS = [0.85, 1, 1.15, 1.3, 1.5];
 const ERROR_LIMITS = [1.5, 2.5, 3.5, 4.5, 6.5];
 
 export type Metric = "speed" | "errors";
+export const METRICS = [
+  { value: "speed", label: "Speed" },
+  { value: "errors", label: "Errors" },
+] as const;
 
 function stepOf(value: number, limits: readonly number[]): number {
   const index = limits.findIndex((limit) => value < limit);

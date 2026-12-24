@@ -117,7 +117,7 @@ export const useSessionStore = defineStore("session", () => {
   const summaryFailed = ref(false);
   const startError = ref<string | null>(null);
   const starting = ref(false);
-  /** The starting test could not be prepared, which Home says in place of the map. */
+  /** The starting test could not be prepared, which Home says beside the start. */
   const testFailed = ref(false);
   /** A challenge or a race could not start, said where its button is. */
   const playError = ref<string | null>(null);

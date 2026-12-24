@@ -1,17 +1,15 @@
 // Paper & Airbrush, part 2: onboarding and every typing screen with a keyboard. Onboarding draws a
 // live figure: amber on the theme and layout steps,
 // teal on the result.
-import { ROWS, codeStream, display, fingerOf, hand, head, keyboard, LEFT, page, paper, region, relief, RIGHT, runBar, textStream, tiles, typedStage, typingScreen, variantsOf } from './lib.mjs';
+import { codeStream, display, fingerOf, hand, head, keyboard, LEFT, page, paper, region, RIGHT, ROWS, runBar, SPRAY_NOTE, sprayKeys, textStream, tiles, typedStage, typingScreen, variantsOf } from './lib.mjs';
 
 export function codeOf(ch) {
   for (const row of ROWS) for (const k of row) if (k.base === ch || k.shift === ch) return k.code;
   return 'Space';
 }
 const fingerFor = (ch) => fingerOf[codeOf(ch)];
-const steps = (now) => `<ol class="steps" aria-label="Setup steps">${['Layout', 'Starting test', 'Your relief'].map((s, i) => `<li${i === now ? ' aria-current="step"' : ''}>${s}</li>`).join('')}</ol>`;
+const steps = (now) => `<ol class="steps" aria-label="Setup steps">${['Layout', 'Starting test', 'Your keys'].map((s, i) => `<li${i === now ? ' aria-current="step"' : ''}>${s}</li>`).join('')}</ol>`;
 const obTop = (now) => `<header class="top"><span class="wordmark">Keymind</span>${steps(now)}</header>`;
-const mapPin = (x, y, text) => `<span class="pin" style="left:calc(50% + ${(x - 7.5).toFixed(2)} * (var(--key) + var(--key-gap)));top:calc(50% + ${(y - 3.5).toFixed(2)} * (var(--key) + var(--key-gap)))">${text}</span>`;
-export { mapPin };
 
 // ---- First launch: the one step the app has until stage 3. It has one choice and one button.
 // Each picture carries its own data-theme, so it stays true whatever the page is showing.
@@ -86,21 +84,16 @@ const onboardingTest = page({
 });
 
 const onboardingResult = page({
-  title: 'Keymind setup: your relief',
-  description: 'First run: the starting skill relief and the figures of the test.',
+  title: 'Keymind setup: your keys',
+  description: 'First run: the weak keys and the figures of the test.',
   body: `<div class="ob">${paper({ paint: 'teal', x: 0.92, y: -30, size: 240, slot: true })}${obTop(2)}
 <main class="ob__body">
   ${head({
-    title: display('This is your starting relief'),
-    body: 'The higher the ground under a key, the slower or less accurate you are on it.',
+    title: display('This is where you start'),
+    body: 'Paint marks the keys that slow you down or go wrong. Training starts with them.',
     extra: `<div class="cv-extra">${tiles([['34', 'WPM'], ['93%', 'Accuracy'], ['61%', 'Rhythm evenness']])}</div>`,
   })}
-  <div class="map">
-    ${relief({ seedValue: 11 })}
-    ${keyboard({ targets: ['KeyE', 'KeyS', 'KeyP'], cls: 'kbd--map' })}
-    ${mapPin(4, 1.5, '<b>E</b> 212 ms')}
-    ${mapPin(10.5, 1.5, '<b>P</b> 205 ms')}
-  </div>
+  <section><header class="cv-h"><h2 class="cv-title">Your keys</h2><span class="seg" data-seg-target=".spray" data-seg-attr="metric" role="group" aria-label="Measure"><button type="button" data-value="speed" aria-pressed="true">Speed</button><button type="button" data-value="errors" aria-pressed="false">Errors</button></span></header><p class="cv-muted">${SPRAY_NOTE}</p>${sprayKeys()}</section>
   <div class="ob__foot">
     <a class="link" href="onboarding-test.html">Retake the test</a>
     <a class="btn btn--primary btn--big" href="typing-words.html">Start your first session</a>

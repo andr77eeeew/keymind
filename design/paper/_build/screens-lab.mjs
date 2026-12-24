@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { errStep, esc, keyErr, keyMedian, keyMs, msStep, ROWS, tierMark } from './lib.mjs';
+import { errStep, esc, keyErr, keyMedian, keyMs, msStep, ROWS } from './lib.mjs';
 import { themes, tokensCss } from './tokens.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -33,12 +33,27 @@ const keys = ROWS.map((row) => `<div class="keys__row">${row.map((k) => {
   return `<span class="k"${width} data-name="${esc(label(k))}" data-speed="${msStep(ms, keyMedian)}" data-errors="${errStep(keyErr[k.code])}" data-speed-value="${ms}" data-errors-value="${errors}"><b>${esc(label(k))}</b><small class="k__s">${ms}</small><small class="k__e">${errors}</small></span>`;
 }).join('')}</div>`).join('\n');
 
-const icon = readFileSync(join(here, '..', '..', 'icon.svg'), 'utf8');
+// What the app had before ADR-0022, for the comparison: a tier as rings of a contour map.
+function oldTier(tier) {
+  let d = '';
+  for (let i = 0; i < tier; i += 1) {
+    const R = 21 - i * 5; let path = '';
+    for (let a = 0; a <= 24; a += 1) {
+      const th = (a / 24) * Math.PI * 2;
+      const rr = R + Math.sin(th * 3 + i * 1.7) * 1.1 + Math.cos(th * 2 + i) * 0.8;
+      path += `${a ? 'L' : 'M'}${(24 + rr * Math.cos(th)).toFixed(1)} ${(24 + rr * Math.sin(th)).toFixed(1)}`;
+    }
+    d += `<path d="${path}Z"/>`;
+  }
+  return `<svg class="tier" viewBox="0 0 48 48" aria-hidden="true">${d}</svg>`;
+}
+
+const icon = readFileSync(join(here, 'figure-lab', 'old-icon.svg'), 'utf8');
 const pick = ({ paper, ink, muted }) => ({ paper, ink, muted });
 const data = `const THEMES = ${JSON.stringify({ light: pick(themes.light), dark: pick(themes.dark) })};
 const USUAL_MS = ${Math.round(keyMedian)};
 const LIGHT_START = ${JSON.stringify(LIGHT_START)};
-const OLD_TIERS = ${JSON.stringify([1, 2, 3, 4].map((t) => tierMark(t)))};
+const OLD_TIERS = ${JSON.stringify([1, 2, 3, 4].map((t) => oldTier(t)))};
 const OLD_ICON = ${JSON.stringify(`data:image/svg+xml;base64,${Buffer.from(icon).toString('base64')}`)};`;
 
 // split and join: a replacement string would read the dollar signs of the code as patterns.

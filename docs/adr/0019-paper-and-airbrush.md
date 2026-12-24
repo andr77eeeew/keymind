@@ -1,6 +1,6 @@
 # ADR-0019: Design direction Paper & Airbrush
 
-- Status: accepted; the app moves over screen by screen, and ADR-0021 covers the figure in it
+- Status: accepted. ADR-0021 covers the figure in the app. ADR-0022 replaces the decision to keep the relief
 - Date: 2026-12-15
 
 ## Context

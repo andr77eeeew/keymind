@@ -227,7 +227,7 @@ watch(
             <div
               class="tier-key"
               role="group"
-              aria-label="Tiers are counted by rings"
+              aria-label="Tiers are counted by petals"
             >
               <span v-for="tier in TIERS" :key="tier"
                 ><TierMark :tier="tier" />{{ TIER_NAMES[tier] }}</span

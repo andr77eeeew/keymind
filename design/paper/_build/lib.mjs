@@ -1,10 +1,8 @@
-// Shared builders for the Paper & Airbrush screens. Most come from the Relief build, because the
-// markup is the same: this direction changes the stylesheet, the tokens and, group by group, the
-// layout. The builders defined here replace the Relief ones of the same name (an explicit export wins
-// over `export *`).
-import { page as reliefPage, relief, shell as reliefShell, typingScreen as reliefTypingScreen } from '../../_build/lib.mjs';
+// Shared builders for the Paper & Airbrush screens. The markup every screen has comes from base.mjs; the
+// builders defined here replace those of the same name (an explicit export wins over `export *`).
+import { page as basePage, shell as baseShell, typingScreen as baseTypingScreen } from './base.mjs';
 
-export * from '../../_build/lib.mjs';
+export * from './base.mjs';
 
 const FIGURE = '<script src="assets/paper-airbrush.js"></script>\n<script src="assets/figure.js"></script>\n';
 
@@ -12,7 +10,7 @@ const FIGURE = '<script src="assets/paper-airbrush.js"></script>\n<script src="a
 // Typing screens open without the on-screen keyboard, as the app has them; the Mockup control brings
 // it back as the stage 12 variant.
 export function page({ figure = false, ...options }) {
-  let html = reliefPage(options.typing ? { ...options, plain: true } : options);
+  let html = basePage(options.typing ? { ...options, plain: true } : options);
   if (options.gam) html = html.replace('<div class="review__row"><label for="rv-vision">', '<div class="review__row"><span>Streak today</span><span class="review__seg"><button type="button" data-set-streak="today">Counts</button><button type="button" data-set-streak="open">Not yet</button></span></div>\n    <div class="review__row"><label for="rv-vision">');
   if (options.typing) html = html.replace('data-reward="level">Level</button>', 'data-reward="level">Level</button><button type="button" data-reward="streak">Streak</button>');
   const wants = figure || /data-(figure|sky)=/.test(options.body);
@@ -48,7 +46,7 @@ export const STREAK_KEPT = `<p class="streak-row"><span class="st-on">${flame(tr
 const CORNER = { shape: 'sphere', x: 0.95, y: -60, size: 220, slot: true };
 const SECTION_PAINT = { home: 'amber', stats: 'blue', brain: 'lilac', progress: 'lilac' };
 export function shell(active, content, { figure, ...options } = {}) {
-  const html = reliefShell(active, content, options).replace(/<a class="top__stat" href="quests\.html">[^]*?<\/a>/, TOP_STREAK);
+  const html = baseShell(active, content, options).replace(/<a class="top__stat" href="quests\.html">[^]*?<\/a>/, TOP_STREAK);
   const f = figure !== false && (figure || SECTION_PAINT[active]) ? { ...CORNER, paint: SECTION_PAINT[active], ...figure } : null;
   return f ? html.replace('<div class="shell">', `<div class="shell">\n${paper(f)}`) : html;
 }
@@ -74,17 +72,10 @@ export const go = (name, start, change) => `<span class="line__a">${change ? `<a
 export const fig = (n, unit, href) => (href ? `<a class="line__fig" href="${href}" aria-label="${n} ${unit}, open the summary"><em>${n}</em><small>${unit}</small></a>` : `<span class="line__fig"><em>${n}</em><small>${unit}</small></span>`);
 export const tiles = (list) => `<ul class="tiles">${list.map(([value, label]) => `<li><b>${value}</b><span>${label}</span></li>`).join('')}</ul>`;
 
-// The progress line above the text. Same markup as Relief, so the demo script still drives --v; the
-// stylesheet cuts it into five segments, as the story bar of the system does.
-export { runBar } from '../../_build/lib.mjs';
-
-// The typing screen: the Relief frame with three changes. A still figure sits behind the bar (none
-// on video, where the player is the picture). The contour ground under the keyboard is gone: the
-// relief is drawn only where it carries data. The ripple, a wave across the keyboard band, is gone
-// too: nothing on the typing screen animates (redesign note 4).
-const RIPPLE = /\s*<svg class="ripple"[^]*?<\/svg>/;
+// The typing screen, with a still figure behind the bar (none on video, where the player is the picture).
+// Nothing on it animates (redesign note 4).
 export function typingScreen({ figure = {}, ...options }) {
-  const html = reliefTypingScreen(options).replace(relief(), '').replace(RIPPLE, '');
+  const html = baseTypingScreen(options);
   if (figure === null) return html;
   return html.replace(/<main class="app[^"]*">/, (open) => `${open}\n  ${paper({ x: 0.94, y: -20, size: 260, still: true, ...figure })}`);
 }

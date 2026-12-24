@@ -1,3 +1,4 @@
+import { MAX_SPOTS, type Spot } from "../stats/spray";
 import type { Rgb } from "./scene";
 
 /**
@@ -27,6 +28,7 @@ uniform float uT, uPx, uPtr;
 uniform vec3 uRip[${MAX_RIPPLES}];
 uniform vec4 uShape;
 uniform vec3 uBody, uLight, uGround;
+uniform vec4 uSpot[${MAX_SPOTS}];
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * .1031);
@@ -70,6 +72,20 @@ float shape(vec4 s, vec2 p, float t) {
   return spray(r - .27, .10) * (.55 + .65 * lit) * smoothstep(.62, .5, r);
 }
 
+// Paint under the weak keys of a keyboard, in CSS pixels. Spots that meet add up and never pass 1.
+float spots() {
+  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uPx;
+  p += (vec2(fbm(p * .02), fbm(p * .02 + 9.)) - .5) * 26.;
+  float bare = 1.;
+  for (int i = 0; i < ${MAX_SPOTS}; i++) {
+    vec4 o = uSpot[i];
+    if (o.w <= 0.) break;
+    vec2 e = (p - o.xy) / o.z;
+    bare *= 1. - o.w * exp(-dot(e, e) * 1.5);
+  }
+  return 1. - bare;
+}
+
 void main() {
   vec2 p = (gl_FragCoord.xy - .5 * uRes) / uRes.x;
   vec2 cell = floor(gl_FragCoord.xy / max(uPx * .8, 1.));
@@ -93,7 +109,7 @@ void main() {
     light += w * .20;
   }
 
-  float d = shape(uShape, q, uT) + light;
+  float d = (uShape.x > 2.5 ? spots() : shape(uShape, q, uT)) + light;
   // The paint lands in grains: dense where there is much of it, single dots at the edge.
   float gr = mix(g, g2, .3);
   float e = clamp(d + (gr - .5) * .20, 0., 1.4);
@@ -119,6 +135,7 @@ const UNIFORMS = [
   "uBody",
   "uLight",
   "uGround",
+  "uSpot",
 ] as const;
 type Uniform = (typeof UNIFORMS)[number];
 
@@ -134,12 +151,18 @@ export interface Frame {
   pointer: { x: number; y: number; on: number };
   /** x, y and the age in seconds. */
   ripples: [number, number, number][];
+  /** Drawn in place of the shape, for a keyboard. */
+  spots?: readonly Spot[];
 }
+
+/** The id of the spots, after those of the shapes in `scene.ts`. */
+const SPOTS_ID = 3;
 
 export interface Shader {
   /** Sets the size of the canvas in device pixels. It also clears it, so a draw has to follow. */
   resize(width: number, height: number, dpr: number): void;
-  draw(frame: Frame): void;
+  /** False while the context is lost, and then nothing was drawn. */
+  draw(frame: Frame): boolean;
 }
 
 /** A shader that does not compile shows when the program is linked. */
@@ -229,7 +252,7 @@ export function createShader(
     },
     draw(frame) {
       if (lost) {
-        return;
+        return false;
       }
       const ripples = new Float32Array(MAX_RIPPLES * 3).fill(-1);
       frame.ripples
@@ -242,11 +265,21 @@ export function createShader(
       gl.uniform2f(at.uMouse, frame.pointer.x, frame.pointer.y);
       gl.uniform1f(at.uPtr, frame.pointer.on);
       gl.uniform3fv(at.uRip, ripples);
-      gl.uniform4fv(at.uShape, frame.shape);
+      gl.uniform4fv(at.uShape, frame.spots ? [SPOTS_ID, 0, 0, 1] : frame.shape);
+      if (frame.spots) {
+        const spots = new Float32Array(MAX_SPOTS * 4);
+        frame.spots
+          .slice(0, MAX_SPOTS)
+          .forEach(({ x, y, radius, density }, i) =>
+            spots.set([x, y, radius, density], i * 4),
+          );
+        gl.uniform4fv(at.uSpot, spots);
+      }
       gl.uniform3fv(at.uBody, frame.body);
       gl.uniform3fv(at.uLight, frame.light);
       gl.uniform3fv(at.uGround, frame.ground);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      return true;
     },
   };
 }

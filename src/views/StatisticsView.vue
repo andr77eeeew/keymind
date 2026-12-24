@@ -16,8 +16,10 @@ import {
   percentText,
   slowestTransitions,
   transitionMatrix,
+  METRICS,
   type Metric,
 } from "../stats/heat";
+import { keyMarks } from "../stats/spray";
 import { KEY_CAPS, type Finger } from "../stats/keyboard";
 import {
   fatigueTrend,
@@ -66,10 +68,6 @@ const groupOptions = [
 const kindOptions = [
   { value: "text", label: "Text" },
   { value: "code", label: "Code & symbols" },
-] as const;
-const metricOptions = [
-  { value: "speed", label: "Speed" },
-  { value: "errors", label: "Errors" },
 ] as const;
 
 const period = computed<Period>({
@@ -161,20 +159,7 @@ const marks = computed<ReadonlyMap<string, KeyMark>>(() => {
     }
     return found;
   }
-  for (const [code, row] of heat.value) {
-    let value: string | undefined;
-    if (errors && row.errorPercent !== null) {
-      value = row.errorPercent.toFixed(1);
-    } else if (!errors && row.ms !== null) {
-      value = String(Math.round(row.ms));
-    }
-    found.set(code, {
-      step: errors ? row.error : row.speed,
-      tip: row.tip,
-      value,
-    });
-  }
-  return found;
+  return keyMarks(heat.value, keyMetric.value);
 });
 
 /** The days of the kind the trends show. */
@@ -357,7 +342,7 @@ onMounted(() => {
                 <SegControl
                   v-model="keyMetric"
                   label="Measure"
-                  :options="metricOptions"
+                  :options="METRICS"
                 />
               </span>
               <span class="legend">
@@ -407,7 +392,7 @@ onMounted(() => {
               <SegControl
                 v-model="matrixMetric"
                 label="Measure"
-                :options="metricOptions"
+                :options="METRICS"
               />
               <span class="sec__note"
                 >Row is the first key.<template v-if="focusPairs.size > 0">

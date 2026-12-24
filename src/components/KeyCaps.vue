@@ -12,9 +12,7 @@ export interface KeyMark {
 import { ROWS } from "../stats/keyboard";
 
 defineProps<{
-  variant: "map" | "heat";
-  /** Keys underlined as weak. */
-  targets?: readonly string[];
+  variant: "heat" | "spray";
   marks?: ReadonlyMap<string, KeyMark>;
 }>();
 </script>
@@ -29,7 +27,6 @@ defineProps<{
         :class="{
           'key--mod': cap.modifier,
           'key--home': cap.home,
-          'key--target': targets?.includes(cap.code),
         }"
         :data-code="cap.code"
         :data-alt="cap.alt"
@@ -37,7 +34,9 @@ defineProps<{
         :data-tip="marks?.get(cap.code)?.tip"
         :style="cap.width === 1 ? undefined : { '--u': cap.width }"
       >
-        <span class="key__l">{{ cap.label }}</span>
+        <span class="key__l">{{
+          cap.label || (variant === "spray" ? cap.name : "")
+        }}</span>
         <small v-if="marks?.get(cap.code)?.value" class="key__v">{{
           marks?.get(cap.code)?.value
         }}</small>

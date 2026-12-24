@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed, onMounted, useTemplateRef } from "vue";
+import { computed, onMounted, ref, useTemplateRef } from "vue";
 import AppShell from "../components/AppShell.vue";
 import FigureSlot from "../components/FigureSlot.vue";
 import ProgressMeter from "../components/ProgressMeter.vue";
 import QuestLines from "../components/QuestLines.vue";
-import ReliefMap from "../components/ReliefMap.vue";
+import SegControl from "../components/SegControl.vue";
 import SessionLines from "../components/SessionLines.vue";
+import SprayKeys from "../components/SprayKeys.vue";
 import StreakFlame from "../components/StreakFlame.vue";
 import { nextLead } from "../brain/view";
 import { goalMeters, streakLine } from "../progress/words";
-import { FEW_SESSIONS, reliefHills, weakestPins } from "../stats/relief";
+import { METRICS, type Metric } from "../stats/heat";
+import { FEW_SESSIONS } from "../stats/spray";
 import { useAppStore } from "../stores/app";
 import { useBrainStore } from "../stores/brain";
 import { useProgressStore } from "../stores/progress";
@@ -53,7 +55,7 @@ const lead = computed<Lead>(() => {
   return session.firstSession
     ? {
         title: "Adaptive words",
-        body: "It draws the map of your keys. A short test can draw it first.",
+        body: "It measures each of your keys as you type. A short test can do it first.",
       }
     : nextLead(brain.nextState, brain.next);
 });
@@ -86,33 +88,18 @@ const noSessions = computed(() => overview.value?.recent.length === 0);
 const sessionCount = computed(() =>
   (overview.value?.days ?? []).reduce((sum, day) => sum + day.sessions, 0),
 );
-const hills = computed(() =>
-  reliefHills(overview.value?.keys ?? [], sessionCount.value),
-);
-const pins = computed(() =>
-  // Below ten sessions the map says it is still changing, so it does not point at a key yet.
-  sessionCount.value < FEW_SESSIONS
-    ? []
-    : weakestPins(overview.value?.keys ?? []),
-);
-const mapNote = computed(() => {
-  if (sessionCount.value >= FEW_SESSIONS) {
-    return undefined;
-  }
+/** The numbers still move a lot, so the paint is thinner and the note says it. */
+const few = computed(() => sessionCount.value < FEW_SESSIONS);
+const fewNote = computed(() => {
   const count = sessionCount.value;
-  return `Drawn from ${count} ${count === 1 ? "session" : "sessions"}, so it will shift as you type more.`;
+  return few.value
+    ? `Drawn from ${count} ${count === 1 ? "session" : "sessions"}, so it will shift as you type more.`
+    : undefined;
 });
-const hasMap = computed(
+const hasKeys = computed(
   () => stats.homeState !== "error" && !statsLoading.value && !noSessions.value,
 );
-/** The map rises for slow keys and for wrong ones, whichever is worse. */
-const mapLegend = computed(() => {
-  const bar =
-    brain.nextState === "ready" && brain.next
-      ? ` The bar is ${Math.round(brain.next.bar.ms)} ms.`
-      : "";
-  return `Higher ground is slower or less accurate.${bar}`;
-});
+const keyMetric = ref<Metric>("speed");
 const recent = computed(() =>
   (overview.value?.recent ?? []).slice(0, RECENT_ROWS),
 );
@@ -241,8 +228,8 @@ onMounted(() => {
           <div v-if="session.testFailed" class="state state--error">
             <p class="state__h">The starting test could not be prepared</p>
             <p>
-              Nothing was started. Try again, or begin with a session: the map
-              grows from every one.
+              Nothing was started. Try again, or begin with a session: every one
+              measures your keys.
             </p>
           </div>
           <div v-if="failed" class="state state--error">
@@ -347,13 +334,18 @@ onMounted(() => {
       <section class="cv-band">
         <header class="cv-h">
           <h2 class="cv-title">Your keys</h2>
-          <span v-if="hasMap" class="cv-muted">{{ mapLegend }}</span>
+          <SegControl
+            v-if="hasKeys"
+            v-model="keyMetric"
+            label="Measure"
+            :options="METRICS"
+          />
         </header>
         <div v-if="stats.homeState === 'error'" class="state state--error">
           <p class="state__h">The statistics could not be read</p>
           <p>
-            Your journal is safe. Rebuild the statistics from it and the map
-            comes back.
+            Your journal is safe. Rebuild the statistics from it and your keys
+            come back.
           </p>
         </div>
         <div v-else-if="statsLoading" class="sk" aria-busy="true">
@@ -361,8 +353,8 @@ onMounted(() => {
           <i style="--w: 100%; height: 190px" />
         </div>
         <div v-else-if="noSessions" class="state state--empty">
-          <p class="state__h">No relief yet</p>
-          <p>A one-minute test draws your first map.</p>
+          <p class="state__h">No keys measured yet</p>
+          <p>A one-minute test measures the first ones.</p>
           <div class="state__a">
             <button
               type="button"
@@ -374,7 +366,13 @@ onMounted(() => {
             </button>
           </div>
         </div>
-        <ReliefMap v-else :hills="hills" :pins="pins" :note="mapNote" />
+        <SprayKeys
+          v-else
+          :keys="overview?.keys ?? []"
+          :metric="keyMetric"
+          :few="few"
+          :note="fewNote"
+        />
       </section>
 
       <div v-if="progress.overviewState === 'error'" class="cv-band gam">

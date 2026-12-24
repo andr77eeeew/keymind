@@ -1,4 +1,5 @@
-// Shared markup helpers. The keyboard, hand and relief exist once here and are used on every screen.
+// Markup every screen shares: the keyboard, the hand, the data states and the page frame. lib.mjs adds the
+// layouts of Paper & Airbrush and replaces the builders of the same name.
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 let seed = 12345;
@@ -75,68 +76,27 @@ export const hand = (side, list, active, label) => `<div class="hand hand--${sid
 export const LEFT = ['lp', 'lr', 'lm', 'li', 'lt'];
 export const RIGHT = ['rt', 'ri', 'rm', 'rr', 'rp'];
 
-// ---- Relief: contours of a height field traced by marching squares, in keyboard units.
-// With preserveAspectRatio "slice" and a box one key pitch per unit high, hills sit under their keys.
-export const WEAK = [['KeyE', 1], ['KeyS', 0.8], ['KeyA', 0.5], ['KeyP', 0.85], ['Semicolon', 0.72], ['KeyX', 0.45], ['Digit6', 0.45], ['Slash', 0.38], ['BracketLeft', 0.42]];
-export function relief({ weak = WEAK, W = 30, H = 5.6, OY = 0.3, seedValue = 7, cls = '', density = 7 } = {}) {
-  const OX = (W - 15) / 2;
-  const NX = Math.round(W * density); const NY = Math.round(H * density);
-  let s = seedValue;
-  const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const G = 40; const lat = [];
-  for (let j = 0; j <= G; j += 1) { lat[j] = []; for (let i = 0; i <= G; i += 1) lat[j][i] = r(); }
-  const sm = (t) => t * t * (3 - 2 * t);
-  const noise = (x, y) => {
-    const xi = Math.floor(x) % G; const yi = Math.floor(y) % G;
-    const fx = sm(x - Math.floor(x)); const fy = sm(y - Math.floor(y));
-    const a = lat[yi][xi]; const b = lat[yi][xi + 1]; const c = lat[yi + 1][xi]; const d = lat[yi + 1][xi + 1];
-    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
-  };
-  const hills = weak.map(([code, a]) => [keyPos[code].x + OX, keyPos[code].y + OY, a]);
-  const f = (x, y) => {
-    let v = (noise(x * 0.16 + 3, y * 0.26 + 5) * 0.62 + noise(x * 0.42 + 9, y * 0.62 + 2) * 0.2) * 1.05;
-    for (const [hx, hy, a] of hills) v += a * Math.exp(-(((x - hx) ** 2) + (((y - hy) * 1.35) ** 2)) / 1.25);
-    return v;
-  };
-  const grid = [];
-  for (let j = 0; j <= NY; j += 1) { grid[j] = []; for (let i = 0; i <= NX; i += 1) grid[j][i] = f((i / NX) * W, (j / NY) * H); }
-  const VW = 1000; const VH = (1000 * H) / W;
-  const sx = VW / NX; const sy = VH / NY;
-  const paths = { thin: '', bold: '' };
-  let li = 0;
-  for (let lv = 0.22; lv < 2; lv += 0.1) {
-    let d = '';
-    for (let j = 0; j < NY; j += 1) for (let i = 0; i < NX; i += 1) {
-      const a = grid[j][i]; const b = grid[j][i + 1]; const c = grid[j + 1][i + 1]; const e = grid[j + 1][i];
-      const t = (p, q) => (lv - p) / (q - p);
-      const pts = [];
-      if ((a < lv) !== (b < lv)) pts.push([(i + t(a, b)) * sx, j * sy]);
-      if ((b < lv) !== (c < lv)) pts.push([(i + 1) * sx, (j + t(b, c)) * sy]);
-      if ((e < lv) !== (c < lv)) pts.push([(i + t(e, c)) * sx, (j + 1) * sy]);
-      if ((a < lv) !== (e < lv)) pts.push([i * sx, (j + t(a, e)) * sy]);
-      if (pts.length >= 2) d += `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}L${pts[1][0].toFixed(1)} ${pts[1][1].toFixed(1)}`;
-      if (pts.length === 4) d += `M${pts[2][0].toFixed(1)} ${pts[2][1].toFixed(1)}L${pts[3][0].toFixed(1)} ${pts[3][1].toFixed(1)}`;
-    }
-    if (li % 5 === 4) paths.bold += d; else paths.thin += d;
-    li += 1;
-  }
-  return `<svg class="relief ${cls}" viewBox="0 0 ${VW} ${VH.toFixed(0)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="relief__thin" d="${paths.thin}"/><path class="relief__bold" d="${paths.bold}"/></svg>`;
+// ---- The keyboard with paint under the weak keys (ADR-0022). The app sprays it with the shader of the figure;
+// the mockup lays smooth paint in the same places. thin: drawn from few sessions.
+const DENSITY = [0, 0, 0, 0.4, 0.7, 1];
+export function sprayKeys({ thin = false } = {}) {
+  const at = (part) => `calc(var(--board-pad) + (100% - 2 * var(--board-pad)) * ${part.toFixed(4)})`;
+  const steps = { s: (code) => msStep(keyMs[code], keyMedian), e: (code) => errStep(keyErr[code]) };
+  const spots = (of) => Object.keys(keyMs).map((code) => [keyPos[code], DENSITY[of(code)] * (thin ? 0.6 : 1)]).filter(([, d]) => d > 0);
+  const paint = (of) => spots(of).map(([p, d]) => `radial-gradient(circle at ${at(p.x / 15)} ${at(p.y / 5)}, color-mix(in srgb, var(--paint-amber) ${Math.round(d * 80)}%, transparent), transparent 7cqw)`).join(', ');
+  return `<div class="spray" data-metric="speed">${Object.entries(steps).map(([name, of]) => `<i class="spray__paint spray__paint--${name}" style="background:${paint(of)}"></i>`).join('')}${keyboard({ heat: true, targets: [], cls: 'kbd--spray' })}</div>`;
 }
+export const SPRAY_NOTE = `Denser paint is slower. The number is the time in ms, and your usual key takes ${Math.round(keyMedian)} ms.`;
 
-// One tiny contour mark for achievements: one ring per tier, so a tier never depends on colour.
+// A tier is counted in petals, one to four, so it never depends on colour (ADR-0022). Hidden shows one dashed
+// petal with a question mark. The gradient is defined once in the page frame.
+const TALL = 'M24 45C10 31 14 9 24 3c10 6 14 28 0 42z';
+const SHORT = 'M24 24C12 19 14 6 24 2c10 4 12 17 0 22z';
+const TURNS = { 1: [0], 2: [-32, 32], 3: [0, 120, 240], 4: [0, 90, 180, 270] };
 export function tierMark(tier, hidden = false) {
-  const rings = hidden ? 1 : tier;
-  let d = '';
-  for (let i = 0; i < rings; i += 1) {
-    const R = 21 - i * 5; let path = '';
-    for (let a = 0; a <= 24; a += 1) {
-      const th = (a / 24) * Math.PI * 2;
-      const rr = R + Math.sin(th * 3 + i * 1.7) * 1.1 + Math.cos(th * 2 + i) * 0.8;
-      path += `${a ? 'L' : 'M'}${(24 + rr * Math.cos(th)).toFixed(1)} ${(24 + rr * Math.sin(th)).toFixed(1)}`;
-    }
-    d += `<path d="${path}Z"/>`;
-  }
-  return `<svg class="tier${hidden ? ' tier--hidden' : ''}" viewBox="0 0 48 48" aria-hidden="true">${d}${hidden ? '<text x="24" y="30" text-anchor="middle">?</text>' : ''}</svg>`;
+  const petal = (a) => `<path d="${tier < 3 ? TALL : SHORT}" transform="${tier === 2 ? `rotate(${a} 24 45) translate(2.4 4.5) scale(.9)` : `rotate(${a} 24 24)`}"/>`;
+  const drawing = hidden ? '<path d="M24 45C8 33 11 10 24 3c13 7 16 30 0 42z"/><text x="24" y="32" text-anchor="middle">?</text>' : TURNS[tier].map(petal).join('');
+  return `<svg class="tier${hidden ? ' tier--hidden' : ''}" viewBox="0 0 48 48" aria-hidden="true">${drawing}</svg>`;
 }
 
 // ---- Text streams
@@ -191,6 +151,7 @@ const CVD = `<svg width="0" height="0" class="cvd-defs" aria-hidden="true"><defs
 <filter id="cvd-protan"><feColorMatrix values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
 <filter id="cvd-deutan"><feColorMatrix values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.011820 0.042940 0.968881 0 0  0 0 0 1 0"/></filter>
 <filter id="cvd-tritan"><feColorMatrix values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.303900 0 0  0 0 0 1 0"/></filter>
+<linearGradient id="petal" x1="0" x2="1" y1=".2" y2=".5"><stop class="tier__s1" offset="0"/><stop class="tier__s2" offset=".55"/><stop class="tier__s3" offset="1"/></linearGradient>
 <filter id="cvd-achroma"><feColorMatrix type="saturate" values="0"/></filter>
 </defs></svg>`;
 
@@ -299,8 +260,6 @@ export function typingScreen({ title, left, right = '', stage, next, finger = 'l
   </header>
   <section class="stage" aria-label="Text to type">${stage}</section>
   <section class="deck ${deckCls}" aria-label="On-screen keyboard">
-    ${relief()}
-    <svg class="ripple" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="14"/><circle cx="50" cy="50" r="24"/><circle cx="50" cy="50" r="36"/></svg>
     ${hand('l', LEFT, leftHand, leftHand ? label : '')}
     <div class="kbdwrap">${keyboard({ next, targets })}</div>
     ${hand('r', RIGHT, rightHand, rightHand ? label : '')}

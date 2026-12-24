@@ -76,7 +76,7 @@ const PANELS: Record<Mode, { title: string; text: string }> = {
   },
   test: {
     title: "Starting test",
-    text: "One minute of natural text that draws your first map.",
+    text: "One minute of natural text that measures your keys for the first time.",
   },
   words: {
     title: "Words",
