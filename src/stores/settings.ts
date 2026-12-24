@@ -1,3 +1,4 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { getSettings, setSetting } from "../typing/api";
@@ -59,10 +60,28 @@ export const useSettingsStore = defineStore("settings", () => {
     root.dataset.rewardMotion = settings.value.reward_animations ? "on" : "off";
   }
 
+  /**
+   * The title bar belongs to Windows, so it is told the theme. Only the saved one: a fixed theme also
+   * changes what the page sees as the scheme of Windows, and the System card has to show the real one.
+   */
+  let windowTheme: Theme = "system";
+  async function paintWindow(theme: Theme): Promise<void> {
+    if (theme === windowTheme) {
+      return;
+    }
+    windowTheme = theme;
+    try {
+      await getCurrentWindow().setTheme(theme === "system" ? null : theme);
+    } catch {
+      // Outside Tauri there is no window, and a title bar in the other theme is no reason to stop.
+    }
+  }
+
   function accept(next: Settings): void {
     settings.value = next;
     error.value = null;
     paint();
+    void paintWindow(next.theme);
   }
 
   async function load(): Promise<void> {
