@@ -10,6 +10,7 @@ const DEFAULTS: Settings = {
   backspace: "allowed",
   theme: "system",
   paper_figure: "live",
+  reactions: true,
   live_figures: true,
   theme_chosen: false,
   letters: "gradual",

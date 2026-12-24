@@ -20,6 +20,7 @@ const SETTINGS: Settings = {
   backspace: "allowed",
   theme: "light",
   paper_figure: "live",
+  reactions: true,
   live_figures: true,
   theme_chosen: false,
   test_done: false,
