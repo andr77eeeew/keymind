@@ -1,7 +1,7 @@
 # ADR-0022: Leaving Relief, figures and reactions
 
-- Status: accepted; the painted keyboard, petals, message rows and the icon are done, the figures per
-  screen, the reactions and the typing figure follow
+- Status: accepted; the painted keyboard, petals, message rows, the icon and the figures per screen are
+  done, the reactions and the typing figure follow
 - Date: 2026-12-24
 - Replaces the decision of ADR-0019 to keep the relief as a data graphic
 
@@ -57,7 +57,7 @@ and Petals is a figure of the system.
   spray. At 32 px and below the spray is left out.
 - The mockups follow, and the Relief mockups, tokens and builders are deleted. Git keeps them.
 
-**Figures per screen** (next)
+**Figures per screen** (done)
 
 | Where                            | Figure                  | Paint               |
 | -------------------------------- | ----------------------- | ------------------- |
@@ -73,8 +73,18 @@ and Petals is a figure of the system.
 | Achievements, Quests, Challenges | petals, sphere, stripes | lilac, coral, coral |
 | Settings                         | none, the paper is bare |                     |
 
-One scene flows into the next when the screen or the chosen mode changes. Paint ends inside the room the
-layout keeps for the figure, so figures that fill an area never reach the text.
+- **`src/figure/scenes.ts` holds this table** and nothing else, so a new screen or mode is one line there.
+- **One figure flows into the next** in 1.1 s when the screen or the mode changes. Session setup shows the
+  chosen mode. On Home and in setup a row under the pointer or the focus shows its own mode.
+- **A flow is never cut short.** A figure asked for in the middle of one waits, the flow runs three times
+  faster, and only the last one asked for is kept (`flow.ts`). Starting over from the middle showed as a
+  jump, and a pointer that crosses the rows of Home asks for five figures in a second.
+- **Paint ends inside the slot of the layout,** in a sprayed edge, so ribbons, stripes and dunes, which fill
+  an area, never reach the text. A window without room for a slot has bare paper. The typing screen has
+  no slot and keeps its corner.
+- With power saving or reduced motion the next figure is simply there, in one frame.
+- **The dots of bare paper have the colour of a rule,** not of the paint. So the tile below the canvas is
+  the same on every screen and does not change during a flow.
 
 **Reactions** (after that), under a policy **Reactions**, on by default
 
@@ -99,4 +109,8 @@ The light under the pointer stays as it is, held by a test to 12:1 for ink and 4
   keys keep 11 px numbers.
 - Paint shows only the weakest 24 keys, the number of spots the shader takes. More would be one blot.
 - The achievement "Flat map" is now "No weak keys". Its id stays, so an earned one is kept.
+- A frame costs less than before, because the shader works out no paint outside the slot. On the graphics
+  card of the development laptop (RTX 4050, 1650 by 1080 pixels) it is 0.2 to 0.25 ms instead of 0.4, and
+  0.4 to 0.5 ms during a flow, when there are two figures. No integrated card was at hand to measure.
+- The mockups keep one shape per section. The figure lab shows the figures of this table.
 - Three more policies will join the settings table of SPEC: Reactions, Typing figure and Typing colour.

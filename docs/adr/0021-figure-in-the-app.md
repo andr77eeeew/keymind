@@ -1,6 +1,6 @@
 # ADR-0021: The figure in the app
 
-- Status: accepted
+- Status: accepted; the shapes, the change between scenes and the corner are extended by ADR-0022
 - Date: 2026-12-22
 
 ## Context
