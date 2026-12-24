@@ -3,7 +3,9 @@ import type { Rgb } from "./scene";
 /**
  * The airbrushed figure on grainy paper, from the Paper & Airbrush design system. This is a port of
  * its script in `design/paper/screens/assets/paper-airbrush.js` with the three shapes the app uses,
- * and without the change from one scene to another, which the app does not have.
+ * and without the change from one scene to another, which the app does not have. The light under the
+ * pointer is not here either: on dark paper it hid the text, and the canvas covers one window of a page
+ * only. The app has a soft layer over the whole window instead (`paper.ts`).
  */
 
 const VERTEX =
@@ -73,24 +75,25 @@ void main() {
   vec2 cell = floor(gl_FragCoord.xy / max(uPx * .8, 1.));
   float g = hash(cell), g2 = hash(floor(cell / 2.) + 91.7);
 
-  // The paint leans to the pointer and turns a little around it.
-  vec2 v = p - uMouse;
-  float f = exp(-dot(v, v) * 15.) * uPtr;
-  vec2 q = p - v * f * .62 + vec2(-v.y, v.x) * f * .55;
+  // The paint leans to the pointer and turns a little around it. Both are measured in figures and not
+  // in windows, so the paint gives way by a fifteenth of the figure and stays in its room.
+  vec2 v = (p - uMouse) / uShape.w;
+  float f = exp(-dot(v, v) * 6.) * uPtr;
+  vec2 q = p + (vec2(-v.y, v.x) * .36 - v * .40) * f * uShape.w;
 
-  // A press sends a ripple.
-  float light = 0.;
+  // A press sends a ripple. It fades out above the lower edge, which a scrolled page shows.
+  float light = 0., edge = smoothstep(0., 160. * uPx, gl_FragCoord.y);
   for (int i = 0; i < ${MAX_RIPPLES}; i++) {
     vec3 r = uRip[i];
     if (r.z < 0.) continue;
     vec2 e = p - r.xy;
     float l = length(e), x = l - r.z * .95;
-    float w = sin(x * 46.) * exp(-x * x * 130.) * exp(-r.z * 1.5);
+    float w = sin(x * 46.) * exp(-x * x * 130.) * exp(-r.z * 1.5) * edge;
     q -= e / max(l, .001) * w * .055;
     light += w * .20;
   }
 
-  float d = shape(uShape, q, uT) + f * .30 + light;
+  float d = shape(uShape, q, uT) + light;
   // The paint lands in grains: dense where there is much of it, single dots at the edge.
   float gr = mix(g, g2, .3);
   float e = clamp(d + (gr - .5) * .20, 0., 1.4);
@@ -99,7 +102,7 @@ void main() {
   col = mix(col, mix(uGround, uBody, .50), smoothstep(.03, .34, e));
   col = mix(col, uBody, smoothstep(.26, .66, e));
   col = mix(col, uLight, smoothstep(.62, 1.02, e));
-  col = mix(col, vec3(1., .985, .94), clamp(f * f * .62 + max(light, 0.) * .9, 0., .8));
+  col = mix(col, vec3(1., .985, .94), clamp(light, 0., 1.) * .35);
   col += (g - .5) * .050 + (g2 - .5) * .022;
   gl_FragColor = vec4(col, 1.);
 }

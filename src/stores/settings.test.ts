@@ -4,11 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useSettingsStore } from "./settings";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+const { setTheme } = vi.hoisted(() => ({ setTheme: vi.fn() }));
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({ setTheme }),
+}));
 
 describe("settings store", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.mocked(invoke).mockReset();
+    setTheme.mockReset();
     delete document.documentElement.dataset.theme;
     delete document.documentElement.dataset.figures;
   });
@@ -55,6 +60,26 @@ describe("settings store", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
 
     vi.unstubAllGlobals();
+  });
+
+  it("tells the title bar the saved theme, and lets Windows decide for system", async () => {
+    const answer = (theme: string) =>
+      vi.mocked(invoke).mockResolvedValue({ theme });
+    const store = useSettingsStore();
+    answer("system");
+    await store.load();
+    expect(setTheme).not.toHaveBeenCalled();
+
+    store.tryTheme("dark");
+    expect(setTheme).not.toHaveBeenCalled();
+
+    answer("dark");
+    await store.change("theme", "dark");
+    expect(setTheme).toHaveBeenLastCalledWith("dark");
+    answer("system");
+    await store.change("theme", "system");
+    expect(setTheme).toHaveBeenLastCalledWith(null);
+    expect(setTheme).toHaveBeenCalledTimes(2);
   });
 
   it("stays on the defaults when the core does not answer", async () => {

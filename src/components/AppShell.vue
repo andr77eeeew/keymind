@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { streakToday } from "../progress/words";
 import type { Figure } from "../figure/scene";
 import PaperFigure from "./PaperFigure.vue";
@@ -39,10 +39,29 @@ const FIGURES: Partial<Record<Screen, Figure>> = {
 // The screen of this shell, not of the app: the app has already moved on while this one leaves.
 const figure = FIGURES[app.screen];
 
+/** The menu bar fills with paper once the mark at the top of the page has scrolled away. */
+const topMark = useTemplateRef<HTMLElement>("topMark");
+const filled = ref(false);
+let watcher: IntersectionObserver | null = null;
+
+const content = useTemplateRef<HTMLElement>("content");
+
 onMounted(() => {
   progress.showLevel();
   progress.showOverview();
+  if (topMark.value) {
+    watcher = new IntersectionObserver((entries) => {
+      filled.value = !entries[entries.length - 1].isIntersecting;
+    });
+    watcher.observe(topMark.value);
+  }
+  // The link that opened this screen left with the last one, and Tab would start over from the top of
+  // the window. A screen with a button to press focuses it after this.
+  if (document.activeElement === document.body) {
+    content.value?.focus({ preventScroll: true });
+  }
 });
+onBeforeUnmount(() => watcher?.disconnect());
 
 /** Progress is all gamification, so the clean mode hides it with the rest. */
 const items: { screen: Screen; label: string; gam?: boolean }[] = [
@@ -67,7 +86,8 @@ function isCurrent(screen: Screen): boolean {
 <template>
   <div class="shell">
     <PaperFigure v-if="figure" :figure="figure" />
-    <header class="top">
+    <div ref="topMark" class="top-mark" aria-hidden="true" />
+    <header class="top" :class="{ 'is-filled': filled }">
       <a
         class="wordmark"
         href="#"
@@ -121,7 +141,7 @@ function isCurrent(screen: Screen): boolean {
         >
       </div>
     </header>
-    <main class="content">
+    <main ref="content" class="content" tabindex="-1">
       <slot />
     </main>
   </div>

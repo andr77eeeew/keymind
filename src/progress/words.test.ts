@@ -79,10 +79,10 @@ describe("xpRows", () => {
     });
   });
 
-  it("says why a short session earned nothing", () => {
+  it("has no rows for a session too short to earn anything", () => {
     expect(
       xpRows(xp({ practice_ms: 9_000, base: 0, bonus: 0, xp: 0 })),
-    ).toEqual([{ label: "Under 10 s of practice", value: "0" }]);
+    ).toEqual([]);
   });
 });
 
@@ -343,14 +343,19 @@ describe("goals", () => {
       done: false,
     });
     expect(meters.week).toMatchObject({
-      text: "5 of 5 sessions",
+      text: "Done, 5 sessions",
       done: true,
     });
   });
 
   it("keeps the bar full past the goal", () => {
     const meters = goalMeters({ ...goals, today_minutes: 31 });
-    expect(meters.today).toMatchObject({ value: 20, text: "31 of 20 min" });
+    expect(meters.today).toMatchObject({ value: 20, text: "Done, 31 min" });
+  });
+
+  it("counts one session as one", () => {
+    const meters = goalMeters({ ...goals, week_sessions: 1, goal_sessions: 1 });
+    expect(meters.week.text).toBe("Done, 1 session");
   });
 });
 

@@ -110,7 +110,14 @@ function read(tab: ProgressTab): void {
 }
 
 onMounted(() => read(app.progressTab));
-watch(() => app.progressTab, read);
+watch(
+  () => app.progressTab,
+  (tab) => {
+    // Like a new screen, a tab opens at its top.
+    window.scrollTo(0, 0);
+    read(tab);
+  },
+);
 </script>
 
 <template>

@@ -43,6 +43,8 @@ interface Colors {
 class Paper {
   private canvas: HTMLCanvasElement | null = null;
   private shader: Shader | null = null;
+  /** The light under the pointer. A layer of its own, because the canvas ends after one window. */
+  private light: HTMLElement | null = null;
   private host: HTMLElement | null = null;
   private figure: Figure | null = null;
   /** The rooms that layouts keep for the figure. During a screen change both screens have theirs. */
@@ -82,6 +84,10 @@ class Paper {
     if (this.shader && this.canvas) {
       host.append(this.canvas);
     }
+    if (this.light) {
+      this.light.style.setProperty("--light", `var(--paint-${figure.paint})`);
+      host.append(this.light);
+    }
     this.inView = true;
     this.sizes?.observe(host);
     this.views?.observe(host);
@@ -93,6 +99,7 @@ class Paper {
     this.figure = figure;
     this.live = live;
     this.colors = null;
+    this.light?.style.setProperty("--light", `var(--paint-${figure.paint})`);
     this.redraw();
     this.sync();
   }
@@ -104,6 +111,7 @@ class Paper {
     this.sizes?.unobserve(host);
     this.views?.unobserve(host);
     this.canvas?.remove();
+    this.light?.remove();
     this.host = null;
     this.sync();
   }
@@ -136,6 +144,8 @@ class Paper {
     }
     this.watching = true;
     this.canvas = document.createElement("canvas");
+    this.light = document.createElement("div");
+    this.light.className = "paper__light";
     this.shader = createShader(this.canvas, () => this.redraw());
 
     this.sizes = new ResizeObserver(() => this.redraw());
@@ -160,7 +170,14 @@ class Paper {
     window.addEventListener("blur", () => this.sync());
 
     const passive = { passive: true };
-    window.addEventListener("pointermove", (e) => this.point(e), passive);
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        this.point(e);
+        this.shine(e);
+      },
+      passive,
+    );
     window.addEventListener(
       "pointerdown",
       (e) => {
@@ -173,7 +190,27 @@ class Paper {
     );
     document.documentElement.addEventListener("pointerleave", () => {
       this.pointer.toOn = 0;
+      this.dim();
     });
+  }
+
+  /**
+   * Moves the light with the pointer. It needs no loop, and it goes on where the canvas has scrolled
+   * away. How bright it is stands in the styles, where a test holds it to a readable contrast.
+   */
+  private shine(event: PointerEvent): void {
+    if (!this.light || !this.host || !this.moves) {
+      return;
+    }
+    if (event.pointerType !== "mouse") {
+      return;
+    }
+    this.light.style.transform = `translate(${event.clientX}px, ${event.clientY}px)`;
+    this.light.classList.add("is-on");
+  }
+
+  private dim(): void {
+    this.light?.classList.remove("is-on");
   }
 
   private point(event: PointerEvent): void {
@@ -197,6 +234,9 @@ class Paper {
 
   /** Runs the loop only while someone can see it and uses the window. */
   private sync(): void {
+    if (!this.moves || !document.hasFocus()) {
+      this.dim();
+    }
     const wanted =
       this.moves &&
       this.host !== null &&

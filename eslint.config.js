@@ -6,6 +6,8 @@ import tseslint from "typescript-eslint";
 export default tseslint.config(
   {
     ignores: [
+      // Checkouts of other branches, each with its own lint run.
+      ".claude/",
       "dist/",
       "coverage/",
       "src-tauri/target/",
