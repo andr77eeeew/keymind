@@ -45,8 +45,8 @@ const isSymbols = plan.mode === "symbols";
 const showsRecovery = isCode || isSymbols;
 /** One frame, whatever the setting says: nothing moves on its own here (ADR-0004). */
 const FIGURE: Figure = isZen
-  ? { shape: "glow", paint: "amber", x: 0.5, y: -170, size: 380 }
-  : { shape: "sphere", paint: "amber", x: 0.94, y: -20, size: 260 };
+  ? { shape: "glow", paint: "amber", place: { x: 0.5, y: -170, size: 380 } }
+  : { shape: "sphere", paint: "amber", place: { x: 0.94, y: -20, size: 260 } };
 const isTimed = plan.seconds !== undefined;
 
 const MODE_NAMES: Record<SessionPlan["mode"], string> = {

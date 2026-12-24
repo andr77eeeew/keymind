@@ -38,7 +38,7 @@ function contrast(a: Rgb, b: Rgb): number {
 describe.each(["light", "dark"] as const)(
   "the pointer light on %s paper",
   (theme) => {
-    it.each(["amber", "blue", "lilac", "teal"])(
+    it.each(["amber", "blue", "lilac", "coral", "teal"])(
       "keeps the text readable in %s",
       (paint) => {
         const paper = token(theme, "--color-paper");

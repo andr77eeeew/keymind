@@ -1,28 +1,40 @@
 import type { Spot } from "../stats/spray";
+import { FigureFlow } from "./flow";
 import {
   frameIsDue,
   hexToRgb,
-  placeInCorner,
-  placeInSlot,
-  toShape,
+  NO_SCENE,
+  sceneInCorner,
+  sceneInSlot,
   type Figure,
   type FigurePaint,
-  type Place,
   type Rgb,
+  type Scene,
   type SlotAlign,
 } from "./scene";
-import { createShader, RIPPLE_LIFE, type Frame, type Shader } from "./shader";
+import {
+  createShader,
+  RIPPLE_LIFE,
+  type Frame,
+  type Painted,
+  type Shader,
+} from "./shader";
 
 /** More pixels than this cannot be told apart in a grain, and they cost. */
 const MAX_DPR = 1.5;
 /** The moment a still figure shows. Any would do; the mockups use this one. */
 const STILL_TIME = 20;
 const TILE_PX = 256;
-/** Bare paper: the figure is out of sight. */
-const NO_FIGURE: Omit<Frame, keyof Colors> = {
+/** Paint gives way to the pointer at most this far around it, however large the figure is. */
+const LONGEST_REACH = 380;
+/** A screen that comes this long after the last figure left starts from bare paper. */
+const FORGOTTEN_MS = 1000;
+const BLACK: Rgb = [0, 0, 0];
+/** Bare paper that does not move. */
+const NO_FIGURE: Omit<Frame, keyof Ground> = {
   time: STILL_TIME,
-  shape: [0, 100, 100, 1],
-  pointer: { x: 0, y: 0, on: 0 },
+  figure: { ...NO_SCENE, body: BLACK, light: BLACK },
+  pointer: { x: 0, y: 0, on: 0, reach: 1 },
   ripples: [],
 };
 
@@ -32,11 +44,12 @@ interface Ripple {
   age: number;
 }
 
-interface Colors {
+interface Ground {
   ground: Rgb;
-  body: Rgb;
-  light: Rgb;
+  grain: Rgb;
 }
+
+type Paint = Pick<Painted, "body" | "light">;
 
 /**
  * The paper behind a screen, with its figure (ADR-0021).
@@ -45,9 +58,9 @@ interface Colors {
  * compile the shader on every screen change and leave a WebGL context behind each time, and the
  * browser allows only a few of them.
  *
- * Live, the figure moves at 30 frames a second, leans to the pointer and ripples under a press. It
- * stops while it cannot be seen or the window is not in use. Still, it is one frame, drawn again
- * only for a new size or theme.
+ * Live, the figure moves at 30 frames a second, leans to the pointer, ripples under a press and flows
+ * into the figure of the next screen (ADR-0022). It stops while it cannot be seen or the window is not
+ * in use. Still, it is one frame, drawn again only for a new figure, size or theme.
  */
 class Paper {
   private canvas: HTMLCanvasElement | null = null;
@@ -55,13 +68,15 @@ class Paper {
   /** The light under the pointer. A layer of its own, because the canvas ends after one window. */
   private light: HTMLElement | null = null;
   private host: HTMLElement | null = null;
-  private figure: Figure | null = null;
+  private readonly flow = new FigureFlow();
+  private leftAt = -FORGOTTEN_MS;
   /** The rooms that layouts keep for the figure. During a screen change both screens have theirs. */
   private readonly slots = new Map<HTMLElement, SlotAlign>();
   /** Keyboards with paint under their keys. Each is one still picture. */
   private readonly sprays = new Map<HTMLCanvasElement, readonly Spot[]>();
   private live = false;
-  private colors: Colors | null = null;
+  private ground: Ground | null = null;
+  private readonly paints = new Map<FigurePaint, Paint>();
 
   private raf = 0;
   private lastFrame = 0;
@@ -87,32 +102,44 @@ class Paper {
       this.sizes?.unobserve(this.host);
       this.views?.unobserve(this.host);
     }
+    if (!this.host && performance.now() - this.leftAt > FORGOTTEN_MS) {
+      this.flow.finish(null);
+    }
     this.host = host;
-    this.figure = figure;
     this.live = live;
-    this.colors = null;
     this.ripples = [];
+    this.flow.show(figure);
     if (this.shader && this.canvas) {
       host.append(this.canvas);
     }
     if (this.light) {
-      this.light.style.setProperty("--light", `var(--paint-${figure.paint})`);
+      this.tint(this.light);
       host.append(this.light);
     }
     this.inView = true;
     this.sizes?.observe(host);
     this.views?.observe(host);
-    this.redraw();
     this.sync();
+    this.redraw();
   }
 
   update(figure: Figure, live: boolean): void {
-    this.figure = figure;
+    this.flow.show(figure);
     this.live = live;
-    this.colors = null;
-    this.light?.style.setProperty("--light", `var(--paint-${figure.paint})`);
-    this.redraw();
+    if (this.light) {
+      this.tint(this.light);
+    }
     this.sync();
+    if (this.raf === 0) {
+      this.redraw();
+    }
+  }
+
+  private tint(light: HTMLElement): void {
+    const paint = this.flow.last?.paint;
+    if (paint) {
+      light.style.setProperty("--light", `var(--paint-${paint})`);
+    }
   }
 
   detach(host: HTMLElement): void {
@@ -124,7 +151,8 @@ class Paper {
     this.canvas?.remove();
     this.light?.remove();
     this.host = null;
-    this.sync();
+    this.leftAt = performance.now();
+    this.pause();
   }
 
   /** The figure of a screen goes into its slot, whenever the slot appears. */
@@ -175,16 +203,17 @@ class Paper {
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     target.width = Math.round(width * dpr);
     target.height = Math.round(height * dpr);
-    const colors = this.readColors("amber");
+    const { body } = this.paint("amber");
     if (shader && canvas) {
       shader.resize(target.width, target.height, dpr);
-      if (shader.draw({ ...colors, ...NO_FIGURE, spots })) {
+      const figure = { ...NO_FIGURE.figure, ...this.paint("amber") };
+      if (shader.draw({ ...this.readGround(), ...NO_FIGURE, figure, spots })) {
         pen.drawImage(canvas, 0, 0);
         return;
       }
     }
     // Without WebGL the paint is smooth.
-    const [r, g, b] = colors.body.map((c) => Math.round(c * 255));
+    const [r, g, b] = body.map((c) => Math.round(c * 255));
     pen.scale(dpr, dpr);
     for (const { x, y, radius, density } of spots) {
       const paint = pen.createRadialGradient(x, y, 0, x, y, radius * 1.5);
@@ -197,7 +226,8 @@ class Paper {
 
   /** After a new theme or a lost context. */
   private repaint(): void {
-    this.colors = null;
+    this.ground = null;
+    this.paints.clear();
     for (const [target, spots] of this.sprays) {
       this.drawSpray(target, spots);
     }
@@ -314,10 +344,19 @@ class Paper {
     if (wanted && this.raf === 0) {
       this.lastFrame = performance.now();
       this.raf = requestAnimationFrame(this.tick);
-    } else if (!wanted && this.raf !== 0) {
-      cancelAnimationFrame(this.raf);
-      this.raf = 0;
+    } else if (!wanted) {
+      this.pause();
+      if (this.flow.running) {
+        // Nothing would finish it, and a figure must not stay half changed.
+        this.flow.finish();
+        this.draw();
+      }
     }
+  }
+
+  private pause(): void {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
   }
 
   private readonly tick = (now: number): void => {
@@ -327,12 +366,14 @@ class Paper {
       Math.abs(pointer.toOn - pointer.on) < 0.01 &&
       Math.hypot(pointer.toX - pointer.x, pointer.toY - pointer.y) < 1;
     const elapsed = now - this.lastFrame;
-    if (!frameIsDue(elapsed, settled && this.ripples.length === 0)) {
+    const calm = settled && this.ripples.length === 0 && !this.flow.running;
+    if (!frameIsDue(elapsed, calm)) {
       return;
     }
     this.lastFrame = now;
     const dt = Math.min(elapsed / 1000, 0.1);
     this.time += dt;
+    this.flow.step(dt);
     const follow = 1 - Math.exp(-dt * 7);
     pointer.x += (pointer.toX - pointer.x) * follow;
     pointer.y += (pointer.toY - pointer.y) * follow;
@@ -346,8 +387,8 @@ class Paper {
 
   /** A new size, theme or figure. Reads the layout, so it never runs on the input path. */
   private redraw(): void {
-    const { host, figure, canvas, shader } = this;
-    if (!host || !figure || !canvas) {
+    const { host, canvas, shader } = this;
+    if (!host || !canvas) {
       return;
     }
     const { width, height } = host.getBoundingClientRect();
@@ -356,100 +397,134 @@ class Paper {
       return;
     }
     if (!shader) {
-      this.paintWithoutWebgl(host, figure);
+      this.paintWithoutWebgl(host);
       return;
     }
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-    this.colors ??= this.readColors(figure.paint);
     host.parentElement?.style.setProperty(
       "--paper-grain",
-      this.grain(shader, canvas, this.colors, dpr),
+      this.grain(shader, canvas, dpr),
     );
     shader.resize(Math.round(width * dpr), Math.round(height * dpr), dpr);
     this.draw();
   }
 
-  private place(host: HTMLElement, box: DOMRect, figure: Figure): Place {
+  /** Both figures of a change stand in the room of the new screen: the old room may hold text now. */
+  private scene(
+    host: HTMLElement,
+    paper: DOMRect,
+    figure: Figure | null,
+  ): Scene {
+    if (!figure) {
+      return NO_SCENE;
+    }
     for (const [slot, align] of this.slots) {
       if (host.parentElement?.contains(slot) && slot.offsetHeight > 0) {
-        return placeInSlot(slot.getBoundingClientRect(), box, align);
+        const box = slot.getBoundingClientRect();
+        return sceneInSlot(figure.shape, box, paper, align);
       }
     }
-    return placeInCorner(figure, box.width);
+    return figure.place
+      ? sceneInCorner(figure.shape, figure.place, paper.width)
+      : NO_SCENE;
   }
 
   private draw(): void {
-    const { host, figure, shader, colors, pointer } = this;
-    if (!host || !figure || !shader || !colors) {
+    const { host, shader, pointer, moves } = this;
+    const box = host?.getBoundingClientRect();
+    if (!host || !shader || !box || box.width === 0) {
       return;
     }
-    const box = host.getBoundingClientRect();
-    if (box.width === 0) {
-      return;
-    }
-    const { moves } = this;
-    const toShader = (x: number, y: number): [number, number] => [
-      (x - box.left - box.width / 2) / box.width,
-      -(y - box.top - box.height / 2) / box.width,
-    ];
-    const [x, y] = toShader(pointer.x, pointer.y);
+    const { from, to, mix } = this.flow.now;
+    const painted = (figure: Figure | null): Painted => ({
+      ...this.scene(host, box, figure),
+      // Bare paper has no paint of its own. It takes the one it flows into, or the change would grey it.
+      ...this.paint((figure ?? to ?? from)?.paint ?? "amber"),
+    });
+    const last = painted(to);
     shader.draw({
-      ...colors,
+      ...this.readGround(),
       time: moves ? this.time : STILL_TIME,
-      shape: toShape(
-        figure.shape,
-        this.place(host, box, figure),
-        box.width,
-        box.height,
-      ),
-      pointer: { x, y, on: moves ? pointer.on : 0 },
+      ...(this.flow.running
+        ? { figure: painted(from), next: { figure: last, mix } }
+        : { figure: last }),
+      pointer: {
+        x: pointer.x - box.left,
+        y: pointer.y - box.top,
+        on: moves ? pointer.on : 0,
+        reach: Math.min(last.shape[3], LONGEST_REACH),
+      },
       ripples: moves
-        ? this.ripples.map((r) => [...toShader(r.x, r.y), r.age])
+        ? this.ripples.map((r) => [r.x - box.left, r.y - box.top, r.age])
         : [],
     });
   }
 
   /**
    * The canvas covers one window, and a page can be many. Under it the same paper goes on as a tile,
-   * drawn by the same shader with the figure out of sight, so there is no seam to see. A canvas as
-   * tall as the page would redraw all of it 30 times a second.
+   * drawn by the same shader without a figure, so there is no seam to see. A canvas as tall as the page
+   * would redraw all of it 30 times a second.
    */
   private grain(
     shader: Shader,
     canvas: HTMLCanvasElement,
-    colors: Colors,
     dpr: number,
   ): string {
-    const key = JSON.stringify([colors, dpr]);
+    const ground = this.readGround();
+    const key = JSON.stringify([ground, dpr]);
     const known = this.tiles.get(key);
     if (known) {
       return known;
     }
     const size = Math.round(TILE_PX * dpr);
     shader.resize(size, size, dpr);
-    shader.draw({ ...colors, ...NO_FIGURE });
+    shader.draw({ ...ground, ...NO_FIGURE });
     const tile = `url("${canvas.toDataURL()}") 0 0 / ${size / dpr}px`;
     this.tiles.set(key, tile);
     return tile;
   }
 
-  private readColors(paint: FigurePaint): Colors {
-    const style = getComputedStyle(document.documentElement);
-    const read = (name: string, fallback: Rgb) =>
-      hexToRgb(style.getPropertyValue(name), fallback);
-    return {
-      ground: read("--color-paper", [0.965, 0.937, 0.89]),
-      body: read(`--paint-${paint}`, [0.93, 0.68, 0.29]),
-      light: read(`--paint-${paint}-light`, [0.97, 0.84, 0.55]),
+  private readGround(): Ground {
+    this.ground ??= {
+      ground: readColor("--color-paper", [0.965, 0.937, 0.89]),
+      grain: readColor("--color-rule", [0.847, 0.808, 0.749]),
     };
+    return this.ground;
   }
 
-  /** A soft spot in the same place, so the screen is not bare. */
-  private paintWithoutWebgl(host: HTMLElement, figure: Figure): void {
-    const place = this.place(host, host.getBoundingClientRect(), figure);
-    const radius = Math.round(place.size * 0.65);
-    host.style.background = `radial-gradient(circle ${radius}px at ${place.x * 100}% ${place.y}px, var(--paint-${figure.paint}-light), var(--paint-${figure.paint}) 45%, transparent)`;
+  private paint(name: FigurePaint): Paint {
+    let paint = this.paints.get(name);
+    if (!paint) {
+      paint = {
+        body: readColor(`--paint-${name}`, [0.93, 0.68, 0.29]),
+        light: readColor(`--paint-${name}-light`, [0.97, 0.84, 0.55]),
+      };
+      this.paints.set(name, paint);
+    }
+    return paint;
   }
+
+  /** A soft spot in the same room, so the screen is not bare. */
+  private paintWithoutWebgl(host: HTMLElement): void {
+    const figure = this.flow.last;
+    const { shape, room } = this.scene(
+      host,
+      host.getBoundingClientRect(),
+      figure,
+    );
+    const radius = Math.round(
+      Math.min(shape[3] * 0.65, room[2] * 0.95, room[3] * 0.95),
+    );
+    host.style.background =
+      figure && radius > 0
+        ? `radial-gradient(circle ${radius}px at ${shape[1]}px ${shape[2]}px, var(--paint-${figure.paint}-light), var(--paint-${figure.paint}) 45%, transparent)`
+        : "";
+  }
+}
+
+function readColor(name: string, fallback: Rgb): Rgb {
+  const style = getComputedStyle(document.documentElement);
+  return hexToRgb(style.getPropertyValue(name), fallback);
 }
 
 export const paper = new Paper();

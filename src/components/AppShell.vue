@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { streakToday } from "../progress/words";
-import type { Figure } from "../figure/scene";
+import { figureFor } from "../figure/scenes";
 import PaperFigure from "./PaperFigure.vue";
 import StreakFlame from "./StreakFlame.vue";
 import { useAppStore, type Screen } from "../stores/app";
 import { useProgressStore } from "../stores/progress";
 import { useSettingsStore } from "../stores/settings";
+import type { Mode } from "../typing/types";
 
 const app = useAppStore();
 const progress = useProgressStore();
@@ -22,22 +23,16 @@ const levelText = computed(() =>
 /** Nothing until the streak is read, and when it cannot be. */
 const streak = computed(() => progress.overview?.streak ?? null);
 
-/**
- * Each section has its paint: amber for what comes next, teal for what was just done, blue for the
- * history, lilac for the brain and the progress. Settings is all controls, so its paper is bare.
- */
-const CORNER = { shape: "sphere", x: 0.95, y: -60, size: 220 } as const;
-const FIGURES: Partial<Record<Screen, Figure>> = {
-  home: { ...CORNER, paint: "amber" },
-  setup: { ...CORNER, paint: "amber" },
-  summary: { ...CORNER, paint: "teal" },
-  past: { ...CORNER, paint: "teal" },
-  statistics: { ...CORNER, paint: "blue" },
-  brain: { ...CORNER, shape: "halo", paint: "lilac" },
-  progress: { ...CORNER, paint: "lilac" },
-};
+const props = defineProps<{
+  /** The mode that is chosen or pointed at, on a screen that offers modes. */
+  mode?: Mode | null;
+}>();
+
 // The screen of this shell, not of the app: the app has already moved on while this one leaves.
-const figure = FIGURES[app.screen];
+const { screen } = app;
+const figure = computed(() =>
+  figureFor(screen, { mode: props.mode, tab: app.progressTab }),
+);
 
 /** The menu bar fills with paper once the mark at the top of the page has scrolled away. */
 const topMark = useTemplateRef<HTMLElement>("topMark");

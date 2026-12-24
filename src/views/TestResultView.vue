@@ -5,7 +5,7 @@ import OnboardingSteps from "../components/OnboardingSteps.vue";
 import PaperFigure from "../components/PaperFigure.vue";
 import SegControl from "../components/SegControl.vue";
 import SprayKeys from "../components/SprayKeys.vue";
-import type { Figure } from "../figure/scene";
+import { figureFor } from "../figure/scenes";
 import { METRICS, type Metric } from "../stats/heat";
 import { anyKeyMeasured } from "../stats/spray";
 import { testFigures } from "../stats/test";
@@ -14,15 +14,7 @@ import { useSessionStore } from "../stores/session";
 import { useStatsStore } from "../stores/stats";
 import { useTestStore } from "../stores/test";
 
-/** A result is teal, as on a summary. */
-const FIGURE: Figure = {
-  shape: "sphere",
-  paint: "teal",
-  x: 0.92,
-  y: -30,
-  size: 240,
-};
-
+const paperFigure = figureFor("test-result");
 const app = useAppStore();
 const session = useSessionStore();
 const stats = useStatsStore();
@@ -58,7 +50,7 @@ onMounted(() => startButton.value?.focus());
 
 <template>
   <div class="ob">
-    <PaperFigure :figure="FIGURE" />
+    <PaperFigure v-if="paperFigure" :figure="paperFigure" />
     <header class="top">
       <span class="wordmark">Keymind</span>
       <OnboardingSteps v-if="app.onboarding" current="keys" />

@@ -208,7 +208,7 @@ onMounted(() => {
 <template>
   <AppShell>
     <div ref="root" class="cv">
-      <header class="cv-head">
+      <header class="cv-head cv-head--wide">
         <div class="cv-lead">
           <h1><span class="cv-display">Statistics</span></h1>
           <div class="cv-body">

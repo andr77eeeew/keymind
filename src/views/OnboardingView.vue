@@ -3,21 +3,13 @@ import { onMounted, ref, useTemplateRef, watch } from "vue";
 import FigureSlot from "../components/FigureSlot.vue";
 import OnboardingSteps from "../components/OnboardingSteps.vue";
 import PaperFigure from "../components/PaperFigure.vue";
-import type { Figure } from "../figure/scene";
+import { figureFor } from "../figure/scenes";
 import { useAppStore } from "../stores/app";
 import { useSessionStore } from "../stores/session";
 import { useSettingsStore } from "../stores/settings";
 import type { Theme } from "../typing/types";
 
-/** What comes next is amber, as on Home. */
-const FIGURE: Figure = {
-  shape: "sphere",
-  paint: "amber",
-  x: 0.92,
-  y: -30,
-  size: 240,
-};
-
+const paperFigure = figureFor("onboarding");
 const app = useAppStore();
 const store = useSettingsStore();
 const session = useSessionStore();
@@ -68,7 +60,7 @@ async function proceed(): Promise<void> {
 
 <template>
   <div class="ob">
-    <PaperFigure :figure="FIGURE" />
+    <PaperFigure v-if="paperFigure" :figure="paperFigure" />
     <header class="top">
       <span class="wordmark">Keymind</span>
       <OnboardingSteps v-if="app.testStep" current="theme" />
