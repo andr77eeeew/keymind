@@ -27,10 +27,9 @@ Read the relevant SPEC sections before starting any task.
 
 ```
 src/                     Vue UI; src/typing/ is the non-reactive input path (ADR-0004),
-                         src/relief/ draws the contour ground, src/figure/ draws the paper and
-                         its figure on one canvas for the whole app (ADR-0021), src/stats/ is the pure logic
-                         of the statistics screen (heat scales, relief hills, trends, tables,
-                         symbols, error kinds and fatigue),
+                         src/figure/ draws the paper and its figure on one canvas for the whole app
+                         (ADR-0021), src/stats/ is the pure logic of the statistics screen (heat scales,
+                         paint under weak keys, trends, tables, symbols, error kinds and fatigue),
                          src/brain/ words what the brain chose and what a session did to its targets,
                          src/progress/ words XP, rewards, the streak, goals, quests, challenges
                          and ghost races
@@ -61,9 +60,8 @@ content/                 word lists, passages, LICENSES.md; rules/*.toml (rule f
 tools/content/           Python pipeline that builds content/ from sources
 scripts/                 latency and rebuild benches, synthetic journal, CDP helper
 research/                notebooks and registered experiments
-design/                  mockups and design tokens; design/paper/ is the Paper & Airbrush direction
-                         (ADR-0019), whose tokens the app uses; the older mockups beside it
-                         are removed at the end of the port
+design/                  README.md has the rules on behaviour and the app icon; design/paper/ is the
+                         look, Paper & Airbrush (ADR-0019, ADR-0022): mockups and the tokens the app uses
 docs/                    SPEC.md, adr/
 ```
 
