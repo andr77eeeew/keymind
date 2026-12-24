@@ -27,11 +27,14 @@ const LENGTHS = [1_000, 100_000, 1_000_000];
 const REWARD_EVERY_MS = 3000;
 /** About the pace of the bench itself, so the ghost stays on the lines that are on the screen. */
 const GHOST_STEP_MS = 42;
+/** As often as the live figures, while a real text has five steps in all. */
+const STEP_EVERY_MS = 500;
 const NAMES = {
   zen: "Zen",
   adaptive: "Adaptive",
   code: "Code",
   rewards: "Rewards",
+  steps: "Figure steps",
   ghost: "Ghost",
   ladder: "Speed ladder",
 };
@@ -82,11 +85,11 @@ function describe(values) {
 /**
  * Types one session and returns the presses sent. `kind` is "text" or a key of `NAMES`. The
  * adaptive text and the code come from the core, so they replace the given one. "rewards" is a plain text with a
- * reward in the band all the time.
+ * reward in the band all the time, and "steps" is one with a new step of the figure all the time.
  */
 async function typeSession(app, given, budget, kind) {
   const text = await app.evaluate(
-    kind === "text" || kind === "rewards"
+    ["text", "rewards", "steps"].includes(kind)
       ? `window.__keymindStart(${JSON.stringify(given)})`
       : `window.__keymindStart(${JSON.stringify(given)}, "${kind}", ${GHOST_STEP_MS})`,
   );
@@ -160,6 +163,9 @@ async function benchLength(app, length, kind = "text") {
        }).observe(document.body, { childList: true, subtree: true }), window.__keymindRewards(${REWARD_EVERY_MS}))`,
     );
   }
+  if (kind === "steps") {
+    await app.evaluate(`window.__keymindSteps(${STEP_EVERY_MS})`);
+  }
   let sent = 0;
   let maxSpans = 0;
   while (sent < PRESSES) {
@@ -204,6 +210,13 @@ async function benchLength(app, length, kind = "text") {
       throw new Error(`Invalid run: ${shown} of ${given} rewards were shown.`);
     }
     console.error(`${shown} rewards shown.`);
+  }
+  if (kind === "steps") {
+    const drawn = await app.evaluate("window.__keymindSteps(null)");
+    if (drawn < 1) {
+      throw new Error("Invalid run: the figure made no step.");
+    }
+    console.error(`${drawn} steps drawn.`);
   }
   await press(app.send, "Escape");
   await wait(100);
@@ -330,7 +343,7 @@ try {
   results.push(await benchLength(app, 1_000, "adaptive"));
   console.error("Typing code...");
   results.push(await benchLength(app, 1_000, "code"));
-  for (const kind of ["rewards", "ghost", "ladder"]) {
+  for (const kind of ["rewards", "steps", "ghost", "ladder"]) {
     console.error(`Typing with ${NAMES[kind]}...`);
     results.push(await benchLength(app, 100_000, kind));
   }
