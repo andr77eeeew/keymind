@@ -374,10 +374,9 @@ window at its current size, so the minimum needs another look when it returns.
 `tray` shows content only. In the app both are native Windows surfaces, so the styles do
 not reach them:
 
-- The app has the menu (ADR-0023): short session, open, the two status lines and Quit. Reminders and
-  Quiet until tomorrow come with the reminders.
+- The app has the menu (ADR-0023): short session, open, the two status lines, the checks Reminders and
+  Quiet until tomorrow, and Quit.
 - The Tauri 2 tray menu supports text, check items, separators, disabled items and text updates.
-- The Tauri notification plugin documents action buttons for mobile only, so the Windows reminder is
-  a title and a body.
-- Whether the plugin reports a click on desktop is unconfirmed. Check this at stage 6, because SPEC
-  wants a click to open a short session. A small custom webview window is the fallback.
+- The Windows reminder is a title and a body, without buttons. A click opens a short session
+  (ADR-0024); a small custom webview window is the fallback if that proves unreliable.
+- The reminder offers five minutes, not the ten of the mockup, because that is a short session.
