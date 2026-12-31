@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import AppShell from "../components/AppShell.vue";
+import FigurePicker from "../components/FigurePicker.vue";
 import SegControl from "../components/SegControl.vue";
+import { sampleOf, TYPING_COLOURS, TYPING_FIGURES } from "../figure/typing";
 import { useAppStore } from "../stores/app";
 import { useProgressStore } from "../stores/progress";
 import { useSettingsStore } from "../stores/settings";
@@ -25,6 +27,8 @@ const onError = bound("on_error");
 const theme = bound("theme");
 const paperFigure = bound("paper_figure");
 const reactions = bound("reactions");
+const typingFigure = bound("typing_figure");
+const typingColour = bound("typing_colour");
 const liveFigures = bound("live_figures");
 const letters = bound("letters");
 const codeIndents = bound("code_indents");
@@ -35,6 +39,23 @@ const gamification = bound("gamification");
 const rewardAnimations = bound("reward_animations");
 const streaks = bound("streaks");
 const streakFreeze = bound("streak_freeze");
+
+const named = (value: string) => value[0].toUpperCase() + value.slice(1);
+/** Each sample shows what the screen will look like with that choice and the other one as it is. */
+const typingFigures = computed(() =>
+  TYPING_FIGURES.map((value) => ({
+    value,
+    label: value === "mode" ? "By mode" : named(value),
+    figures: sampleOf(value, typingColour.value),
+  })),
+);
+const typingColours = computed(() =>
+  TYPING_COLOURS.map((value) => ({
+    value,
+    label: value === "figure" ? "By figure" : named(value),
+    figures: sampleOf(typingFigure.value, value),
+  })),
+);
 
 /** The same ranges as `settings::GOAL_MINUTES` and `GOAL_SESSIONS`. */
 const GOAL_LIMITS = {
@@ -524,8 +545,9 @@ const figureOptions = [
               <div>
                 <p class="setting__t">Reactions</p>
                 <p class="setting__d">
-                  The figure shows an import, a rebuild or an error, and ripples
-                  for a reward. The words that say so stay either way.
+                  The figure shows an import, a rebuild or an error, ripples for
+                  a reward, and gains paint with each fifth of a text you type.
+                  The words that say so stay either way.
                 </p>
               </div>
               <div class="setting__c">
@@ -538,6 +560,33 @@ const figureOptions = [
                   }}</span>
                 </label>
               </div>
+            </div>
+            <div class="setting setting--samples">
+              <div>
+                <p class="setting__t">Typing figure</p>
+                <p class="setting__d">
+                  The figure behind the text you type. By mode, each mode has
+                  its own.
+                </p>
+              </div>
+              <FigurePicker
+                v-model="typingFigure"
+                label="Typing figure"
+                :options="typingFigures"
+              />
+            </div>
+            <div class="setting setting--samples">
+              <div>
+                <p class="setting__t">Typing colour</p>
+                <p class="setting__d">
+                  By figure, each figure keeps its usual colour.
+                </p>
+              </div>
+              <FigurePicker
+                v-model="typingColour"
+                label="Typing colour"
+                :options="typingColours"
+              />
             </div>
           </section>
           <section id="data" class="sec" tabindex="-1">

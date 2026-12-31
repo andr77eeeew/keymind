@@ -1,5 +1,7 @@
 // Mirrors the journal schema in src-tauri/src/journal/event.rs. See ADR-0003.
 
+import type { FigurePaint, FigureShape } from "../figure/scene";
+
 export const SCHEMA_VERSION = 1;
 
 export type OnError = "continue" | "stop";
@@ -7,6 +9,10 @@ export type BackspacePolicy = "allowed" | "blocked";
 export type Theme = "light" | "dark" | "system";
 /** The figure behind the screens moves, or is drawn once to save power (ADR-0021). */
 export type PaperFigure = "live" | "still";
+/** The figure behind the text: the one of the mode, or a shape. */
+export type TypingFigure = "mode" | FigureShape;
+/** Its colour: the usual one of the figure, or a paint. */
+export type TypingColour = "figure" | FigurePaint;
 export type LetterPolicy = "gradual" | "all";
 /** Automatic indents are placed after Enter, so they are not typed. */
 export type CodeIndents = "auto" | "typed";
@@ -20,6 +26,8 @@ export interface Settings {
   paper_figure: PaperFigure;
   /** The figure shows an import, a rebuild, an error or a reward. The words never depend on it. */
   reactions: boolean;
+  typing_figure: TypingFigure;
+  typing_colour: TypingColour;
   live_figures: boolean;
   theme_chosen: boolean;
   letters: LetterPolicy;

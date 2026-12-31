@@ -72,7 +72,8 @@ Every typing screen, with or without the keyboard, and the starting test. What s
 
 - **The text is Piazzolla 500,** and the screen opens without the on-screen keyboard; the Mockup
   control brings it back as the stage 12 variant.
-- **A still figure in the top right corner,** an amber sphere (a glow above the text in Zen). It is
+- **A still figure in the top right corner,** an amber sphere in the mockups (a glow above the text in Zen).
+  In the app it follows the mode or the choice in Settings and gains paint with each fifth (ADR-0022). It is
   drawn once and again only on a resize or a theme change. The figures of the session sit on a solid
   glass pill, so they stay readable over the paint. Video has no figure: the player is the picture,
   and its sample frame is a still figure too.

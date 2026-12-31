@@ -34,7 +34,7 @@ uniform vec4 uPtr;
 uniform vec3 uRip[${MAX_RIPPLES}];
 uniform vec4 uShapeA, uShapeB, uRoomA, uRoomB;
 uniform float uEdgeA, uEdgeB;
-uniform vec2 uDetailA, uDetailB;
+uniform vec3 uDetailA, uDetailB;
 uniform vec3 uBodyA, uBodyB, uLightA, uLightB, uGround, uGrain;
 uniform vec4 uSpot[${MAX_SPOTS}];
 
@@ -120,10 +120,14 @@ float shape(vec4 s, vec2 detail, vec2 p, float t) {
       float y = .30 - k * .26 + .09 * sin(q.x * (3.2 + k * .7) + k * 2.1 + t * (.28 + k * .05)) + w.y * .22;
       d = y > q.y ? spray(y - q.y, .20 + .03 * k) : d;
     }
-  } else {
+  } else if (s.x < 8.5) {
     // Rings: they spread from the middle.
     float f = fract(length(q + w * .12) * 4.2 - t * .16 - detail.y);
     d = smoothstep(0., .03, f) * pow(1. - f, 1.7) * smoothstep(1.02, .25, length(q));
+  } else {
+    // Curtains: folds that hang from above and fade downwards.
+    float f = fract(q.x * 2.6 + w.x * 1.5 + sin(q.y * 1.4 + t * .2) * .35);
+    d = smoothstep(0., .03, f) * pow(1. - f, 1.5) * smoothstep(-.75, .35, q.y + w.y * .6);
   }
   return d;
 }
@@ -135,10 +139,10 @@ float inside(vec4 room, float edge, vec2 p) {
 }
 
 // The paint of one figure at a point that was at p before the pointer and the ripples moved it to q.
-float figure(vec4 s, vec2 detail, vec4 room, float edge, vec2 p, vec2 q) {
+float figure(vec4 s, vec3 detail, vec4 room, float edge, vec2 p, vec2 q) {
   float in1 = inside(room, edge, p);
   // Most of the paper is outside, and there is nothing to work out there.
-  return in1 > 0. ? in1 * shape(s, detail, q, uT) : 0.;
+  return in1 > 0. ? in1 * detail.z * shape(s, detail.xy, q, uT) : 0.;
 }
 
 // Paint under the weak keys of a keyboard, in CSS pixels. Spots that meet add up and never pass 1.
@@ -232,8 +236,11 @@ type Uniform = (typeof UNIFORMS)[number];
 
 /** A figure in its place, with its paint. */
 export interface Painted extends Scene {
-  /** A fan: its sheets and how many have landed. Rings: 0 and how far they have run. */
-  detail: [number, number];
+  /**
+   * A fan: its sheets and how many have landed. Rings: 0 and how far they have run. The last number is
+   * how much of the paint is there.
+   */
+  detail: [number, number, number];
   body: Rgb;
   light: Rgb;
 }
@@ -370,13 +377,13 @@ export function createShader(
       );
       gl.uniform4fv(at.uRoomA, figure.room);
       gl.uniform1f(at.uEdgeA, figure.edge);
-      gl.uniform2fv(at.uDetailA, figure.detail);
+      gl.uniform3fv(at.uDetailA, figure.detail);
       gl.uniform3fv(at.uBodyA, figure.body);
       gl.uniform3fv(at.uLightA, figure.light);
       gl.uniform4fv(at.uShapeB, next.shape);
       gl.uniform4fv(at.uRoomB, next.room);
       gl.uniform1f(at.uEdgeB, next.edge);
-      gl.uniform2fv(at.uDetailB, next.detail);
+      gl.uniform3fv(at.uDetailB, next.detail);
       gl.uniform3fv(at.uBodyB, next.body);
       gl.uniform3fv(at.uLightB, next.light);
       if (frame.spots) {

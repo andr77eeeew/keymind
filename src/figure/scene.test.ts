@@ -14,15 +14,38 @@ describe("sceneInCorner", () => {
     sceneInCorner("sphere", place, width).shape[3];
 
   it("shrinks with a narrow window, down to 60%, and never grows", () => {
-    expect(size(1920)).toBeCloseTo(220);
-    expect(size(880)).toBeCloseTo(176);
-    expect(size(500)).toBeCloseTo(132);
+    expect(size(1920)).toBeCloseTo(220 * 0.68);
+    expect(size(880)).toBeCloseTo(176 * 0.68);
+    expect(size(500)).toBeCloseTo(132 * 0.68);
   });
 
   it("stands at its share of the width", () => {
     const { shape } = sceneInCorner("sphere", place, 1000);
     expect(shape.slice(0, 3)).toEqual([SHAPE_IDS.sphere, 950, -60]);
   });
+
+  it.each(["ribbons", "stripes", "dunes", "curtains"] as const)(
+    "gives %s walls, or it would run over the text",
+    (shape) => {
+      const { room } = sceneInCorner(shape, place, 1100);
+      expect(room[1] + room[3]).toBeLessThan(80);
+      expect(room[0] - room[2]).toBeGreaterThan(1100 / 2);
+    },
+  );
+});
+
+describe("sceneInCorner over a text", () => {
+  const place = { x: 0.94, y: -20, size: 382 };
+
+  it.each(Object.keys(SHAPE_IDS) as FigureShape[])(
+    "ends the paint of %s where the text begins",
+    (shape) => {
+      const { room } = sceneInCorner(shape, place, 720, 90);
+      expect(room[1] + room[3]).toBeLessThanOrEqual(90);
+      const free = sceneInCorner(shape, place, 720);
+      expect(room[1] - room[3]).toBeCloseTo(free.room[1] - free.room[3]);
+    },
+  );
 });
 
 describe("sceneInSlot", () => {

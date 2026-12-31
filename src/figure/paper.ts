@@ -39,7 +39,7 @@ const BLACK: Rgb = [0, 0, 0];
 /** Bare paper that does not move. */
 const NO_FIGURE: Omit<Frame, keyof Ground> = {
   time: STILL_TIME,
-  figure: { ...NO_SCENE, detail: [0, 0], body: BLACK, light: BLACK },
+  figure: { ...NO_SCENE, detail: [0, 0, 0], body: BLACK, light: BLACK },
   pointer: { x: 0, y: 0, on: 0, reach: 1 },
   ripples: [],
 };
@@ -81,8 +81,10 @@ class Paper {
   private spread = 0;
   /** The rooms that layouts keep for the figure. During a screen change both screens have theirs. */
   private readonly slots = new Map<HTMLElement, SlotAlign>();
-  /** Keyboards with paint under their keys. Each is one still picture. */
-  private readonly sprays = new Map<HTMLCanvasElement, readonly Spot[]>();
+  /** Pictures on a canvas of their own, and how each is drawn again for a new theme. */
+  private readonly pictures = new Map<HTMLCanvasElement, () => void>();
+  /** The text that a figure without a slot stays above. */
+  private floor: HTMLElement | null = null;
   private live = false;
   private ground: Ground | null = null;
   private readonly paints = new Map<FigurePaint, Paint>();
@@ -115,6 +117,10 @@ class Paper {
       this.flow.finish(null);
     }
     this.host = host;
+    if (live && !this.live) {
+      // The light goes on from where the still figure left it.
+      this.time = STILL_TIME + (this.flow.last?.turn ?? 0);
+    }
     this.live = live;
     if (!live) {
       this.ripples = [];
@@ -144,6 +150,15 @@ class Paper {
     if (this.raf === 0) {
       this.redraw();
     }
+  }
+
+  /**
+   * The next step of a still figure, in one frame. It is for the typing screen, so it does less than
+   * `update`: the size, the theme and the colour of the light are as they were.
+   */
+  step(figure: Figure): void {
+    this.show(figure);
+    this.draw();
   }
 
   private show(figure: Figure): void {
@@ -217,33 +232,121 @@ class Paper {
     this.redraw();
   }
 
+  /** For a screen without a slot: how high its text is, only the layout knows. */
+  keepAbove(text: HTMLElement | null): void {
+    this.prepare();
+    if (this.floor) {
+      this.sizes?.unobserve(this.floor);
+    }
+    this.floor = text;
+    if (text) {
+      // It also reports the first size, so the figure is drawn again with its floor.
+      this.sizes?.observe(text);
+    }
+  }
+
   /**
    * Paint under the weak keys of a keyboard, drawn once on a canvas of its own. The shader of the figure
    * draws it and the picture is copied, because a second WebGL context would stay for a still image.
    */
   spray(target: HTMLCanvasElement, spots: readonly Spot[]): void {
     this.prepare();
-    this.sprays.set(target, spots);
-    this.drawSpray(target, spots);
+    this.addPicture(target, () => this.drawSpray(target, spots));
+  }
+
+  /** Small still pictures of figures, side by side in two rows, or one that fills the canvas. */
+  sample(target: HTMLCanvasElement, figures: readonly Figure[]): void {
+    this.prepare();
+    this.addPicture(target, () => this.drawSample(target, figures));
+  }
+
+  private addPicture(target: HTMLCanvasElement, draw: () => void): void {
+    this.pictures.set(target, draw);
+    draw();
     // The canvas of the figure was borrowed. It is drawn again before the browser shows it.
     this.redraw();
   }
 
-  removeSpray(target: HTMLCanvasElement): void {
-    this.sprays.delete(target);
+  removePicture(target: HTMLCanvasElement): void {
+    this.pictures.delete(target);
   }
 
-  private drawSpray(target: HTMLCanvasElement, spots: readonly Spot[]): void {
+  /** Gives the canvas its size in device pixels. Null while it cannot be seen. */
+  private measure(target: HTMLCanvasElement): {
+    width: number;
+    height: number;
+    dpr: number;
+    pen: CanvasRenderingContext2D;
+  } | null {
     const width = target.clientWidth;
     const height = target.clientHeight;
     const pen = target.getContext("2d");
     if (width === 0 || height === 0 || !pen) {
-      return;
+      return null;
     }
-    const { shader, canvas } = this;
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     target.width = Math.round(width * dpr);
     target.height = Math.round(height * dpr);
+    return { width, height, dpr, pen };
+  }
+
+  private drawSample(
+    target: HTMLCanvasElement,
+    figures: readonly Figure[],
+  ): void {
+    const size = this.measure(target);
+    if (!size) {
+      return;
+    }
+    const { shader, canvas } = this;
+    const { dpr, pen } = size;
+    const across = figures.length > 1 ? 2 : 1;
+    const width = size.width / across;
+    const height = size.height / Math.ceil(figures.length / across);
+    const box = { left: 0, top: 0, width, height };
+    figures.forEach((figure, i) => {
+      const x = (i % across) * width * dpr;
+      const y = Math.floor(i / across) * height * dpr;
+      if (shader && canvas) {
+        shader.resize(Math.round(width * dpr), Math.round(height * dpr), dpr);
+        const drawn = shader.draw({
+          ...this.readGround(),
+          ...NO_FIGURE,
+          figure: {
+            ...sceneInSlot(figure.shape, box, box, "start"),
+            detail: this.detail(figure),
+            ...this.paint(figure.paint),
+          },
+        });
+        if (drawn) {
+          pen.drawImage(canvas, x, y);
+          return;
+        }
+      }
+      // Without WebGL every figure is a soft spot, here as on the screens, so a spot is the true sample.
+      const [r, g, b] = this.paint(figure.paint).body.map((c) =>
+        Math.round(c * 255),
+      );
+      pen.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      pen.beginPath();
+      pen.arc(
+        x + (width * dpr) / 2,
+        y + (height * dpr) / 2,
+        Math.min(width, height) * dpr * 0.3,
+        0,
+        Math.PI * 2,
+      );
+      pen.fill();
+    });
+  }
+
+  private drawSpray(target: HTMLCanvasElement, spots: readonly Spot[]): void {
+    const size = this.measure(target);
+    if (!size) {
+      return;
+    }
+    const { shader, canvas } = this;
+    const { width, height, dpr, pen } = size;
     const { body } = this.paint("amber");
     if (shader && canvas) {
       shader.resize(target.width, target.height, dpr);
@@ -269,8 +372,8 @@ class Paper {
   private repaint(): void {
     this.ground = null;
     this.paints.clear();
-    for (const [target, spots] of this.sprays) {
-      this.drawSpray(target, spots);
+    for (const draw of this.pictures.values()) {
+      draw();
     }
     this.redraw();
   }
@@ -491,9 +594,16 @@ class Paper {
         return sceneInSlot(figure.shape, box, paper, align);
       }
     }
-    return figure.place
-      ? sceneInCorner(figure.shape, figure.place, paper.width)
-      : NO_SCENE;
+    if (!figure.place) {
+      return NO_SCENE;
+    }
+    const floor = this.floor?.getBoundingClientRect().top ?? Infinity;
+    return sceneInCorner(
+      figure.shape,
+      figure.place,
+      paper.width,
+      floor - paper.top,
+    );
   }
 
   private draw(): void {
@@ -512,7 +622,7 @@ class Paper {
     const last = painted(to);
     shader.draw({
       ...this.readGround(),
-      time: moves ? this.time : STILL_TIME,
+      time: moves ? this.time : STILL_TIME + (to?.turn ?? 0),
       ...(this.flow.running
         ? { figure: painted(from), next: { figure: last, mix } }
         : { figure: last }),
@@ -528,16 +638,17 @@ class Paper {
     });
   }
 
-  private detail(figure: Figure | null): [number, number] {
+  private detail(figure: Figure | null): Painted["detail"] {
+    const density = figure?.density ?? 1;
     if (figure?.shape === "rings") {
-      return [0, figure.spreading ? this.spread : 0];
+      return [0, figure.spreading ? this.spread : 0, density];
     }
     if (figure?.sheets) {
       const { total, landed } = figure.sheets;
       // Nothing lands while the loop rests, so the sheets are simply there.
-      return [total, this.raf === 0 ? landed : this.landed];
+      return [total, this.raf === 0 ? landed : this.landed, density];
     }
-    return [WHOLE_FAN, WHOLE_FAN];
+    return [WHOLE_FAN, WHOLE_FAN, density];
   }
 
   /**

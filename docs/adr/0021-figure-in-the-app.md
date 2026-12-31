@@ -46,8 +46,9 @@ every page load starts anew. The app differs in three ways:
   loop stops while the window is hidden or not in use, while the paper is scrolled out of view, and
   with `prefers-reduced-motion`. Still draws one frame, and again for a new size, theme or screen.
 - **The typing screen is always still,** whatever the policy says (ADR-0004).
-- There the figure is an amber sphere in the top right corner, or a glow above the text in Zen, and the
-  figures of the session sit on a solid pill, so they stay readable over the paint.
+- There the figure stands in the top right corner, or above the text in Zen. ADR-0022 lets it follow the
+  mode, the text and the user's choice. The figures of the session sit on a solid pill, so they stay
+  readable over the paint.
 - The grain below the canvas is a 256 px tile. The same shader draws it once with the figure out of
   sight. Its noise has no pattern, so the edge of the canvas does not show.
 - **A canvas layout keeps a slot for the figure** (`FigureSlot.vue`), and the figure takes its size and

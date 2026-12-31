@@ -9,7 +9,8 @@ export type FigureShape =
   | "stripes"
   | "petals"
   | "dunes"
-  | "rings";
+  | "rings"
+  | "curtains";
 export type FigurePaint = "amber" | "blue" | "lilac" | "coral" | "teal";
 export type Rgb = [number, number, number];
 
@@ -17,7 +18,7 @@ export type Rgb = [number, number, number];
 export interface Place {
   x: number;
   y: number;
-  /** For a window of 1100 px or wider. */
+  /** The side of the slot it would fill, for a window of 1100 px or wider. */
   size: number;
 }
 
@@ -36,9 +37,13 @@ export interface Figure {
   sheets?: Sheets;
   /** Rings that run outwards faster than they usually do. */
   spreading?: boolean;
+  /** How much of its paint is there, from 0 to 1. Without it all of it is. */
+  density?: number;
+  /** Seconds the light has gone on, for a figure that changes in single frames. */
+  turn?: number;
 }
 
-/** Sheets that land do not make another figure, but another number of them does. */
+/** Paint that is added is still the same figure. Sheets that land do not make another figure, but another number of them does. */
 export function sameFigure(a: Figure | null, b: Figure | null): boolean {
   return (
     a?.shape === b?.shape &&
@@ -69,6 +74,7 @@ export const SHAPE_IDS: Record<FigureShape, number> = {
   petals: 6,
   dunes: 7,
   rings: 8,
+  curtains: 9,
 };
 
 /** Bare paper: a room without any space. */
@@ -103,6 +109,8 @@ function areaSize(
       return Math.min(width / 1.15, height * 1.7);
     case "stripes":
       return Math.sqrt(width * height) * 0.6;
+    case "curtains":
+      return height * 1.05;
     default:
       return height / 0.92;
   }
@@ -151,20 +159,52 @@ export function sceneInSlot(
 const FULL_SIZE_WIDTH = 1100;
 const SMALLEST_SCALE = 0.6;
 const NO_WALLS = 1e4;
+const FLOOR_EDGE = 28;
+/** Half the room of a shape without an outline, in sizes of its place. It is wide and low, above the text. */
+const CORNER_ROOM = { x: 0.62, y: 0.4 };
+const CORNER_EDGE = 0.2;
+/** A round figure can be cut by the corner. These would lose what they are, so they hang lower. */
+const LOWER = 0.2;
 
-/** A narrower window draws a figure without a slot smaller, so it stays in its corner. */
+/**
+ * A narrower window draws a figure without a slot smaller, so it stays in its corner. Its paint ends above
+ * the `floor`, where the text begins.
+ */
 export function sceneInCorner(
   shape: FigureShape,
   place: Place,
   width: number,
+  floor = Infinity,
 ): Scene {
   const scale = Math.min(1, Math.max(SMALLEST_SCALE, width / FULL_SIZE_WIDTH));
   const x = place.x * width;
+  const size = place.size * scale;
+  const body = BODY[shape];
+  const round = body !== undefined && shape !== "fan";
+  const y = place.y + (round ? 0 : size * LOWER);
+  if (body !== undefined) {
+    return {
+      shape: [SHAPE_IDS[shape], x, y, size * body],
+      room: endAt(floor, [x, y, NO_WALLS, NO_WALLS]),
+      edge: FLOOR_EDGE,
+    };
+  }
+  // The other shapes would run over the text without walls.
+  const half = { x: size * CORNER_ROOM.x, y: size * CORNER_ROOM.y };
+  // Most of it stays in the window.
+  const middle = Math.min(x, width - half.x * 0.75);
+  const area = areaSize(shape, { width: half.x * 2, height: half.y * 2 });
   return {
-    shape: [SHAPE_IDS[shape], x, place.y, place.size * scale],
-    room: [x, place.y, NO_WALLS, NO_WALLS],
-    edge: 1,
+    shape: [SHAPE_IDS[shape], middle, y, area],
+    room: endAt(floor, [middle, y, half.x, half.y]),
+    edge: size * CORNER_EDGE,
   };
+}
+
+function endAt(floor: number, [x, y, w, h]: Scene["room"]): Scene["room"] {
+  const top = y - h;
+  const bottom = Math.max(top, Math.min(y + h, floor));
+  return [x, (top + bottom) / 2, w, (bottom - top) / 2];
 }
 
 /** `#rrggbb` as three numbers from 0 to 1, or `fallback` for anything else. */

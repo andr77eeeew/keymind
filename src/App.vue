@@ -2,6 +2,8 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { defineAsyncComponent, onBeforeUnmount, onMounted, watch } from "vue";
 import DropFiles from "./components/DropFiles.vue";
+import { paper } from "./figure/paper";
+import { atFifth, FIFTHS, typingFigure, typingPlace } from "./figure/typing";
 import { useAppStore } from "./stores/app";
 import { useBrainStore } from "./stores/brain";
 import { useProgressStore } from "./stores/progress";
@@ -112,6 +114,24 @@ onMounted(async () => {
         }, everyMs);
       }
       return given;
+    };
+    // The steps of the typing figure one after another, which a text gives only five times.
+    let steps: ReturnType<typeof setInterval> | undefined;
+    let drawn = 0;
+    bench.__keymindSteps = (everyMs: number | null): number => {
+      clearInterval(steps);
+      if (everyMs !== null) {
+        drawn = 0;
+        const figure = typingFigure("texts", "mode", "figure");
+        const place = typingPlace("texts", figure.shape);
+        steps = setInterval(() => {
+          drawn += 1;
+          paper.step(
+            atFifth({ ...figure, place }, drawn % (FIFTHS + 1), false),
+          );
+        }, everyMs);
+      }
+      return drawn;
     };
     bench.__keymindStart = async (
       text: string,

@@ -51,6 +51,39 @@ pub enum PaperFigure {
     Still,
 }
 
+/// The figure behind the text of a session (ADR-0022).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TypingFigure {
+    /// The one that stands for the mode.
+    #[default]
+    Mode,
+    Sphere,
+    Halo,
+    Petals,
+    Fan,
+    Rings,
+    Glow,
+    Ribbons,
+    Dunes,
+    Stripes,
+    Curtains,
+}
+
+/// The colour of that figure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TypingColour {
+    /// The one the figure usually has.
+    #[default]
+    Figure,
+    Amber,
+    Blue,
+    Lilac,
+    Coral,
+    Teal,
+}
+
 /// How letters open in the adaptive mode (ADR-0010).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -92,6 +125,8 @@ pub struct Settings {
     /// The figure shows an import, a rebuild, an error or a reward (ADR-0022). The words that say the
     /// same do not depend on it.
     pub reactions: bool,
+    pub typing_figure: TypingFigure,
+    pub typing_colour: TypingColour,
     /// WPM, accuracy and elapsed time on the typing screen. A time limit always shows.
     pub live_figures: bool,
     /// The first-launch step is done. It needs its own flag, because choosing the value that is
@@ -135,6 +170,8 @@ impl Default for Settings {
             theme: Theme::default(),
             paper_figure: PaperFigure::default(),
             reactions: true,
+            typing_figure: TypingFigure::default(),
+            typing_colour: TypingColour::default(),
             live_figures: true,
             theme_chosen: false,
             letters: LetterPolicy::default(),
@@ -328,6 +365,8 @@ mod tests {
         assert_eq!(settings.theme, Theme::System);
         assert_eq!(settings.paper_figure, PaperFigure::Live);
         assert!(settings.reactions);
+        assert_eq!(settings.typing_figure, TypingFigure::Mode);
+        assert_eq!(settings.typing_colour, TypingColour::Figure);
         assert!(settings.live_figures);
         assert!(!settings.theme_chosen);
         assert_eq!(settings.letters, LetterPolicy::Gradual);
@@ -375,6 +414,18 @@ mod tests {
         let still = settings.with("paper_figure", &json!("still")).unwrap();
         assert_eq!(still.paper_figure, PaperFigure::Still);
         assert!(still.with("paper_figure", &json!("off")).is_none());
+    }
+
+    #[test]
+    fn the_typing_figure_and_its_colour_are_chosen_apart() {
+        let settings = Settings::default();
+        let dunes = settings.with("typing_figure", &json!("dunes")).unwrap();
+        assert_eq!(dunes.typing_figure, TypingFigure::Dunes);
+        assert_eq!(dunes.typing_colour, TypingColour::Figure);
+        let teal = dunes.with("typing_colour", &json!("teal")).unwrap();
+        assert_eq!(teal.typing_colour, TypingColour::Teal);
+        assert!(teal.with("typing_figure", &json!("teal")).is_none());
+        assert!(teal.with("typing_colour", &json!("mode")).is_none());
     }
 
     #[test]

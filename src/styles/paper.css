@@ -2420,6 +2420,43 @@ html[data-kbd="off"] .rewards {
 .setting__c .input--num {
   width: 6.5rem;
 }
+/* Figures and paints to choose from: a small print each, with its name under it. */
+.setting--samples {
+  grid-template-columns: minmax(0, 1fr);
+}
+.samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: var(--space-xs);
+}
+.sample {
+  display: grid;
+  gap: var(--space-2xs);
+  padding: var(--space-2xs);
+  border: var(--stroke-hair) solid var(--color-rule);
+  border-radius: var(--radius-ui);
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-align: center;
+  cursor: pointer;
+}
+.sample__paint {
+  display: block;
+  width: 100%;
+  height: 72px;
+  border-radius: calc(var(--radius-ui) - var(--space-2xs));
+}
+.sample:hover {
+  border-color: var(--color-ink);
+}
+.sample[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 var(--stroke-ink) var(--color-ink);
+  color: var(--color-ink);
+  font-weight: var(--weight-strong);
+}
 .setting--dep {
   padding-left: var(--space-lg);
 }
@@ -2734,8 +2771,12 @@ html[data-kbd="off"] .rewards {
     fill: Highlight;
   }
   /* No paint here, so a line marks what the paint would. */
-  .spray__paint {
+  .spray__paint,
+  .sample__paint {
     display: none;
+  }
+  .sample[aria-pressed="true"] {
+    outline: 2px solid Highlight;
   }
   .kbd--spray .key:is([data-h="3"], [data-h="4"], [data-h="5"]) {
     border-bottom: 4px solid Highlight;
