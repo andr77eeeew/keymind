@@ -43,7 +43,9 @@ src-tauri/src/
                          (ADR-0010), the symbol in focus of a Symbols session (ADR-0018), how
                          much slower practice text is (ADR-0029); trees.rs, student.rs, check.rs and
                          trainer.rs are the boosted trees, their self-check and the background training
-                         (ADR-0030); the ML decision model joins them later in stage 8
+                         (ADR-0030); reward.rs, bandit.rs, decide.rs, compare.rs and next.rs are what a
+                         session did for its target, the decision model, its comparison with the
+                         heuristic and who chooses the next session (ADR-0031)
   generator/             exercise text generation (words, adaptive recipes, Markov pseudowords,
                          ADR-0011; the starting test, ADR-0012), built-in code snippets
                          (ADR-0015), pieces of the Symbols mode (ADR-0018), and loading of content/
@@ -92,7 +94,9 @@ Keep up to date:
 - Projector load: `node scripts/synth-journal.mjs <folder>`, then `node scripts/rebuild-bench.mjs <folder>`,
   and `node scripts/latency-bench.mjs 5000 <folder>` to measure typing during rebuilds (ADR-0008).
 - Experiments on a journal or an exported ZIP: `cargo run --release --manifest-path src-tauri/Cargo.toml
-  --example brain-bench -- <folder or ZIP>` (ADR-0030). It only reads, and prints totals.
+  --example brain-bench -- <folder or ZIP>` (ADR-0030). It only reads, and prints totals. With
+  `typists [first seed] [long]` instead it checks the reward and the comparison on made-up typists;
+  run it with new seeds after any change to them (ADR-0031).
 - After a deliberate projector change, update its golden dumps and read the diff:
   `UPDATE_GOLDEN=1 npm run rust:test`.
 - The app stays in the tray after its window is closed (ADR-0023). Quit it there before `tauri dev` or

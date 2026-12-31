@@ -1,6 +1,6 @@
 # ADR-0011: Adaptive text generator
 
-- Status: accepted
+- Status: accepted. ADR-0031 adds recipe version 2, with a transition in focus and its own shares
 - Date: 2026-11-06
 
 ## Context
