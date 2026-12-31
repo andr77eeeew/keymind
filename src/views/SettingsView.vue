@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import AppShell from "../components/AppShell.vue";
 import FigurePicker from "../components/FigurePicker.vue";
 import SegControl from "../components/SegControl.vue";
+import SyncSettings from "../components/SyncSettings.vue";
 import { sampleOf, TYPING_COLOURS, TYPING_FIGURES } from "../figure/typing";
 import { useAppStore } from "../stores/app";
 import { useProgressStore } from "../stores/progress";
@@ -192,6 +193,7 @@ const SECTIONS = [
   { id: "progress", label: "Progress" },
   { id: "reminders", label: "Reminders" },
   { id: "look", label: "App" },
+  { id: "sync", label: "Sync" },
   { id: "data", label: "Data" },
 ] as const;
 
@@ -255,7 +257,8 @@ const figureOptions = [
         <div class="cv-lead">
           <h1><span class="cv-display">Settings</span></h1>
           <p class="cv-body">
-            Everything can be turned off. Only auto-closing brackets start off.
+            Everything can be turned off. Two things start off: auto-closing
+            brackets, and sync until you pick a folder.
           </p>
         </div>
       </header>
@@ -846,6 +849,7 @@ const figureOptions = [
               />
             </div>
           </section>
+          <SyncSettings />
           <section id="data" class="sec" tabindex="-1">
             <header class="sec__h"><h2>Data</h2></header>
             <div class="setting">

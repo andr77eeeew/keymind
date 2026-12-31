@@ -152,7 +152,7 @@ export const useSettingsStore = defineStore("settings", () => {
     }
   }
 
-  /** The tray changed a setting. It is newer than any answer still on its way. */
+  /** The tray or another computer changed a setting. It is newer than any answer still on its way. */
   function follow(next: Settings): void {
     latestChange += 1;
     accept(next);
