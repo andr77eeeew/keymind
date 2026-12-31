@@ -3,7 +3,7 @@
 # granted one stays, even if its condition stops holding later.
 #
 # Conditions are typed kinds with parameters, checked when the file loads:
-#   sessions          count, mode (optional: adaptive, words, texts, zen, test)
+#   sessions          count, mode (optional: adaptive, words, texts, code, symbols, zen, test)
 #   practice_hours    hours
 #   days              count, minutes (days with at least that much practice)
 #   streak            days (the longest streak; not counted while streaks are off)

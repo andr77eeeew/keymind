@@ -453,6 +453,7 @@ fn start_event(sid: &str, ts: &str, mode: &str, source: TextSource) -> Event {
         app: "0.1.0".to_owned(),
         challenge: None,
         ghost: None,
+        event: None,
     }))
 }
 
@@ -1973,7 +1974,7 @@ fn achievements_count_the_whole_history_and_are_due_once() {
         "achievements give no XP"
     );
 
-    let board = progress::achievement_board(connection, &file, today, true, true).unwrap();
+    let board = progress::achievement_board(connection, &file, None, today, true, true).unwrap();
     let clean = &board.items[2];
     assert_eq!(clean.earned.as_deref(), Some(ts));
     assert_eq!(clean.title.as_deref(), Some("Clean run"));
@@ -2009,4 +2010,169 @@ fn a_summary_names_the_achievements_written_while_its_session_ran() {
     assert_eq!(today.achievements, ["achievement-next"]);
     let d3 = queries::session_xp(connection, "d3").unwrap().unwrap();
     assert!(d3.achievements.is_empty());
+}
+
+// ---- Weekly events ---------------------------------------------------------------------------
+
+const TEST_EVENTS: &str = r#"
+second_xp = 60
+
+[[event]]
+id = "letter-week"
+title = "Letter week"
+text = "Type words for 10 minutes during Letter week."
+tier = 2
+mode = "words"
+xp = 2
+weeks = ["2026-W45", "2026-W50"]
+main = { title = "Type words for 10 minutes", when = { kind = "practice_minutes", minutes = 10, mode = "words" } }
+second = { title = "Two sessions", when = { kind = "sessions", count = 2, mode = "words" } }
+"#;
+
+/// The week of practice as the core journals it with events on or off.
+fn an_event_week(events_on: bool) -> Vec<Event> {
+    let file = crate::rules::events::parse(TEST_EVENTS).unwrap();
+    let mut events = a_week_of_practice();
+    crate::rules::events::mark_starts(&mut events, events_on.then_some(&file));
+    events
+}
+
+#[test]
+fn an_event_doubles_the_xp_of_the_sessions_it_marked_and_nothing_else() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    // Two sessions with events on, then the user turns them off.
+    let mut journal = an_event_week(true);
+    let third = journal
+        .iter()
+        .position(|event| matches!(&event.body, EventBody::SessionStarted(s) if s.sid == "d4"))
+        .unwrap();
+    journal.truncate(third);
+    journal.extend(an_event_week(false).split_off(third));
+    project(&root, "dev-a", "2026-11-05", &journal);
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let connection = projector.connection();
+    let xp = |sid| queries::session_xp(connection, sid).unwrap().unwrap();
+
+    let (marked, plain) = (xp("d2"), xp("d4"));
+    assert!(plain.xp > 0);
+    assert_eq!((plain.event.as_deref(), plain.event_xp), (None, 0));
+    assert_eq!(marked.event.as_deref(), Some("letter-week"));
+    assert_eq!((marked.event_xp, marked.xp), (plain.xp, 2 * plain.xp));
+    assert_eq!(
+        (marked.base, marked.bonus),
+        (plain.base, plain.bonus),
+        "the parts stay as they are without the event"
+    );
+    let sum = xp("d2").xp + xp("d3").xp + xp("d4").xp + xp("today").xp;
+    assert_eq!(
+        queries::standing(connection).unwrap().total_xp,
+        sum.cast_unsigned()
+    );
+}
+
+#[test]
+fn an_event_board_counts_its_week_and_its_tasks_are_due_until_the_next_one_ends() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    let mut journal = an_event_week(true);
+    project(&root, "dev-a", "2026-11-05", &journal);
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let file = crate::rules::events::parse(TEST_EVENTS).unwrap();
+    let thursday = time::macros::date!(2026 - 11 - 05);
+    let ts = "2026-11-05T08:01:00Z";
+
+    let connection = projector.connection();
+    let board = progress::event_board(connection, &file, thursday).unwrap();
+    let current = board.current.unwrap();
+    assert!(current.main.done && current.second.done);
+    assert_eq!((current.second.value, current.second.goal), (4.0, 2.0));
+    assert_eq!(current.earned, None);
+    let extra: i64 = ["d2", "d3", "d4", "today"]
+        .iter()
+        .map(|sid| {
+            queries::session_xp(connection, sid)
+                .unwrap()
+                .unwrap()
+                .event_xp
+        })
+        .sum();
+    assert_eq!(current.xp_so_far, extra);
+    assert_eq!(board.upcoming[0].first, "2026-12-07");
+    assert!(board.past.is_empty());
+
+    let ids = |due: &[(RewardGranted, String)]| {
+        due.iter()
+            .map(|(reward, _)| reward.id.clone())
+            .collect::<Vec<_>>()
+    };
+    let expected = [
+        "achievement-event-letter-week",
+        "quest-2026-W45-event-letter-week",
+    ];
+    let due = |connection: &rusqlite::Connection, day| {
+        progress::due_event_rewards(connection, &file, day, ts).unwrap()
+    };
+    assert_eq!(ids(&due(connection, thursday)), expected);
+    let next_sunday = time::macros::date!(2026 - 11 - 15);
+    assert_eq!(ids(&due(connection, next_sunday)), expected);
+    let two_weeks_on = time::macros::date!(2026 - 11 - 16);
+    assert!(due(connection, two_weeks_on).is_empty(), "it has expired");
+
+    // Once granted, the achievement joins the others, and the past week keeps its result.
+    let before = queries::standing(connection).unwrap().total_xp;
+    let granted = due(connection, thursday);
+    journal.extend(
+        granted
+            .into_iter()
+            .map(|(reward, _)| Event::new(EventBody::RewardGranted(reward))),
+    );
+    project(&root, "dev-a", "2026-11-05", &journal);
+    projector.catch_up(&mut |_| {}).unwrap();
+    let connection = projector.connection();
+    assert!(due(connection, thursday).is_empty());
+    assert_eq!(
+        queries::standing(connection).unwrap().total_xp,
+        before + 60,
+        "the second task pays like a weekly quest"
+    );
+    let rules = crate::rules::achievements::parse(TEST_ACHIEVEMENTS).unwrap();
+    let shown =
+        progress::achievement_board(connection, &rules, Some(&file), thursday, true, true).unwrap();
+    let last = shown.items.last().unwrap();
+    assert_eq!(last.title.as_deref(), Some("Letter week"));
+    assert_eq!((last.event, last.earned.as_deref()), (true, Some(ts)));
+
+    let later = progress::event_board(connection, &file, two_weeks_on).unwrap();
+    assert!(later.current.is_none());
+    assert!(later.past[0].main.as_ref().unwrap().done);
+}
+
+#[test]
+fn an_event_counts_the_symbols_typed_right() {
+    // The golden journal of the Symbols week, read as its events file would.
+    let file = crate::rules::events::parse(
+        &TEST_EVENTS
+            .replace("2026-W45", "2027-W01")
+            .replace(
+                "minutes = 10, mode = \"words\"",
+                "count = 16, set = \"brackets\"",
+            )
+            .replacen("practice_minutes", "symbols", 1),
+    )
+    .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let journal = dir.path().join("journal");
+    write_files(&journal, &case_files(&golden_root().join("events")));
+    let (mut projector, _) =
+        Projector::open(&dir.path().join("derived.sqlite"), &journal, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let monday = time::macros::date!(2027 - 01 - 04);
+    let board = progress::event_board(projector.connection(), &file, monday).unwrap();
+    // Two devices typed eight brackets each, one of them wrong. The Sunday before and the Monday
+    // after are other weeks.
+    let main = board.current.unwrap().main;
+    assert_eq!((main.value, main.goal, main.done), (15.0, 16.0, false));
 }

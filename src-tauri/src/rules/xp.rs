@@ -11,6 +11,8 @@ pub const ZEN_FACTOR: f64 = 0.5;
 pub const MAX_BONUS: u32 = 20;
 /// Below this a mean time in one session says little, as on the summary.
 pub const ENOUGH_SAMPLES: i64 = 5;
+/// The most an event may multiply. More only comes from a mistake in a file or a damaged line.
+pub const MAX_XP_FACTOR: u32 = 5;
 
 /// What a session gives the XP rule.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -31,7 +33,22 @@ pub struct Xp {
     pub base: u32,
     /// XP for the gain on the focus key.
     pub bonus: u32,
+    /// Extra XP of a weekly event.
+    pub event: u32,
     pub total: u32,
+}
+
+impl Xp {
+    /// The XP of a session that a weekly event counts `factor` times (ADR-0020). The whole of it
+    /// counts, bonus included, and the extra part is kept apart for the summary.
+    pub fn times(self, factor: u32) -> Self {
+        let event = self.total * (factor.clamp(1, MAX_XP_FACTOR) - 1);
+        Self {
+            event,
+            total: self.total + event,
+            ..self
+        }
+    }
 }
 
 pub fn session_xp(input: &XpInput) -> Xp {
@@ -54,6 +71,7 @@ pub fn session_xp(input: &XpInput) -> Xp {
     Xp {
         base,
         bonus,
+        event: 0,
         total: quality as u32 + bonus,
     }
 }
@@ -94,9 +112,25 @@ mod tests {
             Xp {
                 base: 30,
                 bonus: 12,
+                event: 0,
                 total: 41
             }
         );
+    }
+
+    #[test]
+    fn an_event_counts_the_whole_session_again() {
+        let xp = session_xp(&XpInput {
+            focus_gain_ms: Some(12),
+            ..input(180_000.0, Some(97.0))
+        });
+        let doubled = xp.times(2);
+        assert_eq!((doubled.event, doubled.total), (41, 82));
+        assert_eq!((doubled.base, doubled.bonus), (xp.base, xp.bonus));
+        assert_eq!(xp.times(1), xp);
+        // Only a damaged line has such factors.
+        assert_eq!(xp.times(0), xp);
+        assert_eq!(xp.times(u32::MAX).total, 41 * 5);
     }
 
     #[test]

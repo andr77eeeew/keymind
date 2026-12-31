@@ -29,6 +29,7 @@ use crate::projector::queries::{self, KeyRow, LastSetup, SessionRow, SessionXp, 
 use crate::projector::{ProjectorError, ProjectorService, ProjectorStatus};
 use crate::rules::achievements::{AchievementBoard, reward_id};
 use crate::rules::calendar;
+use crate::rules::events::{EventBoard, mark_starts};
 use crate::rules::levels::Level;
 use crate::rules::store::RuleStore;
 use crate::settings::{self, FirstRun, LetterPolicy, Settings, SettingsError};
@@ -122,11 +123,20 @@ pub async fn append_events(
 ) -> Result<(), CommandError> {
     let journal = state.journal.clone();
     let projector = state.projector.clone();
-    let rewards = state
-        .settings
-        .lock()
-        .is_ok_and(|settings| settings.gamification);
+    let rules = state.rules.clone();
+    let (rewards, weekly) = state.settings.lock().map_or((false, false), |settings| {
+        (
+            settings.gamification,
+            settings.gamification && settings.events,
+        )
+    });
     blocking(move || {
+        let mut events = events;
+        // Only the batch that starts a session needs the event of the week, never one with keys alone.
+        if starts_a_session(&events) {
+            let file = weekly.then(|| rules.events().ok()).flatten();
+            mark_starts(&mut events, file.as_deref());
+        }
         let ended = ends_a_session(&events);
         journal.append(events)?;
         if ended {
@@ -138,6 +148,12 @@ pub async fn append_events(
         Ok(())
     })
     .await
+}
+
+fn starts_a_session(events: &[Event]) -> bool {
+    events
+        .iter()
+        .any(|event| matches!(event.body, EventBody::SessionStarted(_)))
 }
 
 fn ends_a_session(events: &[Event]) -> bool {
@@ -240,16 +256,51 @@ pub async fn achievements(state: State<'_, AppState>) -> Result<Achievements, Co
             }
         };
         let today = calendar::today();
+        // Without the file of events, only the earned achievements of events are missing here.
+        let events = rules.events().ok();
         let board = projector.read(|connection| {
             progress::achievement_board(
                 connection,
                 &file,
+                events.as_deref(),
                 today,
                 settings.streaks,
                 settings.streak_freeze,
             )
         })?;
         Ok(Achievements {
+            board: Some(board),
+            error: None,
+        })
+    })
+    .await
+}
+
+/// The Events tab and the event on Home. `board` is `None` when the rule file has an error, which
+/// `error` names.
+#[derive(Debug, Serialize)]
+pub struct WeeklyEvents {
+    pub board: Option<EventBoard>,
+    pub error: Option<String>,
+}
+
+#[tauri::command]
+pub async fn weekly_events(state: State<'_, AppState>) -> Result<WeeklyEvents, CommandError> {
+    let projector = state.projector.clone();
+    let rules = state.rules.clone();
+    blocking(move || {
+        let file = match rules.events() {
+            Ok(file) => file,
+            Err(error) => {
+                return Ok(WeeklyEvents {
+                    board: None,
+                    error: Some(error.0),
+                });
+            }
+        };
+        let today = calendar::today();
+        let board = projector.read(|connection| progress::event_board(connection, &file, today))?;
+        Ok(WeeklyEvents {
             board: Some(board),
             error: None,
         })
@@ -271,6 +322,8 @@ pub struct SummaryXp {
     pub xp: SessionXp,
     /// The achievements of `xp.achievements` that the rule file still names.
     pub earned: Vec<Earned>,
+    /// The title of `xp.event`, while the rule file still names it.
+    pub event_title: Option<String>,
 }
 
 /// The XP of one session, for its summary. `None` until the projector reaches it.
@@ -285,25 +338,38 @@ pub async fn session_xp(
         let Some(xp) = projector.read(|connection| queries::session_xp(connection, &sid))? else {
             return Ok(None);
         };
-        let earned = match rules.achievements() {
-            Ok(file) => xp
-                .achievements
+        // A file with an error only leaves its own achievements out.
+        let (file, events) = (rules.achievements().ok(), rules.events().ok());
+        let named = |id: &String| {
+            let own = file
                 .iter()
-                .filter_map(|id| {
-                    let rule = file
-                        .achievement
-                        .iter()
-                        .find(|rule| reward_id(rule) == *id)?;
-                    Some(Earned {
-                        id: id.clone(),
-                        title: rule.title.clone(),
-                        tier: rule.tier,
-                    })
-                })
-                .collect(),
-            Err(_) => Vec::new(),
+                .flat_map(|file| &file.achievement)
+                .find(|rule| reward_id(rule) == *id)
+                .map(|rule| (&rule.title, rule.tier));
+            let of_event = || {
+                events
+                    .iter()
+                    .flat_map(|file| &file.event)
+                    .find(|rule| rule.achievement_id() == *id)
+                    .map(|rule| (&rule.title, rule.tier))
+            };
+            let (title, tier) = own.or_else(of_event)?;
+            Some(Earned {
+                id: id.clone(),
+                title: title.clone(),
+                tier,
+            })
         };
-        Ok(Some(SummaryXp { xp, earned }))
+        let earned = xp.achievements.iter().filter_map(named).collect();
+        let event_title = xp.event.as_ref().and_then(|id| {
+            let rule = events.as_ref()?.event.iter().find(|rule| rule.id == *id)?;
+            Some(rule.title.clone())
+        });
+        Ok(Some(SummaryXp {
+            xp,
+            earned,
+            event_title,
+        }))
     })
     .await
 }

@@ -74,6 +74,18 @@ pub struct SessionStarted {
     /// The session this one raced, its ghost. See ADR-0014.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ghost: Option<String>,
+    /// The weekly event this session earns extra XP under. The core writes it, so turning events off
+    /// or changing their file never changes XP already earned. See ADR-0020.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub event: Option<Box<EventMark>>,
+}
+
+/// A weekly event as a session ran under it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EventMark {
+    pub id: String,
+    /// How many times the XP of the session counts.
+    pub xp: u32,
 }
 
 /// A challenge as a session ran it. The rule is copied in full, so a later change of

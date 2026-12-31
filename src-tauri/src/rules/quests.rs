@@ -6,14 +6,14 @@
 //! Conditions are a fixed set of kinds with parameters. Each kind is checked when the file loads
 //! and knows its own progress, so a meter such as "7 of 10 min" never has to guess.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use time::Date;
 
 use super::calendar::Period;
 use super::xp::{MAX_BONUS, MIN_PRACTICE_MS};
-use crate::journal::event::{RewardGranted, RewardKind};
+use crate::journal::event::{RewardGranted, RewardKind, SymbolSet};
 
 const MS_PER_MINUTE: f64 = 60_000.0;
 /// A personal quest asks for a tenth of the estimate, but never less than this.
@@ -21,7 +21,11 @@ const PERSONAL_MIN_GAIN_MS: f64 = 15.0;
 const PERSONAL_SHARE: f64 = 0.1;
 /// Below this a mean time in one session says little, as on the summary.
 pub const ENOUGH_SAMPLES: i64 = 5;
-pub(super) const MODES: [&str; 5] = ["adaptive", "words", "texts", "zen", "test"];
+pub(super) const MODES: [&str; 7] = [
+    "adaptive", "words", "texts", "code", "symbols", "zen", "test",
+];
+/// Rewards of the weekly events start with this after their kind, so no rule may.
+pub(super) const EVENT_PREFIX: &str = "event-";
 
 /// The rule file as written.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -48,11 +52,14 @@ pub struct QuestRule {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Condition {
-    /// Minutes of practice, only from sessions at `accuracy` percent or better when it is given.
+    /// Minutes of practice, only from sessions at `accuracy` percent or better and of one mode when
+    /// they are given.
     PracticeMinutes {
         minutes: u32,
         #[serde(default)]
         accuracy: Option<f64>,
+        #[serde(default)]
+        mode: Option<String>,
     },
     /// Sessions that earned XP, of one mode when it is given.
     Sessions {
@@ -62,13 +69,25 @@ pub enum Condition {
     },
     /// A completed session of at least `min_chars` characters without Backspace.
     CleanSession { min_chars: u32 },
-    /// Sessions of at least `minutes` of practice at `accuracy` percent or better.
+    /// Sessions of at least `minutes` of practice at `accuracy` percent or better, of one mode when
+    /// it is given.
     SessionAccuracy {
         accuracy: f64,
         minutes: f64,
         #[serde(default = "one")]
         count: u32,
+        #[serde(default)]
+        mode: Option<String>,
     },
+    /// Completed sessions of at least `minutes` of practice with `rhythm` percent or better.
+    SessionRhythm {
+        rhythm: f64,
+        minutes: f64,
+        #[serde(default = "one")]
+        count: u32,
+    },
+    /// Symbols of `set` typed right, in any mode.
+    Symbols { count: u32, set: SymbolSet },
     /// Days with at least `minutes` of practice.
     Days { count: u32, minutes: u32 },
     /// An adaptive session that brought its focus key `ms` milliseconds down.
@@ -105,7 +124,7 @@ impl QuestFile {
         }
         let mut ids = HashSet::new();
         for rule in self.daily.iter().chain(&self.weekly) {
-            if !good_id(&rule.id) {
+            if !good_id(&rule.id) || rule.id.starts_with(EVENT_PREFIX) {
                 return Err(RuleError(format!("bad quest id {:?}", rule.id)));
             }
             if !ids.insert(rule.id.as_str()) {
@@ -142,31 +161,55 @@ pub(super) fn within<T: PartialOrd + std::fmt::Display>(
     Ok(())
 }
 
+pub(super) fn known_mode(mode: Option<&str>) -> Result<(), String> {
+    match mode {
+        Some(mode) if !MODES.contains(&mode) => Err(format!("unknown mode {mode:?}")),
+        _ => Ok(()),
+    }
+}
+
 impl Condition {
-    fn check(&self) -> Result<(), String> {
+    pub(super) fn check(&self) -> Result<(), String> {
         match self {
-            Self::PracticeMinutes { minutes, accuracy } => {
+            Self::PracticeMinutes {
+                minutes,
+                accuracy,
+                mode,
+            } => {
+                known_mode(mode.as_deref())?;
                 within("minutes", *minutes, 1, 600)?;
                 accuracy.map_or(Ok(()), |value| within("accuracy", value, 50.0, 100.0))
             }
             Self::Sessions { count, mode } => {
-                within("count", *count, 1, 100)?;
-                match mode {
-                    Some(mode) if !MODES.contains(&mode.as_str()) => {
-                        Err(format!("unknown mode {mode:?}"))
-                    }
-                    _ => Ok(()),
-                }
+                known_mode(mode.as_deref())?;
+                within("count", *count, 1, 100)
             }
             Self::CleanSession { min_chars } => within("min_chars", *min_chars, 1, 10_000),
             Self::SessionAccuracy {
                 accuracy,
                 minutes,
                 count,
+                mode,
             } => {
+                known_mode(mode.as_deref())?;
                 within("accuracy", *accuracy, 50.0, 100.0)?;
                 within("minutes", *minutes, 0.5, 120.0)?;
                 within("count", *count, 1, 100)
+            }
+            Self::SessionRhythm {
+                rhythm,
+                minutes,
+                count,
+            } => {
+                within("rhythm", *rhythm, 1.0, 100.0)?;
+                within("minutes", *minutes, 0.5, 120.0)?;
+                within("count", *count, 1, 100)
+            }
+            Self::Symbols { count, set } => {
+                if *set == SymbolSet::Unknown {
+                    return Err("unknown set of symbols".into());
+                }
+                within("count", *count, 1, 100_000)
             }
             Self::Days { count, minutes } => {
                 within("count", *count, 1, 7)?;
@@ -183,7 +226,11 @@ impl Condition {
             Self::PracticeMinutes { .. } => "min",
             Self::Days { .. } => "days",
             Self::FocusGain { .. } => "ms",
-            Self::Sessions { .. } | Self::CleanSession { .. } | Self::SessionAccuracy { .. } => "",
+            Self::Sessions { .. }
+            | Self::CleanSession { .. }
+            | Self::SessionAccuracy { .. }
+            | Self::SessionRhythm { .. }
+            | Self::Symbols { .. } => "",
         }
     }
 
@@ -191,10 +238,18 @@ impl Condition {
     pub fn progress(&self, sessions: &[SessionFacts]) -> (f64, f64) {
         let checked = |session: &&SessionFacts| session.mode != "zen";
         let count = |found: usize| f64::from(u32::try_from(found).unwrap_or(u32::MAX));
+        let of_mode = |session: &&SessionFacts, mode: &Option<String>| {
+            mode.as_ref().is_none_or(|mode| *mode == session.mode)
+        };
         match self {
-            Self::PracticeMinutes { minutes, accuracy } => {
+            Self::PracticeMinutes {
+                minutes,
+                accuracy,
+                mode,
+            } => {
                 let ms: f64 = sessions
                     .iter()
+                    .filter(|session| of_mode(session, mode))
                     .filter(|session| {
                         accuracy.is_none_or(|bar| {
                             session.mode != "zen" && session.accuracy.is_some_and(|a| a >= bar)
@@ -208,7 +263,7 @@ impl Condition {
                 let found = sessions
                     .iter()
                     .filter(|session| session.practice_ms >= MIN_PRACTICE_MS)
-                    .filter(|session| mode.as_ref().is_none_or(|mode| *mode == session.mode))
+                    .filter(|session| of_mode(session, mode))
                     .count();
                 (count(found), f64::from(*goal))
             }
@@ -224,14 +279,39 @@ impl Condition {
                 accuracy,
                 minutes,
                 count: goal,
+                mode,
             } => {
                 let found = sessions
                     .iter()
                     .filter(checked)
+                    .filter(|session| of_mode(session, mode))
                     .filter(|session| session.practice_ms >= minutes * MS_PER_MINUTE)
                     .filter(|session| session.accuracy.is_some_and(|a| a >= *accuracy))
                     .count();
                 (count(found), f64::from(*goal))
+            }
+            Self::SessionRhythm {
+                rhythm,
+                minutes,
+                count: goal,
+            } => {
+                let found = sessions
+                    .iter()
+                    .filter(checked)
+                    .filter(|session| session.completed)
+                    .filter(|session| session.practice_ms >= minutes * MS_PER_MINUTE)
+                    .filter(|session| session.rhythm.is_some_and(|r| r >= *rhythm))
+                    .count();
+                (count(found), f64::from(*goal))
+            }
+            Self::Symbols { count: goal, set } => {
+                let typed: u32 = sessions
+                    .iter()
+                    .flat_map(|session| &session.symbols)
+                    .filter(|(symbol, _)| set.contains(**symbol))
+                    .map(|(_, typed)| typed)
+                    .sum();
+                (f64::from(typed), f64::from(*goal))
             }
             Self::Days {
                 count: goal,
@@ -282,6 +362,9 @@ pub struct SessionFacts {
     pub rhythm: Option<f64>,
     /// The XP bonus, which is the focus gain in milliseconds up to its maximum.
     pub bonus: u32,
+    /// How often each symbol was typed right. Only filled for a day or a week, where a rule can ask
+    /// for it, never for the whole history.
+    pub symbols: BTreeMap<char, u32>,
 }
 
 /// The personal quest of a week: the focus of its first adaptive session that the brain had an
@@ -509,6 +592,7 @@ when = { kind = "focus_gain", ms = 10 }
             wpm: 50.0,
             rhythm: Some(70.0),
             bonus: 0,
+            symbols: BTreeMap::new(),
         }
     }
 
@@ -535,7 +619,7 @@ when = { kind = "focus_gain", ms = 10 }
         assert!(parse(&twice).unwrap_err().0.contains("twice"));
         let range = FILE.replace("ms = 10", "ms = 40");
         assert!(parse(&range).unwrap_err().0.contains("ms must be"));
-        let mode = FILE.replace("count = 3 }", "count = 3, mode = \"code\" }");
+        let mode = FILE.replace("count = 3 }", "count = 3, mode = \"chess\" }");
         assert!(parse(&mode).unwrap_err().0.contains("unknown mode"));
         let few = FILE.replace("pick = 2", "pick = 3");
         assert!(parse(&few).unwrap_err().0.contains("weekly pool"));
@@ -562,6 +646,7 @@ when = { kind = "focus_gain", ms = 10 }
         let when = Condition::PracticeMinutes {
             minutes: 10,
             accuracy: Some(96.0),
+            mode: None,
         };
         let sessions = [session(day, 4.0, 97.0), session(day, 5.0, 90.0)];
         assert_eq!(when.progress(&sessions), (4.0, 10.0));
@@ -593,6 +678,62 @@ when = { kind = "focus_gain", ms = 10 }
             when.progress(&[session(day, 1.0, 90.0), short, zen]),
             (1.0, 3.0)
         );
+    }
+
+    #[test]
+    fn minutes_and_accuracy_can_ask_for_one_mode() {
+        let day = date!(2026 - 11 - 30);
+        let mut texts = session(day, 6.0, 97.0);
+        texts.mode = "texts".into();
+        let sessions = [session(day, 9.0, 99.0), texts];
+        let minutes = Condition::PracticeMinutes {
+            minutes: 40,
+            accuracy: None,
+            mode: Some("texts".into()),
+        };
+        assert_eq!(minutes.progress(&sessions), (6.0, 40.0));
+        let careful = Condition::SessionAccuracy {
+            accuracy: 96.0,
+            minutes: 5.0,
+            count: 3,
+            mode: Some("texts".into()),
+        };
+        assert_eq!(careful.progress(&sessions), (1.0, 3.0));
+    }
+
+    #[test]
+    fn symbols_add_up_over_sessions_and_only_from_their_set() {
+        let day = date!(2026 - 11 - 30);
+        let mut code = session(day, 3.0, 95.0);
+        code.symbols = BTreeMap::from([('(', 20), ('7', 5)]);
+        let mut words = session(day, 3.0, 95.0);
+        words.symbols = BTreeMap::from([('1', 3)]);
+        let sessions = [code, words];
+        let typed = |set| Condition::Symbols { count: 100, set }.progress(&sessions).0;
+        assert_eq!(typed(SymbolSet::All), 28.0);
+        assert_eq!(typed(SymbolSet::Digits), 8.0);
+        assert_eq!(typed(SymbolSet::Brackets), 20.0);
+    }
+
+    #[test]
+    fn an_even_session_must_be_completed_and_long_enough() {
+        let day = date!(2026 - 11 - 30);
+        let when = Condition::SessionRhythm {
+            rhythm: 70.0,
+            minutes: 2.0,
+            count: 5,
+        };
+        let mut left = session(day, 3.0, 95.0);
+        left.completed = false;
+        let mut uneven = session(day, 3.0, 95.0);
+        uneven.rhythm = Some(60.0);
+        let sessions = [
+            session(day, 3.0, 95.0),
+            session(day, 1.0, 95.0),
+            left,
+            uneven,
+        ];
+        assert_eq!(when.progress(&sessions), (1.0, 5.0));
     }
 
     #[test]

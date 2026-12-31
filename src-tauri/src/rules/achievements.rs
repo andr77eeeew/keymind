@@ -12,7 +12,8 @@ use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use super::challenges::ChallengeKind;
-use super::quests::{MODES, RuleError, SessionFacts, good_id, within};
+use super::events::EventFile;
+use super::quests::{EVENT_PREFIX, RuleError, SessionFacts, good_id, known_mode, within};
 use super::xp::{MAX_BONUS, MIN_PRACTICE_MS};
 use crate::journal::event::{RewardGranted, RewardKind};
 
@@ -141,7 +142,7 @@ impl AchievementFile {
     fn check(&self) -> Result<(), RuleError> {
         let mut ids = HashSet::new();
         for rule in &self.achievement {
-            if !good_id(&rule.id) {
+            if !good_id(&rule.id) || rule.id.starts_with(EVENT_PREFIX) {
                 return Err(RuleError(format!("bad achievement id {:?}", rule.id)));
             }
             if !ids.insert(rule.id.as_str()) {
@@ -168,13 +169,8 @@ impl Condition {
     fn check(&self) -> Result<(), String> {
         match self {
             Self::Sessions { count, mode } => {
-                within("count", *count, 1, 100_000)?;
-                match mode {
-                    Some(mode) if !MODES.contains(&mode.as_str()) => {
-                        Err(format!("unknown mode {mode:?}"))
-                    }
-                    _ => Ok(()),
-                }
+                known_mode(mode.as_deref())?;
+                within("count", *count, 1, 100_000)
             }
             Self::PracticeHours { hours } => within("hours", *hours, 1, 10_000),
             Self::Days { count, minutes } => {
@@ -401,11 +397,13 @@ pub struct AchievementView {
     pub value: Option<f64>,
     pub goal: Option<f64>,
     pub unit: Option<&'static str>,
+    /// It belongs to a weekly event, so it is listed only once earned (ADR-0020).
+    pub event: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct AchievementBoard {
-    /// In the order of the file.
+    /// In the order of the file, then the earned ones of the weekly events.
     pub items: Vec<AchievementView>,
 }
 
@@ -414,12 +412,33 @@ pub fn reward_id(rule: &AchievementRule) -> String {
     format!("achievement-{}", rule.id)
 }
 
-/// Every achievement with its progress. `granted` maps reward ids to when they were written.
+/// Every achievement with its progress. `granted` maps reward ids to when they were written. An
+/// event has an achievement only in its week, so one that was missed is not in the list.
 pub fn board(
     file: &AchievementFile,
+    events: Option<&EventFile>,
     life: &Lifetime,
     granted: &HashMap<String, String>,
 ) -> AchievementBoard {
+    let of_events = events
+        .into_iter()
+        .flat_map(|events| &events.event)
+        .filter_map(|rule| {
+            let id = rule.achievement_id();
+            let earned = granted.get(&id)?.clone();
+            Some(AchievementView {
+                id,
+                tier: rule.tier,
+                hidden: false,
+                title: Some(rule.title.clone()),
+                text: Some(rule.text.clone()),
+                earned: Some(earned),
+                value: None,
+                goal: None,
+                unit: None,
+                event: true,
+            })
+        });
     let items = file
         .achievement
         .iter()
@@ -444,8 +463,10 @@ pub fn board(
                 value,
                 goal,
                 unit: (shown && progress.is_some()).then(|| rule.when.unit()),
+                event: false,
             }
         })
+        .chain(of_events)
         .collect();
     AchievementBoard { items }
 }
@@ -521,6 +542,7 @@ when = { kind = "flawless", chars = 200 }
             wpm: 50.0,
             rhythm: Some(70.0),
             bonus: 0,
+            symbols: Default::default(),
         }
     }
 
@@ -709,7 +731,7 @@ when = { kind = "flawless", chars = 200 }
             ..Lifetime::default()
         };
         assert_eq!(file.achievement[1].when.progress(&off), None);
-        let shown = board(&file, &off, &HashMap::new());
+        let shown = board(&file, None, &off, &HashMap::new());
         assert_eq!(shown.items[1].unit, None);
         assert_eq!(shown.items[1].value, None);
         let ids = |life: &Lifetime| -> Vec<String> {
@@ -797,7 +819,7 @@ when = {bad}
 
         // The condition no longer holds, but the achievement stays earned.
         let times = HashMap::from([("achievement-first".to_owned(), "2026-11-30".to_owned())]);
-        let shown = board(&file, &Lifetime::default(), &times);
+        let shown = board(&file, None, &Lifetime::default(), &times);
         assert_eq!(shown.items[0].earned.as_deref(), Some("2026-11-30"));
         assert_eq!(shown.items[0].value, None);
     }
@@ -809,7 +831,7 @@ when = {bad}
             longest_streak: Some(2),
             ..Lifetime::default()
         };
-        let hidden = &board(&file, &life, &HashMap::new()).items[2];
+        let hidden = &board(&file, None, &life, &HashMap::new()).items[2];
         assert_eq!(
             (
                 hidden.title.as_deref(),
@@ -821,7 +843,7 @@ when = {bad}
         assert_eq!((hidden.tier, hidden.hidden), (3, true));
 
         let times = HashMap::from([("achievement-secret".to_owned(), "2026-11-30".to_owned())]);
-        let earned = &board(&file, &life, &times).items[2];
+        let earned = &board(&file, None, &life, &times).items[2];
         assert_eq!(earned.title.as_deref(), Some("Clean run"));
     }
 
@@ -833,7 +855,7 @@ when = {bad}
             longest_streak: Some(30),
             ..Lifetime::default()
         };
-        let week = &board(&file, &life, &HashMap::new()).items[1];
+        let week = &board(&file, None, &life, &HashMap::new()).items[1];
         assert_eq!((week.value, week.goal), (Some(7.0), Some(7.0)));
     }
 }

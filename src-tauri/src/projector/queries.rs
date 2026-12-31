@@ -710,6 +710,9 @@ pub struct SessionXp {
     pub base: i64,
     pub bonus: i64,
     pub xp: i64,
+    /// The weekly event it ran under, and the extra XP of it inside `xp`.
+    pub event: Option<String>,
+    pub event_xp: i64,
     /// The level this session reached, when it crossed into a new one. Counted from the XP of this
     /// session, every one before it and the quests granted before it started, so later sessions do
     /// not change an old summary.
@@ -726,7 +729,7 @@ pub fn session_xp(connection: &Connection, sid: &str) -> Result<Option<SessionXp
     let found = connection
         .prepare_cached(
             "SELECT mode, practice_ms, accuracy, xp_base, xp_bonus, xp, started_ms, reason,
-                 duration_ms
+                 duration_ms, event, xp_event
              FROM sessions WHERE sid = ?1",
         )?
         .query_row([sid], |row| {
@@ -739,6 +742,8 @@ pub fn session_xp(connection: &Connection, sid: &str) -> Result<Option<SessionXp
                     base: row.get(3)?,
                     bonus: row.get(4)?,
                     xp: row.get(5)?,
+                    event: row.get(9)?,
+                    event_xp: row.get(10)?,
                     new_level: None,
                     achievements: Vec::new(),
                 },

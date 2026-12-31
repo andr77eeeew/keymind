@@ -3,7 +3,7 @@
 //! Sunday.
 
 use time::format_description::well_known::Iso8601;
-use time::{Date, Duration, OffsetDateTime, UtcOffset};
+use time::{Date, Duration, OffsetDateTime, UtcOffset, Weekday};
 
 /// Today on this computer's clock. If Windows cannot tell the offset, UTC is a fair guess.
 pub fn today() -> Date {
@@ -44,6 +44,17 @@ pub fn week_end(date: Date) -> Date {
 pub fn week_id(date: Date) -> String {
     let (year, week, _) = date.to_iso_week_date();
     format!("{year:04}-W{week:02}")
+}
+
+/// The Monday of a week written as "2026-W49". `None` for a week its year does not have.
+pub fn parse_week(text: &str) -> Option<Date> {
+    let (year, week) = text.split_once("-W")?;
+    if year.len() != 4 || week.len() != 2 {
+        return None;
+    }
+    let monday =
+        Date::from_iso_week_date(year.parse().ok()?, week.parse().ok()?, Weekday::Monday).ok()?;
+    (week_id(monday) == text).then_some(monday)
 }
 
 /// A day or a week of quests: its name in ids, and the dates it covers.
@@ -119,6 +130,15 @@ mod tests {
         assert_eq!(week_id(date!(2026 - 12 - 31)), "2026-W53");
         assert_eq!(week_id(date!(2027 - 01 - 03)), "2026-W53");
         assert_eq!(week_id(date!(2027 - 01 - 04)), "2027-W01");
+    }
+
+    #[test]
+    fn a_week_reads_back() {
+        assert_eq!(parse_week("2027-W01"), Some(date!(2027 - 01 - 04)));
+        assert_eq!(parse_week("2026-W53"), Some(date!(2026 - 12 - 28)));
+        assert_eq!(parse_week("2027-W53"), None, "2027 has 52 weeks");
+        assert_eq!(parse_week("2027-W1"), None);
+        assert_eq!(parse_week("2027-01-04"), None);
     }
 
     #[test]

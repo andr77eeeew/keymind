@@ -1,5 +1,6 @@
 //! The rules engine: XP, levels, goals, the streak, quests, achievements and the rewards they grant
-//! (ADR-0013), and the results of challenges and ghost races (ADR-0014). Tips join it in stage 6.
+//! (ADR-0013), the results of challenges and ghost races (ADR-0014), and the
+//! weekly events (ADR-0020). Tips join it in stage 6.
 //!
 //! Everything here is pure: numbers in, numbers out. The projector calls `xp` while it writes a
 //! session, and `rewards` runs on the projector thread after a pass, so none of it touches typing.
@@ -7,6 +8,7 @@
 pub mod achievements;
 pub mod calendar;
 pub mod challenges;
+pub mod events;
 pub mod goals;
 pub mod levels;
 pub mod quests;

@@ -1,6 +1,6 @@
 //! Rule files shipped next to the app in `content/rules/`. Each is read and checked once. A file
-//! with an error turns off only its own part: the quests, the achievements or the challenges show their error state
-//! while XP, levels, the streak and the other file keep working.
+//! with an error turns off only its own part: the quests, the achievements, the challenges or the
+//! events show their error state while XP, levels, the streak and the other files keep working.
 
 use std::fs;
 use std::path::PathBuf;
@@ -8,6 +8,7 @@ use std::sync::{Arc, OnceLock};
 
 use super::achievements::{self, AchievementFile};
 use super::challenges::{self, ChallengeFile};
+use super::events::{self, EventFile};
 use super::quests::{self, QuestFile, RuleError};
 
 type Loaded<T> = OnceLock<Result<Arc<T>, RuleError>>;
@@ -17,6 +18,7 @@ pub struct RuleStore {
     quests: Loaded<QuestFile>,
     achievements: Loaded<AchievementFile>,
     challenges: Loaded<ChallengeFile>,
+    events: Loaded<EventFile>,
 }
 
 impl RuleStore {
@@ -27,6 +29,7 @@ impl RuleStore {
             quests: OnceLock::new(),
             achievements: OnceLock::new(),
             challenges: OnceLock::new(),
+            events: OnceLock::new(),
         }
     }
 
@@ -40,6 +43,10 @@ impl RuleStore {
 
     pub fn challenges(&self) -> Result<Arc<ChallengeFile>, RuleError> {
         self.load(&self.challenges, "challenges.toml", challenges::parse)
+    }
+
+    pub fn events(&self) -> Result<Arc<EventFile>, RuleError> {
+        self.load(&self.events, "events.toml", events::parse)
     }
 
     fn load<T>(
@@ -82,5 +89,7 @@ mod tests {
         assert!(error.0.contains("achievements.toml"));
         let error = store.challenges().unwrap_err();
         assert!(error.0.contains("challenges.toml"));
+        let error = store.events().unwrap_err();
+        assert!(error.0.contains("events.toml"));
     }
 }

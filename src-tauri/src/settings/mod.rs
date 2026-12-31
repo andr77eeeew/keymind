@@ -145,6 +145,9 @@ pub struct Settings {
     pub streaks: bool,
     /// A freeze saves a missed day. Off, the streak is counted without freezes over all history.
     pub streak_freeze: bool,
+    /// Weekly events (ADR-0020). Off, no session earns their extra XP and no task of theirs is
+    /// granted; XP already earned stays.
+    pub events: bool,
     /// The daily goal, in minutes of practice.
     pub goal_minutes: u32,
     /// The weekly goal, in sessions.
@@ -180,6 +183,7 @@ impl Default for Settings {
             reward_animations: true,
             streaks: true,
             streak_freeze: true,
+            events: true,
             goal_minutes: 15,
             goal_sessions: 5,
             code_indents: CodeIndents::default(),
@@ -374,6 +378,7 @@ mod tests {
         assert!(settings.reward_animations);
         assert!(settings.streaks);
         assert!(settings.streak_freeze);
+        assert!(settings.events);
         assert_eq!((settings.goal_minutes, settings.goal_sessions), (15, 5));
         assert_eq!(settings.code_indents, CodeIndents::Auto);
         assert_eq!(settings.code_indent_with, CodeIndentWith::Spaces);
