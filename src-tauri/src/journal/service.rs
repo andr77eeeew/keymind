@@ -15,6 +15,10 @@ enum Request {
         events: Vec<Event>,
         reply: mpsc::Sender<Result<(), JournalError>>,
     },
+    Move {
+        to: PathBuf,
+        reply: mpsc::Sender<Result<(), JournalError>>,
+    },
     Summary {
         sid: String,
         reply: mpsc::Sender<Option<SessionSummary>>,
@@ -56,6 +60,16 @@ impl JournalService {
         Ok(())
     }
 
+    /// Moves the journal of this device to another folder. Later events go there.
+    pub fn move_to(&self, to: PathBuf) -> Result<(), ServiceError> {
+        let (reply, answer) = mpsc::channel();
+        self.sender
+            .send(Request::Move { to, reply })
+            .map_err(|_| ServiceError::Stopped)?;
+        answer.recv().map_err(|_| ServiceError::Stopped)??;
+        Ok(())
+    }
+
     /// Returns the metrics of a session and forgets it. `None` if no event of it was written.
     pub fn take_summary(&self, sid: String) -> Result<Option<SessionSummary>, ServiceError> {
         let (reply, answer) = mpsc::channel();
@@ -77,6 +91,9 @@ fn run(writer: &mut JournalWriter, receiver: &mpsc::Receiver<Request>) {
                 }
                 // The caller may have gone away during shutdown, and that is fine.
                 let _ = reply.send(result);
+            }
+            Request::Move { to, reply } => {
+                let _ = reply.send(writer.move_to(to));
             }
             Request::Summary { sid, reply } => {
                 let summary = sessions.remove(&sid).map(|stats| stats.summary());

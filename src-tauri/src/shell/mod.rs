@@ -191,8 +191,8 @@ pub fn setting_changed(app: &AppHandle, key: &str) {
     }
 }
 
-/// Wakes once a minute for the reminder, and draws the status lines again when the day has changed. The first look
-/// comes at once; while the statistics cannot be read, it looks again a minute later.
+/// Wakes once a minute for the reminder and for sync, and draws the status lines again when the day
+/// has changed. The first look comes at once; while the statistics cannot be read, it looks again a minute later.
 pub fn start_clock(app: &AppHandle) -> std::io::Result<()> {
     let app = app.clone();
     thread::Builder::new()
@@ -206,6 +206,9 @@ pub fn start_clock(app: &AppHandle) -> std::io::Result<()> {
                     drawn = Some(today);
                 }
                 reminders::look(&app, awake.look(OffsetDateTime::now_utc()));
+                if let Some(state) = app.try_state::<AppState>() {
+                    state.sync.tick();
+                }
                 thread::sleep(TICK);
             }
         })?;

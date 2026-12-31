@@ -28,6 +28,9 @@ use time::format_description::well_known::Rfc3339;
 
 pub use error::AppError;
 
+/// The app waits this long for a last sync when it ends.
+const SYNC_AT_EXIT: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// What the window hears of a reward: the event as written, and for a quest its title.
 #[derive(Clone, serde::Serialize)]
 struct RewardNotice<'a> {
@@ -134,6 +137,37 @@ fn grant_rewards(
     true
 }
 
+/// Takes the settings that another computer changed later (ADR-0026). Runs on the projector thread
+/// after a pass. What was changed here is in the settings already.
+fn follow_settings(
+    connection: &Connection,
+    paths: &storage::AppPaths,
+    settings: &Mutex<settings::Settings>,
+    recent: &settings::Recent,
+    handle: &AppHandle,
+) {
+    let Ok(changes) = projector::queries::latest_settings(connection) else {
+        return;
+    };
+    let (before, after) = {
+        let Ok(mut current) = settings.lock() else {
+            return;
+        };
+        let before = *current;
+        *current = settings::follow(&before, changes, &paths.device.id(), recent);
+        (before, *current)
+    };
+    if before == after {
+        return;
+    }
+    // The cache only saves time at the next start, so a failure here changes nothing.
+    let _ = settings::save_cache(&paths.settings_cache, &after);
+    let _ = handle.emit("settings-changed", after);
+    for key in settings::changed_keys(&before, &after) {
+        shell::setting_changed(handle, &key);
+    }
+}
+
 /// What the window hears when today starts to count for the streak.
 #[derive(Clone, Copy, serde::Serialize)]
 struct DayCounted {
@@ -171,10 +205,10 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
         None => app.path().app_local_data_dir()?,
     };
     let paths = storage::AppPaths::prepare(&root).map_err(AppError::Storage)?;
-    let journal = journal::JournalService::start(&paths.journal).map_err(AppError::Storage)?;
+    let journal = journal::JournalService::start(paths.journal()).map_err(AppError::Storage)?;
     let settings = Arc::new(Mutex::new(settings::load(
         &paths.settings_cache,
-        &paths.journal,
+        &paths.journal(),
     )?));
     let content_dir = app
         .path()
@@ -186,6 +220,9 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
     let reward_handle = app.handle().clone();
     let reward_journal = journal.clone();
     let reward_settings = settings.clone();
+    let recent = Arc::new(settings::Recent::default());
+    let follow_paths = paths.clone();
+    let follow_recent = recent.clone();
     let ledger = Mutex::new(rules::rewards::Ledger::default());
     let watch = Mutex::new(rules::streak::DayWatch::default());
     let projector = projector::ProjectorService::start_with(
@@ -196,6 +233,13 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
             let _ = handle.emit("stats-status", status);
         },
         move |connection| {
+            follow_settings(
+                connection,
+                &follow_paths,
+                &reward_settings,
+                &follow_recent,
+                &reward_handle,
+            );
             tell_day_counted(connection, &reward_settings, &watch, &reward_handle);
             if let Ok(settings) = reward_settings.lock().map(|settings| *settings) {
                 shell::tray::after_pass(&reward_handle, connection, &settings);
@@ -211,10 +255,23 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
         },
     )
     .map_err(AppError::Storage)?;
+    let sync_handle = app.handle().clone();
+    let sync = sync::SyncService::start(
+        &root,
+        &paths,
+        journal.clone(),
+        projector.clone(),
+        move |state| {
+            let _ = sync_handle.emit("sync-state", state);
+        },
+    )
+    .map_err(AppError::Storage)?;
     Ok(commands::AppState {
         paths,
         journal,
         projector,
+        sync,
+        recent,
         content: Arc::new(generator::ContentStore::new(content_dir)),
         rules,
         settings,
@@ -328,9 +385,19 @@ pub fn run() -> Result<(), AppError> {
             commands::take_launch_action,
             commands::autostart_state,
             commands::reminder_state,
+            commands::sync_state,
+            commands::choose_sync_folder,
+            commands::set_sync,
+            commands::sync_now,
         ])
         .build(tauri::generate_context!())?;
     app.run(|handle, event| {
+        // The last session is sent before the app is gone. The window has closed already.
+        if matches!(event, RunEvent::Exit)
+            && let Some(state) = handle.try_state::<commands::AppState>()
+        {
+            state.sync.finish(SYNC_AT_EXIT);
+        }
         // `code` is empty when the last window closed, and set when Quit ends the app.
         if let RunEvent::ExitRequested {
             code: None, api, ..

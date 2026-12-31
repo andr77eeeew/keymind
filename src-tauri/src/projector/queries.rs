@@ -9,6 +9,7 @@ use super::layout::unshifted;
 use crate::journal::event::Recipe;
 use crate::rules::levels::{Level, level_of};
 use crate::rules::rewards::{Standing, level_of_id};
+use crate::settings::Latest;
 use crate::stats::symbols::{PERIOD_MIN_WINDOWS, SESSION_MIN_WINDOWS, WINDOW};
 
 /// A session below this many correct characters is too short to be a record.
@@ -329,6 +330,34 @@ fn record(connection: &Connection, column: &str) -> Result<Option<Record>, Proje
 }
 
 /// Recovery in ms from the sums of the tables: the mean excess of a window gap, over a window.
+/// The last change of each setting on each device. A value that is not JSON can only be damage, and
+/// is left out.
+pub fn latest_settings(connection: &Connection) -> Result<Vec<Latest>, ProjectorError> {
+    let mut statement =
+        connection.prepare_cached("SELECT key, device, ts_us, value FROM settings_latest")?;
+    let rows = statement.query_map([], |row| {
+        Ok((
+            row.get(0)?,
+            row.get(1)?,
+            row.get(2)?,
+            row.get::<_, String>(3)?,
+        ))
+    })?;
+    let mut found = Vec::new();
+    for row in rows {
+        let (key, device, ts_us, value) = row?;
+        if let Ok(value) = serde_json::from_str(&value) {
+            found.push(Latest {
+                key,
+                device,
+                ts_us,
+                value,
+            });
+        }
+    }
+    Ok(found)
+}
+
 pub(super) const RECOVERY_SQL: &str =
     "4.0 * SUM(excess_us) / SUM(CASE WHEN excess_us IS NULL THEN 0 ELSE gaps END) / 1000.0";
 
@@ -803,6 +832,7 @@ pub fn dump(connection: &Connection) -> String {
         ("session_symbols", "1, 2"),
         ("session_minutes", "1, 2"),
         ("rewards", "1"),
+        ("settings_latest", "1, 2"),
         ("daily_stats", "1, 2"),
         ("last_setups", "1"),
     ] {

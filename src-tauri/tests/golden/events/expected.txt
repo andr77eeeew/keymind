@@ -98,6 +98,8 @@ wednesday | 0 | 16 | 16
 id | kind | ts | ts_ms | device | xp
 achievement-event-symbol-week | achievement | 2027-01-05T07:01:00Z | 1799132460000 | dev-a | 0
 quest-2027-W01-event-symbol-week | quest | 2027-01-06T07:01:00Z | 1799218860000 | dev-b | 60
+# settings_latest
+key | device | ts_us | value
 # daily_stats
 date | code | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
 2027-01-03 | 1 | 1 | 22500.0 | 22500.0 | 16 | 16 | 16 | 1600.0 | 16

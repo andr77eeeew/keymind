@@ -16,10 +16,12 @@ use super::layout::key_for_char;
 use crate::brain::{letter_of, letter_of_code};
 use crate::ghost::text_key;
 use crate::journal::event::{
-    Ignored, KeyKind, Keystroke, RewardGranted, RewardKind, SessionStarted, TextSource,
+    Ignored, KeyKind, Keystroke, RewardGranted, RewardKind, SessionStarted, SettingsChanged,
+    TextSource,
 };
 use crate::journal::{Event, EventBody};
 use crate::rules::xp::{XpInput, focus_gain, session_xp};
+use crate::settings::moment_us;
 use crate::stats::symbols::{SymbolStats, is_symbol};
 use crate::stats::{GAP_LIMIT_MS, SessionStats};
 
@@ -195,8 +197,11 @@ impl<'a> Applier<'a> {
         if let EventBody::RewardGranted(reward) = &event.body {
             return self.reward(reward);
         }
+        if let EventBody::SettingsChanged(change) = &event.body {
+            return self.setting(change);
+        }
         let Some((sid, seq)) = event.session_key() else {
-            // Settings changes have their own reader and add nothing to the statistics.
+            // A type this version does not know.
             return Ok(());
         };
         self.load(sid)?;
@@ -265,6 +270,28 @@ impl<'a> Applier<'a> {
 
     /// The earliest line of each reward wins, with the device as a fixed tie-break, so the order in
     /// which the journals are read changes nothing. A kind from a later version is left out.
+    fn setting(&self, change: &SettingsChanged) -> Result<(), ProjectorError> {
+        let Some(ts_us) = moment_us(&change.ts) else {
+            return Ok(());
+        };
+        // Lines of one device come in the order they were written, so the later one of two wins.
+        self.connection
+            .prepare_cached(
+                "INSERT INTO settings_latest (key, device, ts_us, value) VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT (key, device) DO UPDATE SET
+                     ts_us = excluded.ts_us,
+                     value = excluded.value
+                 WHERE excluded.ts_us >= settings_latest.ts_us",
+            )?
+            .execute(params![
+                change.key,
+                self.device,
+                ts_us,
+                change.new.to_string()
+            ])?;
+        Ok(())
+    }
+
     fn reward(&mut self, reward: &RewardGranted) -> Result<(), ProjectorError> {
         let kind = match reward.kind {
             RewardKind::Level => "level",

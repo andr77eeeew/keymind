@@ -13,7 +13,7 @@ use rusqlite::{Connection, OpenFlags};
 
 use super::ProjectorError;
 
-pub const SCHEMA_VERSION: i64 = 11;
+pub const SCHEMA_VERSION: i64 = 12;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -196,6 +196,16 @@ CREATE TABLE rewards (
     ts_ms  INTEGER,
     device TEXT NOT NULL,
     xp     INTEGER NOT NULL
+) WITHOUT ROWID;
+
+-- The last change of each setting on each device (ADR-0026). The core picks the latest one over all
+-- devices, or over this one for a setting that belongs to a computer. value is JSON.
+CREATE TABLE settings_latest (
+    key    TEXT NOT NULL,
+    device TEXT NOT NULL,
+    ts_us  INTEGER NOT NULL,
+    value  TEXT NOT NULL,
+    PRIMARY KEY (key, device)
 ) WITHOUT ROWID;
 
 -- Views, because a second stored copy of the same numbers could drift from the first.

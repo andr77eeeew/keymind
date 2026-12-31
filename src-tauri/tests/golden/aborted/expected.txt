@@ -33,6 +33,8 @@ k1 | 0 | 2 | 2
 k2 | 0 | 1 | 1
 # rewards
 id | kind | ts | ts_ms | device | xp
+# settings_latest
+key | device | ts_us | value
 # daily_stats
 date | code | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
 2026-11-05 | 0 | 2 | 100.0 | 100.0 | 3 | 3 | 3 | 0 | 0

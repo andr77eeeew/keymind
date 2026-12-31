@@ -35,12 +35,13 @@ use crate::rules::events::{EventBoard, mark_starts};
 use crate::rules::levels::Level;
 use crate::rules::store::RuleStore;
 use crate::rules::tips::Tip;
-use crate::settings::{self, FirstRun, LetterPolicy, Settings, SettingsError};
+use crate::settings::{self, FirstRun, LetterPolicy, Recent, Settings, SettingsError};
 use crate::shell::autostart::{self, AutostartState};
 use crate::shell::reminders::{self, ReminderState};
 use crate::shell::{self, LaunchAction, Shell};
 use crate::stats::SessionSummary;
 use crate::storage::AppPaths;
+use crate::sync::{SyncError, SyncService, SyncState};
 
 /// Everything the commands share.
 pub struct AppState {
@@ -50,6 +51,8 @@ pub struct AppState {
     pub content: std::sync::Arc<ContentStore>,
     pub rules: std::sync::Arc<RuleStore>,
     pub settings: std::sync::Arc<Mutex<Settings>>,
+    pub recent: std::sync::Arc<Recent>,
+    pub sync: SyncService,
 }
 
 /// Every command error reaches the UI as a plain sentence.
@@ -65,6 +68,8 @@ pub enum CommandError {
     Folder(#[from] FolderError),
     #[error(transparent)]
     Settings(#[from] SettingsError),
+    #[error(transparent)]
+    Sync(#[from] SyncError),
     #[error(transparent)]
     Projector(#[from] ProjectorError),
     #[error(transparent)]
@@ -129,6 +134,7 @@ pub async fn append_events(
 ) -> Result<(), CommandError> {
     let journal = state.journal.clone();
     let projector = state.projector.clone();
+    let sync = state.sync.clone();
     let rules = state.rules.clone();
     let (rewards, weekly) = state.settings.lock().map_or((false, false), |settings| {
         (
@@ -144,9 +150,13 @@ pub async fn append_events(
             mark_starts(&mut events, file.as_deref());
         }
         let ended = ends_a_session(&events);
+        if !ended {
+            sync.typing();
+        }
         journal.append(events)?;
         if ended {
             projector.request_catch_up();
+            sync.session_ended();
         } else if rewards {
             // Rarely, and on the projector thread: the typing screen never waits for it.
             projector.request_live_catch_up(LIVE_CATCH_UP_EVERY);
@@ -591,7 +601,7 @@ pub async fn session_keys(
 #[tauri::command]
 pub async fn last_setups(state: State<'_, AppState>) -> Result<Vec<LastSetup>, CommandError> {
     let projector = state.projector.clone();
-    let device = state.paths.device.clone();
+    let device = state.paths.device.id();
     blocking(move || Ok(projector.read(|connection| queries::last_setups(connection, &device))?))
         .await
 }
@@ -1034,6 +1044,7 @@ pub(crate) fn change_setting(
         return Ok(*current);
     };
     state.journal.append(vec![event])?;
+    state.recent.record(key, now);
     *current = next;
     drop(current);
     // The cache only saves time at the next start, so a failure here changes nothing.
@@ -1044,6 +1055,48 @@ pub(crate) fn change_setting(
     }
     shell::setting_changed(app, key);
     Ok(next)
+}
+
+#[tauri::command]
+pub fn sync_state(state: State<'_, AppState>) -> SyncState {
+    state.sync.state()
+}
+
+/// Lets the user pick the folder that journals go to. `None` when they close the dialog. The page
+/// never sends a path, as with folders of code.
+#[tauri::command]
+pub async fn choose_sync_folder(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> Result<Option<SyncState>, CommandError> {
+    let sync = state.sync.clone();
+    blocking(move || {
+        let chosen = window
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title("Choose a folder that your cloud keeps in sync")
+            .blocking_pick_folder();
+        match chosen.map(FilePath::into_path) {
+            None => Ok(None),
+            Some(Ok(path)) => Ok(Some(sync.choose(&path)?)),
+            Some(Err(_)) => Err(CommandError::BadRequest("the choice is not a folder")),
+        }
+    })
+    .await
+}
+
+/// Turns sync off, or on again with the folder it had.
+#[tauri::command]
+pub async fn set_sync(state: State<'_, AppState>, on: bool) -> Result<SyncState, CommandError> {
+    let sync = state.sync.clone();
+    blocking(move || Ok(sync.set_on(on)?)).await
+}
+
+/// Returns at once. The UI follows the work through `sync-state` events.
+#[tauri::command]
+pub fn sync_now(state: State<'_, AppState>) {
+    state.sync.request();
 }
 
 /// What the tray asked for, once. The window asks when it is ready and when it hears

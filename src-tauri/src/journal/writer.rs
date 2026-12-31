@@ -24,6 +24,20 @@ impl JournalWriter {
         }
     }
 
+    /// Moves the whole journal to another folder and goes on there. A file that is open would keep
+    /// Windows from renaming its folder, so it is closed first.
+    pub fn move_to(&mut self, to: PathBuf) -> Result<(), JournalError> {
+        self.open = None;
+        if self.dir.is_dir() {
+            fs::rename(&self.dir, &to).map_err(|source| JournalError::Io {
+                path: self.dir.clone(),
+                source,
+            })?;
+        }
+        self.dir = to;
+        Ok(())
+    }
+
     /// Writes the events as one block and syncs them to disk. `date` picks the file.
     ///
     /// After an error the caller may send the same events again: a repeated line is dropped by

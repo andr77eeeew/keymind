@@ -203,6 +203,8 @@ m1 | 0 | 89 | 87
 m2 | 0 | 87 | 87
 # rewards
 id | kind | ts | ts_ms | device | xp
+# settings_latest
+key | device | ts_us | value
 # daily_stats
 date | code | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
 2026-12-03 | 1 | 1 | 18760.0 | 18760.0 | 87 | 89 | 87 | 7217.127044993412 | 89
