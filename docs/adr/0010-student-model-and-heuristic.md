@@ -97,7 +97,8 @@ and target, `before_ms` from the recipe and the presses, samples, time and error
 counted with the definitions of `key_stats` and `bigram_stats` (ADR-0008). A key target counts the
 presses of that letter, a pair target the transitions between the two letters. The summary shows
 the session mean only from 5 samples on, and the change is that mean minus `before_ms`, both rounded
-to whole milliseconds. The heading follows the focus key.
+to whole milliseconds. Since ADR-0029 the change is counted from `expected_ms`, the same estimate for
+practice text, which is slower to type. The heading follows the focus key.
 
 **Review** is up to 3 due keys or pairs among the open letters, except the focus key and pairs into it,
 least confident first, with the name as the tie-break.

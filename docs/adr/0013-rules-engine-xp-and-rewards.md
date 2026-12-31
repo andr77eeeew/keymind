@@ -180,7 +180,8 @@ file loads (unknown fields are errors):
   midnight still earns the quest it finished. Older quests expire unfinished.
 - **The personal quest** comes from the brain. The first adaptive session of the week with an
   estimate for its focus key sets it: the target is that estimate less a tenth, at least 15 ms,
-  in whole milliseconds. It is done when an adaptive session that week measures the key below the
+  in whole milliseconds. Since ADR-0029 it is the estimate for practice text, and so is the one
+  behind the XP bonus. It is done when an adaptive session that week measures the key below the
   target with at least 5 samples. It needs no event of its own, so a rebuild finds the same quest.
 - A rule file with an error turns off only the quests. Home and the Quests tab show the error
   state, while XP, levels, goals and the streak keep working.
