@@ -132,14 +132,19 @@ pub fn exchange(journals: &Path, target: &Path, own: &str) -> Result<Exchanged, 
     let mut done = Exchange::default();
     for device in theirs.iter().filter(|device| *device != own) {
         let (from, to) = (shared.join(device), journals.join(device));
-        copy_folder(&from, &to, &mut done, |done, step| match step {
+        copy_folder(&from, &to, &mut done, |done, _, step| match step {
             Step::Extended => done.pulled = true,
             Step::Diverged => done.diverged += 1,
             // The computer that owns the file has not sent the rest yet.
             Step::Same | Step::Shorter => {}
         });
     }
-    copy_folder(&journals.join(own), &shared.join(own), &mut done, |_, _| {});
+    copy_folder(
+        &journals.join(own),
+        &shared.join(own),
+        &mut done,
+        |_, _, _| {},
+    );
     // Only the owner writes to a folder. One that is missing altogether, such as the journal of an old
     // computer that came from an archive, is given once, under another name until it is whole.
     for device in devices(journals)? {
@@ -147,7 +152,7 @@ pub fn exchange(journals: &Path, target: &Path, own: &str) -> Result<Exchanged, 
             continue;
         }
         let (from, to) = (shared.join(format!("{device}.part")), shared.join(&device));
-        copy_folder(&journals.join(&device), &from, &mut done, |_, _| {});
+        copy_folder(&journals.join(&device), &from, &mut done, |_, _, _| {});
         if from.is_dir() && done.failed.is_none() {
             fs::rename(&from, &to).map_err(at(&from))?;
         }
@@ -157,6 +162,43 @@ pub fn exchange(journals: &Path, target: &Path, own: &str) -> Result<Exchanged, 
     computers.insert(own.to_owned());
     done.computers = computers.len();
     Ok(Exchanged::Done(done))
+}
+
+/// Takes the journals of `from`, which came out of an archive. Nothing goes the other way. Every file
+/// is on this computer, so all of them are compared, also those that have less than the copy here.
+pub fn take(journals: &Path, from: &Path, own: &str) -> Result<Exchanged, MirrorError> {
+    if shares_id(&journals.join(own), &from.join(own))? {
+        return Ok(Exchanged::SharedId);
+    }
+    let mut done = Exchange::default();
+    for device in devices(from)?.iter().filter(|device| *device != own) {
+        let (source, copy) = (from.join(device), journals.join(device));
+        copy_folder(&source, &copy, &mut done, |done, name, step| match step {
+            Step::Extended => done.pulled = true,
+            Step::Diverged => done.diverged += 1,
+            Step::Same | Step::Shorter => match begins(&source.join(name), &copy.join(name)) {
+                Ok(true) => {}
+                Ok(false) => done.diverged += 1,
+                Err(cause) => {
+                    done.failed.get_or_insert(cause);
+                }
+            },
+        });
+    }
+    Ok(Exchanged::Done(done))
+}
+
+/// Whether the whole lines of `short` are the start of `long`.
+fn begins(short: &Path, long: &Path) -> Result<bool, MirrorError> {
+    let start = fs::read(short).map_err(at(short))?;
+    let start = whole_lines(&start);
+    Ok(start.is_empty() || fs::read(long).map_err(at(long))?.starts_with(start))
+}
+
+/// The bytes up to the end of the last line. The rest of it may still be on its way.
+pub fn whole_lines(bytes: &[u8]) -> &[u8] {
+    let end = bytes.iter().rposition(|byte| *byte == b'\n');
+    &bytes[..end.map_or(0, |end| end + 1)]
 }
 
 /// Whether the folder has lines under our id that are not in our journal.
@@ -183,7 +225,7 @@ fn copy_folder(
     from: &Path,
     to: &Path,
     done: &mut Exchange,
-    mut count: impl FnMut(&mut Exchange, Step),
+    mut count: impl FnMut(&mut Exchange, &str, Step),
 ) {
     let names = match files(from) {
         Ok(names) => names,
@@ -194,7 +236,7 @@ fn copy_folder(
     };
     for name in names {
         match extend(&from.join(&name), &to.join(&name)) {
-            Ok(step) => count(done, step),
+            Ok(step) => count(done, &name, step),
             // A file that a cloud client holds is tried again next time.
             Err(cause) => {
                 done.failed.get_or_insert(cause);
@@ -233,12 +275,8 @@ fn extend(from: &Path, to: &Path) -> Result<Step, MirrorError> {
     let Some(rest) = source.strip_prefix(copy.as_slice()) else {
         return Ok(Step::Diverged);
     };
-    // The end of the last line may still be on its way.
-    let whole = rest
-        .iter()
-        .rposition(|byte| *byte == b'\n')
-        .map_or(0, |end| end + 1);
-    if whole == 0 {
+    let whole = whole_lines(rest);
+    if whole.is_empty() {
         return Ok(Step::Same);
     }
     if let Some(folder) = to.parent() {
@@ -249,7 +287,7 @@ fn extend(from: &Path, to: &Path) -> Result<Step, MirrorError> {
         .append(true)
         .open(to)
         .map_err(at(to))?;
-    file.write_all(&rest[..whole]).map_err(at(to))?;
+    file.write_all(whole).map_err(at(to))?;
     // A virtual drive may not know how to flush, and the next exchange checks the copy anyway.
     let _ = file.sync_data();
     Ok(Step::Extended)
@@ -265,25 +303,31 @@ fn length(path: &Path) -> Result<u64, MirrorError> {
 }
 
 /// The folders named by a device id. Cloud clients add names of their own, such as "x (1)".
-fn devices(root: &Path) -> Result<BTreeSet<String>, MirrorError> {
-    names(root, |name, entry| {
-        entry.path().is_dir() && name.len() == 36 && Uuid::parse_str(name).is_ok()
-    })
+pub fn devices(root: &Path) -> Result<BTreeSet<String>, MirrorError> {
+    names(root, |name, entry| is_id(name) && entry.path().is_dir())
 }
 
 /// The files named by a date, for the same reason.
-fn files(folder: &Path) -> Result<BTreeSet<String>, MirrorError> {
-    names(folder, |name, _| {
-        name.strip_suffix(".jsonl").is_some_and(|date| {
-            date.len() == 10
-                && date.bytes().enumerate().all(|(index, byte)| {
-                    if index == 4 || index == 7 {
-                        byte == b'-'
-                    } else {
-                        byte.is_ascii_digit()
-                    }
-                })
-        })
+pub fn files(folder: &Path) -> Result<BTreeSet<String>, MirrorError> {
+    names(folder, |name, _| is_day_file(name))
+}
+
+/// An id as the app writes it. The same id in capitals is another name but, on Windows, the same file.
+pub fn is_id(name: &str) -> bool {
+    Uuid::parse_str(name).is_ok_and(|id| id.to_string() == name)
+}
+
+/// `YYYY-MM-DD.jsonl`.
+pub fn is_day_file(name: &str) -> bool {
+    name.strip_suffix(".jsonl").is_some_and(|date| {
+        date.len() == 10
+            && date.bytes().enumerate().all(|(index, byte)| {
+                if index == 4 || index == 7 {
+                    byte == b'-'
+                } else {
+                    byte.is_ascii_digit()
+                }
+            })
     })
 }
 
