@@ -30,7 +30,8 @@ src/                     Vue UI; src/typing/ is the non-reactive input path (ADR
                          src/figure/ draws the paper and its figure on one canvas for the whole app
                          (ADR-0021), src/stats/ is the pure logic of the statistics screen (heat scales,
                          paint under weak keys, trends, tables, symbols, error kinds and fatigue),
-                         src/brain/ words what the brain chose and what a session did to its targets,
+                         src/brain/ words what the brain chose, what a session did to its targets and
+                         how ML stands against the heuristic,
                          src/progress/ words XP, rewards, the streak, goals, quests, weekly events,
                          challenges, ghost races, the reminder in Settings, the tips, sync and
                          the ZIP
@@ -72,7 +73,8 @@ content/                 word lists, passages, LICENSES.md; rules/*.toml (rule f
                          are hand-written
 tools/content/           Python pipeline that builds content/ from sources
 scripts/                 latency and rebuild benches, synthetic journal, CDP helper
-research/                registered experiments, one file each, written before the first run
+research/                registered experiments, one file each, written before the first run. Each has its
+                         line in content/rules/experiments.toml, which the Brain screen shows
 design/                  README.md has the rules on behaviour and the app icon; design/paper/ is the
                          look, Paper & Airbrush (ADR-0019, ADR-0022): mockups and the tokens the app uses
 docs/                    SPEC.md, adr/

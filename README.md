@@ -4,9 +4,11 @@ An offline desktop touch-typing trainer for Windows. It records every keystroke 
 a local journal and uses that data to find your weak keys and transitions, then
 builds training around them. "Keymind" is a working name.
 
-**Status: roadmap stages 1 to 7 are done.** Adaptive training, Words, Texts, Code, Symbols
+**Status: roadmap stages 1 to 8 are done, except for goals suggested by the model.** Adaptive training, Words, Texts, Code, Symbols
 and Zen work, with statistics, levels, quests, achievements, weekly events, challenges and
 ghost races.
+A small model learns on your computer which keys and transitions are worth training, takes
+turns with simple rules, and shows honestly whether it helps you more than they do.
 The app stays in the tray when its window is closed, reminds you once a day, and gives a
 typing tip after a session. Journals can be shared between computers through a folder of
 OneDrive, Google Drive or Dropbox, or through a private Git repository, and everything can be

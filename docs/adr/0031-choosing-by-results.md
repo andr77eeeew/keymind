@@ -80,6 +80,28 @@ Sessions that were broken off count when they had 20 timed presses of their targ
 **Switches**, both on: "ML brain" and "Compare with the heuristic". Without the second the winner chooses,
 or ML while there is none. The starting test, Symbols and reminders stay with the rules.
 
+### What the Brain screen shows
+
+It says who chose the next session, what drove the pick, and how the two sides stand.
+
+- **What drove the pick** is the share of each of the ten numbers in what spoke for the choice, against
+  the average candidate, and in words what spoke against it. The names say what a number is about and not
+  whether it was high or low: the model may learn that a rare target is worth more than a common one, and
+  "it is common" would then be wrong.
+- **The verdict** comes with the lead so far and the lead that a verdict takes now. "Within chance" alone
+  would not say how far away an answer is.
+- **The gain is a percentage** and not milliseconds as in the mockup, because that is what the sides are
+  compared by. 10 ms are much on a fast transition and little on a slow one.
+- **Sessions with a result of all that ended**, and how many of them were typed to the end. A side whose
+  sessions are given up more often would otherwise look better than it is.
+- **The weekly chart** keeps empty weeks, so distances on it are time. A week rests on a few sessions and
+  jumps, so the verdict never reads it.
+- **Every state has its words:** ML off, still learning, too few days, a check that failed, no comparison,
+  too early, too close, a winner, and no difference after the last look.
+
+The list of experiments is data in `content/rules/experiments.toml`, because the protocols in
+`research/experiments/` do not ship with the app. A test holds the two together.
+
 ### Recipe version 2
 
 A recipe of the decision model says `brain: "ml"`, may have a transition in focus, and carries its shares
