@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAppStore } from "./app";
 import { useBrainStore } from "./brain";
+import { useSettingsStore } from "./settings";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn() }));
@@ -92,6 +93,54 @@ describe("brain store", () => {
     await settle();
     expect(brain.nextState).toBe("ready");
     expect(brain.next?.focus).toBe("e");
+  });
+
+  it("reads the next session again after a training, on a screen that shows it", async () => {
+    core({ status: "idle", reason: null });
+    const app = useAppStore();
+    const brain = useBrainStore();
+    app.go("brain");
+    brain.showNext();
+    await settle();
+    const reads = () =>
+      vi.mocked(invoke).mock.calls.filter(([name]) => name === "brain_next")
+        .length;
+    expect(reads()).toBe(1);
+
+    brain.learned();
+    await settle();
+    expect(reads()).toBe(2);
+
+    app.go("typing");
+    brain.learned();
+    await settle();
+    expect(reads()).toBe(2);
+    brain.showNext();
+    await settle();
+    expect(reads()).toBe(3);
+  });
+
+  it("reads the next session again after a setting of the brain changed", async () => {
+    core({ status: "idle", reason: null });
+    const app = useAppStore();
+    const settings = useSettingsStore();
+    const brain = useBrainStore();
+    app.go("brain");
+    brain.showNext();
+    await settle();
+
+    app.go("settings");
+    vi.mocked(invoke).mockClear();
+    // This one has nothing to do with it.
+    settings.follow({ ...settings.settings, tips: false });
+    brain.showNext();
+    await settle();
+    expect(invoke).not.toHaveBeenCalled();
+    settings.follow({ ...settings.settings, ml_brain: false });
+    app.go("brain");
+    brain.showNext();
+    await settle();
+    expect(invoke).toHaveBeenCalledWith("brain_next", expect.anything());
   });
 
   it("calls an uninformed answer an error, so a guess is not shown as knowledge", async () => {

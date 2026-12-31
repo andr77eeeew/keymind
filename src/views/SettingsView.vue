@@ -41,6 +41,8 @@ const typingFigure = bound("typing_figure");
 const typingColour = bound("typing_colour");
 const liveFigures = bound("live_figures");
 const letters = bound("letters");
+const mlBrain = bound("ml_brain");
+const compareBrains = bound("compare_brains");
 const codeIndents = bound("code_indents");
 const codeIndentWith = bound("code_indent_with");
 const codeBrackets = bound("code_brackets");
@@ -322,6 +324,53 @@ const figureOptions = [
                   label="Letters"
                   :options="lettersOptions"
                 />
+              </div>
+            </div>
+            <div class="setting">
+              <div>
+                <p class="setting__t">ML brain</p>
+                <p class="setting__d">
+                  A learned model picks adaptive sessions while it forecasts
+                  your typing better than simple rules do. Off leaves every
+                  session to the rules.
+                </p>
+              </div>
+              <div class="setting__c">
+                <label class="switch">
+                  <input v-model="mlBrain" type="checkbox" role="switch" />
+                  <span class="switch__t" />
+                  <span class="switch__state">{{
+                    mlBrain ? "On" : "Off"
+                  }}</span>
+                  <span class="visually-hidden">ML brain</span>
+                </label>
+              </div>
+            </div>
+            <div class="setting setting--dep">
+              <div>
+                <p class="setting__t">Compare with the heuristic</p>
+                <p class="setting__d">
+                  ML and the simple rules take turns, so you can see which of
+                  them helps you more. Off leaves the sessions to the one that
+                  is ahead, or to ML while neither is.
+                </p>
+              </div>
+              <div class="setting__c">
+                <label class="switch">
+                  <input
+                    v-model="compareBrains"
+                    type="checkbox"
+                    role="switch"
+                    :disabled="!mlBrain"
+                  />
+                  <span class="switch__t" />
+                  <span class="switch__state">{{
+                    compareBrains ? "On" : "Off"
+                  }}</span>
+                  <span class="visually-hidden"
+                    >Compare with the heuristic</span
+                  >
+                </label>
               </div>
             </div>
             <div class="setting">

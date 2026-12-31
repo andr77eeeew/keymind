@@ -9,7 +9,7 @@ import SessionLines from "../components/SessionLines.vue";
 import SprayKeys from "../components/SprayKeys.vue";
 import StreakFlame from "../components/StreakFlame.vue";
 import { useModePreview } from "../components/modePreview";
-import { nextLead } from "../brain/view";
+import { isPair, nextLead } from "../brain/view";
 import { extraXp, homeEvent, mainMeter } from "../progress/events";
 import { goalMeters, streakLine } from "../progress/words";
 import { METRICS, type Metric } from "../stats/heat";
@@ -74,6 +74,13 @@ const label = computed(() => {
     return "Your first session";
   }
   return focus.value ? "Your next session works on" : "Your next session";
+});
+
+const whyLabel = computed(() => {
+  if (!focus.value || brain.next === null) {
+    return "Open the brain";
+  }
+  return isPair(brain.next) ? "Why this transition" : "Why this key";
 });
 
 const failed = computed(
@@ -235,7 +242,7 @@ onMounted(() => {
               class="link"
               href="#"
               @click.prevent="app.go('brain')"
-              >{{ focus ? "Why this key" : "Open the brain" }}</a
+              >{{ whyLabel }}</a
             >
             <a
               v-else-if="!stuck && primary.used.mode !== 'zen'"

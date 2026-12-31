@@ -47,6 +47,8 @@ const SETTINGS: Settings = {
   quiet_to: "08:00",
   tips: true,
   letters: "gradual",
+  ml_brain: true,
+  compare_brains: true,
 };
 
 const WORDS_PLAN: SessionPlan = {

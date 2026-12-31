@@ -7,6 +7,8 @@ import type {
 } from "../typing/api";
 import {
   brainHeadline,
+  brainNote,
+  chosenBy,
   lastTyped,
   letterRows,
   lettersLine,
@@ -67,11 +69,14 @@ function brainTarget(
 function view(over: Partial<BrainView> = {}): BrainView {
   const focus = brainTarget("e", { ms: 412, ms_upper: 450 });
   return {
+    brain: "heuristic",
+    compare: false,
     letters: { open: ["e", "t"], next: "a", new: [] },
     focus: "e",
     reason: "slow",
     targets: [focus],
     review: [],
+    why: {},
     open_keys: [focus, brainTarget("t", {}, true)],
     chars_per_minute: 200,
     shares: { focus: 0.6, review: 0, general: 0.4 },
@@ -231,6 +236,52 @@ describe("the Brain screen", () => {
     expect(brainHeadline(view({ reason: "new", letters: opened }))).toBe(
       "the newest letter",
     );
+  });
+});
+
+describe("the learned model", () => {
+  const th = view({
+    brain: "ml",
+    compare: true,
+    focus: "th",
+    targets: [brainTarget("th", { ms: 240 }), brainTarget("h")],
+    why: { focus: 0.05, rested: 0.004, slow: 0.012, common: -0.02 },
+  });
+
+  it("says who chose the session and whether it is compared", () => {
+    expect(chosenBy(view())).toBe("Chosen by the heuristic");
+    expect(chosenBy(view({ compare: true }))).toBe(
+      "Chosen by the heuristic, A/B session",
+    );
+    expect(chosenBy(th)).toBe("Chosen by ML, A/B session");
+    expect(chosenBy({ ...th, compare: false })).toBe("Chosen by ML");
+  });
+
+  it("names what spoke most for the target, and never calls it the weakest", () => {
+    expect(brainHeadline(th)).toBe("a transition worth training now");
+    expect(brainHeadline({ ...th, focus: "t" })).toBe(
+      "a key worth training now",
+    );
+    expect(whyLine(th)).toBe(
+      "th takes about 240 ms. What spoke most for it: it is slow for you.",
+    );
+    expect(whyLine({ ...th, why: { focus: 0.05, slow: -0.01 } })).toBe(
+      "th takes about 240 ms. ML tries it to learn whether it helps.",
+    );
+    expect(nextLead("ready", th)).toMatchObject({
+      big: "th",
+      headline: "a transition worth training now",
+      after: ", mostly words with th.",
+    });
+  });
+
+  it("explains who picks the sessions in each state", () => {
+    const title = (over: Partial<BrainView>, ml = true) =>
+      brainNote(view(over), ml).title;
+    expect(title({})).toBe("Still on the heuristic");
+    expect(title({}, false)).toBe("ML is off");
+    expect(title({ compare: true })).toBe("ML and the heuristic take turns");
+    expect(title({ brain: "ml" })).toBe("On the learned model");
   });
 });
 
