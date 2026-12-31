@@ -1,6 +1,6 @@
 # ADR-0020: Weekly events
 
-- Status: accepted for the mockups, to be built in stage 5
+- Status: accepted; the core is built, the screens and the file of events follow
 - Date: 2026-12-21
 
 ## Context
@@ -35,9 +35,59 @@ turn the streak from a derived value into one with its own events.
 ## Consequences
 
 - The adaptive mode does not change during an event. A symbol is practised in Symbols.
-- An event achievement can be earned only in its week. How the Achievements tab treats one that was
-  missed is not decided yet.
-- Whether the second task pays XP like a weekly quest (the mockup says 60) is confirmed when events are
-  built.
-- Turning events off after a week must not change XP already counted. How that is stored is left to the
-  implementation.
+- An event achievement can be earned only in a week of its event.
+- Turning events off after a week must not change XP already counted.
+
+## How it is built
+
+Decided on 2026-12-31, when the core was written.
+
+**Where the extra XP is stored.** XP is counted from the journal, never written, so it needs a fact that
+stays.
+
+- Ask the setting and the event file when XP is counted. A change of either then rewrites the past.
+- Grant the extra XP as a reward after the session. It would be one more event per session, and the
+  summary would have to put the two back together.
+- **Mark the session.** `session_started` carries `event: {id, xp}`, as a challenge session carries its
+  rule (ADR-0014). The projector multiplies by that number and nothing else.
+
+The core writes the mark as it journals the start, and overwrites whatever the window sent: the core has
+the file, and no screen can forget it. Batches of key presses are not touched. The local date a session
+starts on picks the week, so one begun on Sunday just before midnight counts whole. A version older than
+this one ignores the field and shows the XP without the extra part.
+
+The whole XP of the session is multiplied. `sessions.xp` is the total, `xp_event` the extra part inside
+it, and `xp_bonus` stays the plain focus gain that quests read.
+
+**Dates.** `content/rules/events.toml` names the ISO weeks of each event. A rule such as "every third week
+in turn" would never run out, but adding a theme to the list would move every past week. Written weeks end
+one day, and then the tab says that nothing is planned.
+
+- An event runs every third week. More often, double XP would be the usual XP.
+- The first themes are Symbol, Long text, Code, Number and Rhythm week, all on things the app already
+  measures. Home row and Capital week of the mockup are left out: no mode trains the home row, and
+  capitals are not counted on their own.
+- Two events in one week, a week that its year does not have, an unknown mode or a repeated id is an
+  error when the file loads. An error turns off events only.
+
+**Rewards.**
+
+- Each event has one achievement, `achievement-event-<id>`, whichever week it is earned in. An event
+  returns, so one that was missed can still be earned. Until then it is on the Events tab only; the
+  Achievements tab lists an event achievement once it is earned.
+- The second task is granted as `quest-<week>-event-<id>` with 60 XP, each time the event runs. It counts
+  as a finished quest.
+- Tasks of the last week are still granted, as with quests, so a session that ends after midnight on
+  Sunday is not lost.
+- Past weeks before the first session are not listed. Nobody missed them.
+
+**Conditions.** Events use the condition kinds of quests (ADR-0013), with two new ones, `symbols` (count
+and set, typed right in any mode) and `session_rhythm`, and an optional mode for `practice_minutes` and
+`session_accuracy`. Quests can use them too, and the modes `code` and `symbols`, which their check did not
+know before.
+
+**Numbers.** A main task takes about 30 to 40 minutes over the week. The Symbols generator gives about 23
+symbols in 100 characters, or 29 digits in the Digits set, so both weeks ask for 1,500, not the 2,000 of
+the mockup.
+
+The schema version of the database is 11.
