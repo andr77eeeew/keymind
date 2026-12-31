@@ -1,5 +1,6 @@
 //! What the app remembers about this computer alone. It is no setting and no history, so it is not
-//! journaled: on another computer it would mean nothing. Losing the file costs nothing either.
+//! journaled: on another computer it would mean nothing. Losing the file costs little: sync
+//! is off until it is chosen again.
 
 use std::fs;
 use std::io;
@@ -10,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use time::Date;
 
 use crate::rules::calendar::day_id;
+use crate::sync::SyncWith;
 
 /// The clock, the tray and Settings all write the file, each its own field.
 static WRITING: Mutex<()> = Mutex::new(());
@@ -25,9 +27,11 @@ pub struct ThisComputer {
     pub quiet_day: Option<String>,
     /// Windows has said once that closing the window leaves the app in the tray.
     pub tray_explained: bool,
-    /// Sync is on (ADR-0026). It is no setting: the folder is another one on every computer.
+    /// Sync is on (ADR-0026). It is no setting: the place is another one on every computer.
     pub sync: bool,
+    pub sync_with: SyncWith,
     pub sync_folder: Option<String>,
+    pub sync_repository: Option<String>,
     /// The last exchange without an error, in RFC 3339.
     pub synced_at: Option<String>,
 }

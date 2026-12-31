@@ -387,6 +387,7 @@ pub fn run() -> Result<(), AppError> {
             commands::reminder_state,
             commands::sync_state,
             commands::choose_sync_folder,
+            commands::connect_sync_repository,
             commands::set_sync,
             commands::sync_now,
         ])
