@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::{Connection, Row, Rows};
+use serde::Serialize;
 
 use super::ProjectorError;
 use super::gain::day_factors;
@@ -107,6 +108,50 @@ pub fn standing(connection: &Connection, layout: &str) -> Result<Standing, Proje
     }
     // A clock or a time zone may have been set back.
     found.trained.sort_by_key(|session| session.day);
+    Ok(found)
+}
+
+/// The sessions of one side of the comparison, whether or not their results are known.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+pub struct Taken {
+    /// Sessions that ended.
+    pub ended: u32,
+    /// Those typed to the end of their text.
+    pub finished: u32,
+    /// Their mean speed. Only for context: it is not what the sides are compared by.
+    pub wpm: Option<f64>,
+}
+
+/// What each side of the comparison has had so far.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+pub struct Sides {
+    pub ml: Taken,
+    pub heuristic: Taken,
+}
+
+pub fn compared_sides(connection: &Connection, layout: &str) -> Result<Sides, ProjectorError> {
+    let mut statement = connection.prepare_cached(
+        "SELECT json_extract(source, '$.recipe.brain'), COUNT(*), SUM(reason = 'completed'),
+             AVG(CASE WHEN correct > 0 THEN wpm END)
+         FROM sessions
+         WHERE mode = 'adaptive' AND layout = ?1 AND reason IS NOT NULL
+             AND json_extract(source, '$.recipe.compare') = 1
+         GROUP BY 1",
+    )?;
+    let mut rows = statement.query([layout])?;
+    let mut found = Sides::default();
+    while let Some(row) = rows.next()? {
+        let taken = Taken {
+            ended: row.get(1)?,
+            finished: row.get(2)?,
+            wpm: row.get(3)?,
+        };
+        match text(row, 0)? {
+            "ml" => found.ml = taken,
+            "heuristic" => found.heuristic = taken,
+            _ => {}
+        }
+    }
     Ok(found)
 }
 

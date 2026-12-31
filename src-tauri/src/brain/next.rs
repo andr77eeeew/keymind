@@ -4,11 +4,11 @@
 use std::collections::BTreeMap;
 
 use super::check::{Check, Learned, learn};
-use super::compare::{Comparison, compare};
+use super::compare::{Comparison, Week, compare, weeks};
 use super::decide::{Bandit, Side, Started, fit, pick, seed_after, turn};
 use super::gram::{Gram, Language};
 use super::heuristic::{Choice, Knowledge, choose};
-use super::reward::{History, Trained, last_focus, outcomes, plain_days};
+use super::reward::{History, Trained, WINDOW_DAYS, last_focus, outcomes, plain_days};
 use super::student::{PracticeDay, State, Student};
 
 /// What the settings allow.
@@ -48,6 +48,10 @@ pub struct Model {
     student: Option<Student>,
     pub check: Check,
     pub comparison: Comparison,
+    /// The comparison week by week, for the chart.
+    pub weeks: Vec<Week>,
+    /// Compared sessions whose seven days are not over.
+    pub waiting: usize,
     bandit: Bandit,
     /// The histories of keys and transitions without the slowness of practice text.
     plain: State,
@@ -61,12 +65,19 @@ impl Model {
             sessions: trained,
         };
         let (outcomes, _) = outcomes(&history, language, student.as_ref(), today);
+        let waiting = history
+            .sessions
+            .iter()
+            .filter(|s| s.compared && s.day + WINDOW_DAYS >= today)
+            .count();
         let mut plain = State::default();
         history.days.iter().for_each(|day| plain.push(day));
         Self {
             student,
             check,
             comparison: compare(&outcomes),
+            weeks: weeks(&outcomes),
+            waiting,
             bandit: fit(&outcomes),
             plain,
         }
@@ -127,7 +138,7 @@ mod tests {
     use super::super::student::typist;
     use super::*;
     use crate::generator::ContentStore;
-    use crate::generator::adaptive::POOL;
+    use crate::generator::adaptive::{POOL, USUAL_SHARES};
 
     const ON: BrainPolicies = BrainPolicies {
         ml: true,
@@ -194,6 +205,27 @@ mod tests {
         let early = model(&days[..10], &language);
         assert!(!early.check.passed);
         assert_eq!(choose(Some(&early), ON), plain);
+    }
+
+    #[test]
+    fn a_session_waits_until_its_seven_days_are_over() {
+        let session = |day, compared| Trained {
+            sid: format!("{day}"),
+            day,
+            target: Gram::Letter('e'),
+            shares: USUAL_SHARES,
+            side: Side::Ml,
+            compared,
+        };
+        let sessions = vec![
+            session(32, true),
+            session(33, true),
+            session(40, true),
+            session(40, false),
+        ];
+        let language = Language::new(&words());
+        let model = Model::train(Typed::default(), sessions, &language, 40);
+        assert_eq!(model.waiting, 2);
     }
 
     #[test]

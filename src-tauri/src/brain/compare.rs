@@ -7,10 +7,12 @@
 use std::collections::BTreeMap;
 
 use serde::Serialize;
+use time::Date;
 
 use super::decide::Side;
 use super::gram::Gram;
 use super::reward::Outcome;
+use crate::rules::calendar::{day_id, week_start};
 
 /// Sessions with a result that each side needs for every look.
 pub const LOOK_EVERY: usize = 30;
@@ -75,6 +77,47 @@ pub struct Comparison {
     pub looks: usize,
     /// The side that was ahead at the last look. `None` before the first, or when it was too close.
     pub winner: Option<Side>,
+    /// The lead that a verdict would take with the sessions so far. `None` while chance cannot be told.
+    pub needed: Option<f64>,
+}
+
+/// The mean reward of each side over the sessions of one week, from 0 to 1. `None` without any.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Week {
+    /// Its Monday, `YYYY-MM-DD`.
+    pub start: String,
+    pub ml: Option<f64>,
+    pub heuristic: Option<f64>,
+}
+
+/// Every week from the first compared session with a result to the last, empty ones too, so that the
+/// distance between two points of a chart is the time between them.
+pub fn weeks(outcomes: &[Outcome]) -> Vec<Week> {
+    let mut found: BTreeMap<i32, Vec<&Outcome>> = BTreeMap::new();
+    for outcome in outcomes.iter().filter(|o| o.compared) {
+        if let Ok(date) = Date::from_julian_day(outcome.day) {
+            let monday = week_start(date).to_julian_day();
+            found.entry(monday).or_default().push(outcome);
+        }
+    }
+    let (Some(&first), Some(&last)) = (found.keys().next(), found.keys().next_back()) else {
+        return Vec::new();
+    };
+    (first..=last)
+        .step_by(7)
+        .filter_map(|monday| {
+            let sessions = found.remove(&monday).unwrap_or_default();
+            let of = |side: Side| {
+                let gain = Gain::of(sessions.iter().copied().filter(move |o| o.side == side));
+                (gain.sessions > 0).then_some(gain.mean)
+            };
+            Some(Week {
+                start: day_id(Date::from_julian_day(monday).ok()?),
+                ml: of(Side::Ml),
+                heuristic: of(Side::Heuristic),
+            })
+        })
+        .collect()
 }
 
 /// Compares the sessions whose side was decided by chance. `outcomes` come oldest first.
@@ -88,6 +131,7 @@ pub fn compare(outcomes: &[Outcome]) -> Comparison {
     let mut found = Comparison {
         ml,
         heuristic,
+        needed: doubt(ml, heuristic),
         ..Comparison::default()
     };
     let (mut ml, mut heuristic) = (0, 0);
@@ -105,11 +149,14 @@ pub fn compare(outcomes: &[Outcome]) -> Comparison {
     found
 }
 
+/// The lead that chance and the measure could give a side that is no better.
+fn doubt(ml: Gain, heuristic: Gain) -> Option<f64> {
+    (ml.error > 0.0 && heuristic.error > 0.0)
+        .then(|| SURE * ml.error.hypot(heuristic.error) + LEAST_LEAD)
+}
+
 fn winner(ml: Gain, heuristic: Gain) -> Option<Side> {
-    if ml.error == 0.0 || heuristic.error == 0.0 {
-        return None;
-    }
-    let doubt = SURE * ml.error.hypot(heuristic.error) + LEAST_LEAD;
+    let doubt = doubt(ml, heuristic)?;
     let ahead = ml.mean - heuristic.mean;
     if ahead > doubt {
         Some(Side::Ml)
@@ -190,6 +237,43 @@ mod tests {
         }
         assert_eq!(compare(&all[..60]).winner, Some(Side::Ml));
         assert_eq!(compare(&all).winner, None);
+    }
+
+    #[test]
+    fn the_lead_a_verdict_takes_shrinks_with_sessions() {
+        let needed = |count| compare(&run(count, 0.0, 3)).needed.unwrap();
+        assert!(needed(400) < needed(60) && needed(400) > LEAST_LEAD);
+        assert_eq!(compare(&run(2, 0.0, 3)).needed, None);
+        assert_eq!(compare(&[]), Comparison::default());
+    }
+
+    #[test]
+    fn weeks_start_on_monday_and_keep_the_empty_ones() {
+        let day = |text| crate::brain::model::day_number(text).unwrap();
+        let mut all = run(5, 0.0, 1);
+        // Sunday, Monday, and the week after the next.
+        for (outcome, (date, reward)) in all.iter_mut().zip([
+            ("2027-01-03", 0.01),
+            ("2027-01-04", 0.02),
+            ("2027-01-10", 0.04),
+            ("2027-01-18", 0.03),
+            ("2027-01-25", 0.50),
+        ]) {
+            (outcome.day, outcome.reward, outcome.weight) = (day(date), reward, 1.0);
+        }
+        all[1].side = Side::Ml;
+        all[4].compared = false;
+        let found = weeks(&all);
+        let starts: Vec<&str> = found.iter().map(|week| week.start.as_str()).collect();
+        assert_eq!(
+            starts,
+            ["2026-12-28", "2027-01-04", "2027-01-11", "2027-01-18"]
+        );
+        assert_eq!((found[0].ml, found[0].heuristic), (Some(0.01), None));
+        assert!((found[1].ml.unwrap() - 0.03).abs() < 1e-12);
+        assert_eq!((found[2].ml, found[2].heuristic), (None, None));
+        assert_eq!((found[3].ml, found[3].heuristic), (None, Some(0.03)));
+        assert!(weeks(&[]).is_empty());
     }
 
     #[test]

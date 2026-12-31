@@ -643,6 +643,12 @@ fn the_history_of_the_decision_model_names_sides_targets_and_practice() {
     assert_eq!(standing.trained[0].shares.review, 0.0);
     assert_eq!(standing.trained[1].shares.focus, 0.8);
 
+    let sides = super::history::compared_sides(connection, "en-qwerty").unwrap();
+    assert_eq!((sides.ml.ended, sides.ml.finished), (2, 2));
+    assert!(sides.ml.wpm.is_some_and(|wpm| wpm > 10.0));
+    // It chose a session, but outside the comparison.
+    assert_eq!(sides.heuristic, super::history::Taken::default());
+
     let typed = super::history::typed(connection, "en-qwerty").unwrap();
     assert_eq!((typed.days.len(), typed.practice.len()), (1, 1));
     let presses = |day: &crate::brain::student::PracticeDay| day.pairs[0].1.presses;
