@@ -13,6 +13,7 @@
     "windows": [
       {
         "title": "Keymind",
+        "create": false,
         "visible": false,
         "dragDropEnabled": false,
         "width": 1100,

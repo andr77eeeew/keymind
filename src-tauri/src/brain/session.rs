@@ -5,6 +5,7 @@ use serde::Serialize;
 
 use super::heuristic::{Choice, Knowledge, choose};
 use super::symbols::{SymbolChoice, choose_symbol};
+use crate::generator::adaptive::AdaptiveLength;
 use crate::generator::markov::Chain;
 use crate::generator::{adaptive, symbols};
 use crate::journal::event::{Recipe, SymbolSet, TextSource};
@@ -17,6 +18,7 @@ pub struct AdaptiveSession {
 }
 
 /// Builds the next adaptive session. `order` is every letter, most frequent first.
+#[allow(clippy::too_many_arguments)] // Each one is a separate input of a pure function.
 pub fn next_session(
     order: &[char],
     knowledge: &Knowledge,
@@ -25,10 +27,11 @@ pub fn next_session(
     words: &[String],
     chain: &Chain,
     seed: u32,
+    length: AdaptiveLength,
 ) -> AdaptiveSession {
     let choice = choose(order, knowledge, today, gradual);
     let candidates = adaptive::choice(words, chain, &choice.letters.open, seed);
-    let count = adaptive::word_count(&candidates, choice.chars_per_minute);
+    let count = adaptive::word_count(&candidates, choice.chars_per_minute, length);
     let recipe = choice.recipe(count);
     let text = adaptive::compose(&candidates, choice.focus, &recipe.review, count, seed);
     AdaptiveSession {
@@ -128,7 +131,9 @@ mod tests {
             store.chain().unwrap(),
             store.letter_order().unwrap(),
         );
-        let session = next_session(&order, &Knowledge::default(), 0, true, &words, &chain, 99);
+        let usual = AdaptiveLength::Usual;
+        let nothing = Knowledge::default();
+        let session = next_session(&order, &nothing, 0, true, &words, &chain, 99, usual);
         // Through the journal and back, as the UI writes it.
         let line = serde_json::to_string(&session.source).unwrap();
         let TextSource::Adaptive { seed, recipe } = serde_json::from_str(&line).unwrap() else {

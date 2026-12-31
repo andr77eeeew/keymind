@@ -22,6 +22,31 @@ pub const REVIEW_SHARE: f64 = 0.25;
 pub const MINUTES: f64 = 3.0;
 pub const MIN_WORDS: u32 = 30;
 pub const MAX_WORDS: u32 = 150;
+/// The session of the tray and of a reminder promises five minutes, which is what a day needs to
+/// count for the streak (ADR-0023). The extra minute covers typing faster than usual.
+pub const SHORT_MINUTES: f64 = 6.0;
+/// Six minutes at about 110 WPM. The usual limit would end a fast typist's session far too early.
+pub const SHORT_MAX_WORDS: u32 = 700;
+
+/// How long an adaptive session is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AdaptiveLength {
+    /// About three minutes.
+    #[default]
+    Usual,
+    /// At least five minutes: the "short session" of the tray and of a reminder.
+    FiveMinutes,
+}
+
+impl AdaptiveLength {
+    /// The minutes to fill and the most words to fill them with.
+    fn limits(self) -> (f64, u32) {
+        match self {
+            Self::Usual => (MINUTES, MAX_WORDS),
+            Self::FiveMinutes => (SHORT_MINUTES, SHORT_MAX_WORDS),
+        }
+    }
+}
 const PSEUDO_LETTERS: (usize, usize) = (3, 8);
 const PSEUDO_TRIES: usize = 4000;
 
@@ -63,17 +88,18 @@ pub fn choice(words: &[String], chain: &Chain, letters: &[char], seed: u32) -> V
     out
 }
 
-/// How many words fill about three minutes at `chars_per_minute`.
-pub fn word_count(choice: &[String], chars_per_minute: f64) -> u32 {
+/// How many words fill the session at `chars_per_minute`.
+pub fn word_count(choice: &[String], chars_per_minute: f64, length: AdaptiveLength) -> u32 {
     if choice.is_empty() {
         return MIN_WORDS;
     }
     let letters: usize = choice.iter().map(String::len).sum();
     // Each word brings its space.
     let per_word = letters as f64 / choice.len() as f64 + 1.0;
-    let words = (MINUTES * chars_per_minute / per_word).round();
+    let (minutes, most) = length.limits();
+    let words = (minutes * chars_per_minute / per_word).round();
     if words.is_finite() {
-        (words as u32).clamp(MIN_WORDS, MAX_WORDS)
+        (words as u32).clamp(MIN_WORDS, most)
     } else {
         MIN_WORDS
     }
@@ -246,11 +272,14 @@ mod tests {
 
     #[test]
     fn the_length_follows_the_speed() {
+        use AdaptiveLength::{FiveMinutes, Usual};
         let choice: Vec<String> = vec!["four".to_owned(); 10];
         // 5 characters a word with its space: 3 minutes at 100 a minute is 60 words.
-        assert_eq!(word_count(&choice, 100.0), 60);
-        assert_eq!(word_count(&choice, 10.0), MIN_WORDS);
-        assert_eq!(word_count(&choice, 10_000.0), MAX_WORDS);
-        assert_eq!(word_count(&[], 100.0), MIN_WORDS);
+        assert_eq!(word_count(&choice, 100.0, Usual), 60);
+        assert_eq!(word_count(&choice, 10.0, Usual), MIN_WORDS);
+        assert_eq!(word_count(&choice, 10_000.0, Usual), MAX_WORDS);
+        assert_eq!(word_count(&[], 100.0, Usual), MIN_WORDS);
+        assert_eq!(word_count(&choice, 100.0, FiveMinutes), 120);
+        assert_eq!(word_count(&choice, 10_000.0, FiveMinutes), SHORT_MAX_WORDS);
     }
 }
