@@ -1,0 +1,72 @@
+# Weekly events (ADR-0020). An event is a theme for one ISO week, Monday to Sunday by the local date.
+#
+#   mode    the mode whose sessions earn more XP: adaptive, words, texts, code, symbols, zen, test
+#   xp      how many times the XP of those sessions counts
+#   weeks   when it runs. One week has one event, and the same event may return.
+#   main    the main task. It earns the achievement of the event: `title`, `text`, `tier` (1 to 4).
+#   second  the second task. It pays `second_xp`.
+#
+# Conditions are the kinds of quests.toml. The weeks are written out, every third one, so a new event
+# never moves a past one. Changing this file does not change XP that was already earned. When the list
+# ends, the Events tab says that nothing is planned: add weeks here.
+#
+# Hand-written for Keymind, MIT like the code.
+
+second_xp = 60
+
+[[event]]
+id = "symbol-week"
+title = "Symbol week"
+text = "Type 1,500 symbols during Symbol week."
+tier = 2
+mode = "symbols"
+xp = 2
+weeks = ["2027-W01", "2027-W16", "2027-W31", "2027-W46", "2028-W09", "2028-W24", "2028-W39"]
+main = { title = "Type 1,500 symbols", when = { kind = "symbols", count = 1500, set = "all" } }
+second = { title = "Five Symbols sessions", when = { kind = "sessions", count = 5, mode = "symbols" } }
+
+# A built-in passage takes one or two minutes, so a task for longer sessions would need your own files.
+[[event]]
+id = "long-text-week"
+title = "Long text week"
+text = "Type texts for 40 minutes during Long text week."
+tier = 2
+mode = "texts"
+xp = 2
+weeks = ["2027-W04", "2027-W19", "2027-W34", "2027-W49", "2028-W12", "2028-W27", "2028-W42"]
+main = { title = "Type texts for 40 minutes", when = { kind = "practice_minutes", minutes = 40, mode = "texts" } }
+second = { title = "Ten Texts sessions at 96% accuracy", when = { kind = "session_accuracy", accuracy = 96, minutes = 0.5, count = 10, mode = "texts" } }
+
+[[event]]
+id = "code-week"
+title = "Code week"
+text = "Type code for 40 minutes during Code week."
+tier = 2
+mode = "code"
+xp = 2
+weeks = ["2027-W07", "2027-W22", "2027-W37", "2027-W52", "2028-W15", "2028-W30", "2028-W45"]
+main = { title = "Type code for 40 minutes", when = { kind = "practice_minutes", minutes = 40, mode = "code" } }
+second = { title = "Five Code sessions", when = { kind = "sessions", count = 5, mode = "code" } }
+
+[[event]]
+id = "number-week"
+title = "Number week"
+text = "Type 1,500 digits during Number week."
+tier = 2
+mode = "symbols"
+xp = 2
+weeks = ["2027-W10", "2027-W25", "2027-W40", "2028-W03", "2028-W18", "2028-W33", "2028-W48"]
+main = { title = "Type 1,500 digits", when = { kind = "symbols", count = 1500, set = "digits" } }
+second = { title = "Five Symbols sessions", when = { kind = "sessions", count = 5, mode = "symbols" } }
+
+# Practice ends with the last key, so a timer of 120 seconds gives a little less than two minutes.
+[[event]]
+id = "rhythm-week"
+title = "Rhythm week"
+text = "Finish five 2-minute sessions at 75% rhythm during Rhythm week."
+tier = 2
+mode = "words"
+xp = 2
+weeks = ["2027-W13", "2027-W28", "2027-W43", "2028-W06", "2028-W21", "2028-W36", "2028-W51"]
+main = { title = "Five 2-minute sessions at 75% rhythm", when = { kind = "session_rhythm", rhythm = 75, minutes = 1.9, count = 5 } }
+second = { title = "Type words for 30 minutes", when = { kind = "practice_minutes", minutes = 30, mode = "words" } }

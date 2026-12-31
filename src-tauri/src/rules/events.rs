@@ -18,7 +18,7 @@ use super::quests::{
     Condition, EVENT_PREFIX, RuleError, SessionFacts, good_id, known_mode, within,
 };
 use super::xp::MAX_XP_FACTOR;
-use crate::journal::event::{EventMark, RewardGranted, RewardKind};
+use crate::journal::event::{EventMark, RewardGranted, RewardKind, SymbolSet};
 use crate::journal::{Event, EventBody};
 
 /// How many weeks to come and how many past ones the screen lists.
@@ -191,6 +191,8 @@ pub struct EventView {
     pub first: String,
     pub last: String,
     pub mode: String,
+    /// The set of symbols the main task counts, when only one does. Any other set would hardly move it.
+    pub set: Option<SymbolSet>,
     /// How many times the XP of that mode counts.
     pub xp: u32,
     /// The extra XP its sessions brought this week.
@@ -274,6 +276,10 @@ pub fn board(file: &EventFile, today: Date, facts: &EventFacts) -> EventBoard {
             first: day_id(week.first),
             last: day_id(week.last),
             mode: rule.mode.clone(),
+            set: match rule.main.when {
+                Condition::Symbols { set, .. } if set != SymbolSet::All => Some(set),
+                _ => None,
+            },
             xp: rule.xp,
             xp_so_far: facts.xp_so_far,
             main: task(&rule.main, &sessions),
@@ -584,5 +590,54 @@ second = { title = "Five Code sessions", when = { kind = "sessions", count = 5, 
         let found = due(&file, &Period::week(day), &sessions, &first, "");
         let ids: Vec<_> = found.iter().map(|(reward, _)| reward.id.as_str()).collect();
         assert_eq!(ids, ["quest-2027-W15-event-symbol-week"]);
+    }
+
+    #[test]
+    fn a_task_for_one_set_names_it_for_the_start_button() {
+        let day = date!(2027 - 01 - 01);
+        let facts = EventFacts::default();
+        let shown = |text: &str| {
+            let file = parse(text).unwrap();
+            board(&file, day, &facts).current.unwrap().set
+        };
+        assert_eq!(shown(FILE), None);
+        assert_eq!(
+            shown(&FILE.replace("set = \"all\"", "set = \"digits\"")),
+            Some(SymbolSet::Digits)
+        );
+    }
+
+    #[test]
+    fn the_shipped_events_come_every_third_week() {
+        let file = parse(include_str!("../../../content/rules/events.toml")).unwrap();
+        let calendar = file.calendar();
+        assert_eq!(calendar[0].0.id, "2027-W01");
+        assert_eq!(calendar[0].1.id, "symbol-week");
+        for pair in calendar.windows(2) {
+            assert_eq!((pair[1].0.first - pair[0].0.first).whole_days(), 21);
+            assert_ne!(pair[0].1.id, pair[1].1.id);
+        }
+        for rule in &file.event {
+            assert!(rule.weeks.len() >= 6, "{} never returns", rule.id);
+        }
+    }
+
+    #[test]
+    fn the_shipped_tasks_fit_the_sessions_the_app_offers() {
+        let file = parse(include_str!("../../../content/rules/events.toml")).unwrap();
+        let rule = |id: &str| file.event.iter().find(|rule| rule.id == id).unwrap();
+        let day = date!(2027 - 01 - 26);
+        // One built-in passage at 60 WPM.
+        let mut passage = session(day, "texts", 0);
+        passage.practice_ms = 61_000.0;
+        passage.accuracy = Some(97.0);
+        let second = task(&rule("long-text-week").second, &[passage]);
+        assert_eq!((second.value, second.goal), (1.0, 10.0));
+        // Words by time, 120 seconds, with the last key a moment before the end.
+        let mut timed = session(day, "words", 0);
+        timed.practice_ms = 119_400.0;
+        timed.rhythm = Some(76.0);
+        let main = task(&rule("rhythm-week").main, &[timed]);
+        assert_eq!((main.value, main.goal), (1.0, 5.0));
     }
 }
