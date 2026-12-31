@@ -90,6 +90,7 @@ Crash handling:
 - Every line carries a few extra fields, and modifiers add lines. A rough estimate is 130 bytes per
   press, or about 1.5 MB per hour of fast typing.
 - The UI learns that a batch was written only after the sync, so it keeps the batch until then.
-- The journal folder becomes configurable at stage 7, when sync needs it.
+- The journal folder was to become configurable at stage 7. ADR-0026 replaced that: the folder stays
+  where it is, and sync copies it.
 - Settings snapshots are stored as plain JSON, so changing the settings type cannot make an old line
   unreadable. Readers have to tolerate missing keys.

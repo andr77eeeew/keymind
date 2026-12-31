@@ -8,7 +8,8 @@ builds training around them. "Keymind" is a working name.
 and Zen work, with statistics, levels, quests, achievements, weekly events, challenges and
 ghost races.
 The app stays in the tray when its window is closed, reminds you once a day, and gives a
-typing tip after a session. Sync comes next. The full plan is in
+typing tip after a session. Stage 7, sync, is in progress: journals can be shared between
+computers through a folder of OneDrive, Google Drive or Dropbox. The full plan is in
 [`docs/SPEC.md`](docs/SPEC.md) (in Russian), and architecture decisions are in
 [`docs/adr/`](docs/adr/).
 
