@@ -23,6 +23,7 @@ import {
   xpRows,
 } from "../progress/words";
 import { mainMeter } from "../progress/events";
+import { tipBasis, tipLine } from "../progress/tips";
 import { useAppStore } from "../stores/app";
 import { useBrainStore } from "../stores/brain";
 import { useProgressStore } from "../stores/progress";
@@ -167,6 +168,16 @@ const goals = computed(() => {
       : null,
   };
 });
+
+/** Comes with the XP, from the same pass. An unsaved session has neither. */
+const tip = computed(() =>
+  xp.value === null || progress.endedTip === null
+    ? null
+    : {
+        line: tipLine(progress.endedTip),
+        basis: tipBasis(progress.endedTip),
+      },
+);
 
 /** What this session earned, by the mark on its row. */
 const rewards = computed(() => {
@@ -478,6 +489,24 @@ onBeforeUnmount(() => {
           </div>
         </section>
       </div>
+
+      <section v-if="tip" class="cv-band">
+        <header class="cv-h">
+          <h2 class="cv-title">Tip</h2>
+          <a class="link" href="#" @click.prevent="app.goSettings('tips')"
+            >Tips settings</a
+          >
+        </header>
+        <p>
+          {{ tip.line.text
+          }}<template v-if="tip.line.typed"
+            ><!-- The space is written out: the template drops it. -->
+            {{ " "
+            }}<span class="code-char">{{ tip.line.typed }}</span></template
+          >{{ tip.line.rest }}
+        </p>
+        <p class="cv-muted">{{ tip.basis }}</p>
+      </section>
     </div>
   </AppShell>
 </template>

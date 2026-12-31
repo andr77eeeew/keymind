@@ -45,6 +45,7 @@ const SETTINGS: Settings = {
   quiet_hours: true,
   quiet_from: "22:00",
   quiet_to: "08:00",
+  tips: true,
   letters: "gradual",
 };
 

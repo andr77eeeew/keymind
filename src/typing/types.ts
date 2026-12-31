@@ -65,6 +65,8 @@ export interface Settings {
   /** Quiet hours may run past midnight. */
   quiet_from: string;
   quiet_to: string;
+  /** One tip after a session (ADR-0025). It has nothing to do with the clean mode. */
+  tips: boolean;
 }
 
 export type ReminderWhen = "fixed" | "smart";

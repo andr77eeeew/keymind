@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { Finger } from "../stats/keyboard";
 import type {
   ChallengeRule,
   GhostPlan,
@@ -851,6 +852,26 @@ export interface SessionPlay {
 /** What a summary shows about challenges and races. Empty until the projector reaches it. */
 export function sessionPlay(sid: string): Promise<SessionPlay> {
   return invoke("session_play", { sid });
+}
+
+/** Mirrors `rules::tips::Tip`: what the last two weeks say, and the presses behind it. */
+export type Tip = { presses: number } & (
+  | { kind: "slow_finger"; finger: Finger; slower_ms: number }
+  | { kind: "slow_hand"; hand: "left" | "right"; slower_ms: number }
+  | { kind: "same_finger"; pair: string | null; slower_ms: number }
+  | { kind: "recovery"; symbol: string; lost_ms: number }
+  | {
+      kind: "fatigue";
+      minutes: number;
+      before: number;
+      after: number;
+      sessions: number;
+    }
+);
+
+/** The tip for the session that has just ended, or null when there is nothing worth telling. */
+export function sessionTip(): Promise<Tip | null> {
+  return invoke("session_tip");
 }
 
 /** Mirrors `commands::GhostRace`. */

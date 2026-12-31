@@ -26,7 +26,7 @@ export type Screen =
 export type ProgressTab = "achievements" | "quests" | "events" | "challenges";
 
 /** The sections of Settings that other screens link to. */
-export type SettingsPart = "goals" | "data";
+export type SettingsPart = "goals" | "tips" | "data";
 
 export const useAppStore = defineStore("app", () => {
   const info = ref<AppInfo | null>(null);
