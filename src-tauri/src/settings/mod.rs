@@ -244,6 +244,8 @@ pub struct Settings {
     pub quiet_hours: bool,
     pub quiet_from: ClockTime,
     pub quiet_to: ClockTime,
+    /// One tip after a session (ADR-0025). The clean mode keeps it: it is no reward.
+    pub tips: bool,
 }
 
 /// The goals the editor allows, so a typo cannot set a goal of a million minutes.
@@ -283,6 +285,7 @@ impl Default for Settings {
             quiet_hours: true,
             quiet_from: ClockTime::new(22, 0),
             quiet_to: ClockTime::new(8, 0),
+            tips: true,
         }
     }
 }
@@ -485,6 +488,7 @@ mod tests {
         assert!(settings.quiet_hours);
         assert_eq!(settings.value_of("quiet_from"), json!("22:00"));
         assert_eq!(settings.value_of("quiet_to"), json!("08:00"));
+        assert!(settings.tips);
     }
 
     #[test]

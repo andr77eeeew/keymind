@@ -1,6 +1,8 @@
 //! Which physical key produces a character. A wrong press is counted against the key that should
 //! have been pressed, and the journal holds only the character that key should have produced.
 
+use serde::Serialize;
+
 /// The layout name written by the typing screen.
 pub const EN_QWERTY: &str = "en-qwerty";
 
@@ -70,6 +72,60 @@ fn en_qwerty(c: char) -> Option<&'static str> {
         // Line ends and typed indents in code (ADR-0015).
         '\n' => "Enter",
         '\t' => "Tab",
+        _ => return None,
+    })
+}
+
+/// A finger that types letters, named as in `src/stats/keyboard.ts`. Thumbs type only the space.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+pub enum Finger {
+    #[serde(rename = "lp")]
+    LeftPinky,
+    #[serde(rename = "lr")]
+    LeftRing,
+    #[serde(rename = "lm")]
+    LeftMiddle,
+    #[serde(rename = "li")]
+    LeftIndex,
+    #[serde(rename = "ri")]
+    RightIndex,
+    #[serde(rename = "rm")]
+    RightMiddle,
+    #[serde(rename = "rr")]
+    RightRing,
+    #[serde(rename = "rp")]
+    RightPinky,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Hand {
+    Left,
+    Right,
+}
+
+impl Finger {
+    pub fn hand(self) -> Hand {
+        match self {
+            Self::LeftPinky | Self::LeftRing | Self::LeftMiddle | Self::LeftIndex => Hand::Left,
+            Self::RightIndex | Self::RightMiddle | Self::RightRing | Self::RightPinky => {
+                Hand::Right
+            }
+        }
+    }
+}
+
+/// The finger of a lowercase letter on en-qwerty, or `None` for anything else.
+pub fn finger_of_letter(letter: char) -> Option<Finger> {
+    Some(match letter {
+        'q' | 'a' | 'z' => Finger::LeftPinky,
+        'w' | 's' | 'x' => Finger::LeftRing,
+        'e' | 'd' | 'c' => Finger::LeftMiddle,
+        'r' | 't' | 'f' | 'g' | 'v' | 'b' => Finger::LeftIndex,
+        'y' | 'u' | 'h' | 'j' | 'n' | 'm' => Finger::RightIndex,
+        'i' | 'k' => Finger::RightMiddle,
+        'o' | 'l' => Finger::RightRing,
+        'p' => Finger::RightPinky,
         _ => return None,
     })
 }
@@ -152,6 +208,24 @@ mod tests {
         }
         assert_eq!(unshifted(EN_QWERTY, "{"), Some("["));
         assert_eq!(unshifted(EN_QWERTY, "A"), None);
+    }
+
+    /// The keyboard of the statistics is checked against the same file.
+    #[test]
+    fn every_letter_has_the_finger_that_the_statistics_draw() {
+        let shared: std::collections::BTreeMap<String, String> =
+            serde_json::from_str(include_str!("../../testdata/fingers.json")).unwrap();
+        let mut own: std::collections::BTreeMap<String, String> = Default::default();
+        for (name, letters) in &shared {
+            for letter in letters.chars() {
+                let finger = finger_of_letter(letter).unwrap();
+                assert_eq!(serde_json::to_value(finger).unwrap(), name.as_str());
+                own.entry(name.clone()).or_default().push(letter);
+            }
+        }
+        assert_eq!(own.values().map(String::len).sum::<usize>(), 26);
+        assert_eq!(finger_of_letter('A'), None);
+        assert_eq!(finger_of_letter(';'), None);
     }
 
     #[test]

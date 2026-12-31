@@ -12,6 +12,7 @@ pub mod progress;
 pub mod queries;
 pub mod schema;
 pub mod service;
+pub mod tips;
 
 #[cfg(test)]
 mod tests;

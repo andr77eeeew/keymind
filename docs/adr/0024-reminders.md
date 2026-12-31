@@ -1,6 +1,6 @@
 # ADR-0024: Reminders
 
-- Status: accepted and built; the click is still to be confirmed by hand
+- Status: accepted and built; the click was confirmed by hand
 - Date: 2026-12-31
 
 ## Context
@@ -69,8 +69,8 @@ it cannot be saved, nothing is shown, because otherwise it would come every minu
   nothing.
 - A click cannot be tested by a script, because Windows hides its notifications from UI automation. One
   test waits for a real click:
-  `cargo test --manifest-path src-tauri/Cargo.toml -- --ignored a_click_is_heard`. If it fails, option 3
-  is the way out.
+  `cargo test --manifest-path src-tauri/Cargo.toml -- --ignored a_click_is_heard`. It passed, so
+  option 3 was not needed.
 - Reading the word list for the text keeps it in memory afterwards.
 - Two new dependencies: `tauri-winrt-notification` and `windows-registry`. Neither changes the version
   of Tauri.

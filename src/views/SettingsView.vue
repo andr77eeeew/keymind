@@ -45,6 +45,7 @@ const codeBrackets = bound("code_brackets");
 const codeSymbols = bound("code_symbols");
 const gamification = bound("gamification");
 const rewardAnimations = bound("reward_animations");
+const tips = bound("tips");
 const events = bound("events");
 const streaks = bound("streaks");
 const streakFreeze = bound("streak_freeze");
@@ -611,6 +612,23 @@ const figureOptions = [
                     rewardAnimations ? "On" : "Off"
                   }}</span>
                   <span class="visually-hidden">Reward animations</span>
+                </label>
+              </div>
+            </div>
+            <div id="tips" class="setting" tabindex="-1">
+              <div>
+                <p class="setting__t">Tips</p>
+                <p class="setting__d">
+                  One after a session, when your last two weeks have something
+                  to say. Each tip shows the data behind it.
+                </p>
+              </div>
+              <div class="setting__c">
+                <label class="switch">
+                  <input v-model="tips" type="checkbox" role="switch" />
+                  <span class="switch__t" />
+                  <span class="switch__state">{{ tips ? "On" : "Off" }}</span>
+                  <span class="visually-hidden">Tips</span>
                 </label>
               </div>
             </div>

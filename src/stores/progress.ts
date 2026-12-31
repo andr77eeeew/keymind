@@ -6,6 +6,7 @@ import {
   progressLevel,
   progressOverview,
   sessionPlay,
+  sessionTip,
   sessionXp,
   statsSession,
   statsStatus,
@@ -19,6 +20,7 @@ import {
   type Reward,
   type SessionXp,
   type StatsStatus,
+  type Tip,
   type WeeklyEvents,
 } from "../typing/api";
 import { bandLines, dayLines, type BandLines } from "../progress/words";
@@ -58,6 +60,8 @@ export const useProgressStore = defineStore("progress", () => {
   const endedPlay = shallowRef<SessionPlay | null>(null);
   /** The kinds of errors and the slowest recovery, read with the XP from the same pass. */
   const endedDetails = shallowRef<SessionDetails | null>(null);
+  /** One tip from the last two weeks, which now count this session too. */
+  const endedTip = shallowRef<Tip | null>(null);
   const endedState = ref<ReadState>("loading");
   let endedToken = 0;
 
@@ -395,15 +399,18 @@ export const useProgressStore = defineStore("progress", () => {
       if (status.state !== "idle") {
         return;
       }
-      const [found, play, row] = await Promise.all([
+      const [found, play, row, tip] = await Promise.all([
         sessionXp(sid),
         sessionPlay(sid),
         statsSession(sid),
+        // The summary is whole without a tip, so a failed read only leaves it out.
+        sessionTip().catch(() => null),
       ]);
       if (token === endedToken && found !== null && found.reason !== null) {
         endedXp.value = found;
         endedPlay.value = play;
         endedDetails.value = row?.details ?? null;
+        endedTip.value = tip;
         endedState.value = "ready";
       }
     } catch {
@@ -419,6 +426,7 @@ export const useProgressStore = defineStore("progress", () => {
     endedXp.value = null;
     endedPlay.value = null;
     endedDetails.value = null;
+    endedTip.value = null;
     endedState.value = "loading";
     levelStale = true;
     overviewStale = true;
@@ -551,6 +559,7 @@ export const useProgressStore = defineStore("progress", () => {
     endedXp,
     endedPlay,
     endedDetails,
+    endedTip,
     endedState,
     challengeList,
     challengesState,

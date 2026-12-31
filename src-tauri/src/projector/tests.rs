@@ -13,6 +13,7 @@ use crate::journal::event::{
 };
 use crate::journal::{Event, EventBody, JournalService};
 use crate::rules::challenges::ChallengeKind;
+use crate::rules::tips::Tip;
 
 fn golden_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden")
@@ -1773,6 +1774,69 @@ fn the_first_start_of_each_earlier_day_makes_the_habit() {
             .unwrap();
     let starts: Vec<_> = starts.iter().map(ToString::to_string).collect();
     assert_eq!(starts, ["19:30", "19:10"], "the latest day first");
+}
+
+/// A session that types `text` with the gap before each letter that `gap` gives.
+fn spaced(sid: &str, ts: &str, text: &str, gap: impl Fn(char, char) -> f64) -> Vec<Event> {
+    let words = TextSource::Words {
+        seed: 1,
+        pool: 1000,
+        count: Some(10),
+        seconds: None,
+    };
+    let mut events = vec![start_event(sid, ts, "words", words)];
+    let (mut t, mut before, mut seq) = (0.0, ' ', 1);
+    for (pos, letter) in text.chars().enumerate() {
+        t += gap(before, letter);
+        seq += 1;
+        events.push(Event::new(EventBody::Keystroke(Keystroke {
+            sid: sid.to_owned(),
+            seq,
+            t,
+            kind: KeyKind::Char,
+            code: layout::key_for_char(layout::EN_QWERTY, &letter.to_string())
+                .unwrap()
+                .to_owned(),
+            key: Some(letter.to_string()),
+            expected: Some(letter.to_string()),
+            correct: Some(true),
+            pos: Some(pos as u64),
+            mods: Vec::new(),
+            ignored: None,
+        })));
+        before = letter;
+    }
+    events.push(end_event(sid, seq + 1, t, "completed"));
+    events
+}
+
+#[test]
+fn a_tip_reads_two_weeks_and_no_more() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    let text = "the quick brown fox jumps over a lazy dog as we all look on ".repeat(20);
+    // The ring finger of the left hand is slow, but only in the older session.
+    let slow = |_: char, to: char| {
+        if "wsx".contains(to) { 250.0 } else { 150.0 }
+    };
+    let old = spaced("old", "2026-12-01T10:00:00+02:00", &text, slow);
+    project(&root, "dev-a", "2026-12-01", &old);
+    let new = spaced("new", "2026-12-20T10:00:00+02:00", &text, |_, _| 150.0);
+    project(&root, "dev-a", "2026-12-20", &new);
+
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let on = |day| tips::session_tip(projector.connection(), day).unwrap();
+    assert_eq!(on(time::macros::date!(2026 - 12 - 20)), None);
+    // 14 days with the first of December in them, and the later session as well.
+    let Some(Tip::SlowFinger {
+        finger, presses, ..
+    }) = on(time::macros::date!(2026 - 12 - 14))
+    else {
+        panic!("no tip");
+    };
+    assert_eq!(finger, layout::Finger::LeftRing);
+    assert!(presses >= 100);
 }
 
 const POLICIES: progress::Policies = progress::Policies {
