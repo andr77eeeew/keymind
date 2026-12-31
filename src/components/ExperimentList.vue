@@ -7,7 +7,7 @@ defineProps<{ experiments: Experiment[] | null }>();
 </script>
 
 <template>
-  <section class="sec s12">
+  <section class="sec">
     <header class="sec__h"><h2>Experiments</h2></header>
     <p v-if="experiments === null" class="sec__note">
       The list of experiments could not be read. The brain works without it.

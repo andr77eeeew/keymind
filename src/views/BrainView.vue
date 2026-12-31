@@ -10,7 +10,7 @@ import {
   chosenBy,
   drivers,
   isPair,
-  lastTyped,
+  whyDue,
   letterRows,
   lettersLine,
   recipeLines,
@@ -200,14 +200,14 @@ onMounted(() => {
             <p class="state__h">Nothing is due</p>
             <p>
               A key or transition comes back here once you have learned it and
-              not typed it for a while.
+              typed it too little lately.
             </p>
           </div>
           <ul v-else class="lines">
             <li v-for="item in view.review" :key="item.gram" class="line">
               <span class="line__t"
                 ><b>{{ item.gram }}</b
-                ><small>{{ lastTyped(item.last_date, today) }}</small></span
+                ><small>{{ whyDue(item.last_date, today) }}</small></span
               >
             </li>
           </ul>
@@ -235,10 +235,10 @@ onMounted(() => {
         </section>
       </div>
 
-      <div v-if="brain.report" class="grid">
+      <template v-if="brain.report">
         <BrainComparison :report="brain.report" />
         <ExperimentList :experiments="brain.report.experiments" />
-      </div>
+      </template>
       <p v-else-if="brain.reportState === 'error'" class="cv-muted">
         The comparison of ML with the heuristic could not be read. Your sessions
         and the next one are not affected.

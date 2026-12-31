@@ -9,7 +9,7 @@ import {
   brainHeadline,
   chosenBy,
   drivers,
-  lastTyped,
+  whyDue,
   letterRows,
   lettersLine,
   nextLead,
@@ -216,12 +216,18 @@ describe("the Brain screen", () => {
     });
   });
 
-  it("says when a key was last typed", () => {
+  it("says why something is due, also on the day it was typed", () => {
     const today = "2026-11-06";
-    expect(lastTyped("2026-11-06", today)).toBe("Last typed today");
-    expect(lastTyped("2026-11-05", today)).toBe("Last typed yesterday");
-    expect(lastTyped("2026-10-31", today)).toBe("Last typed Oct 31");
-    expect(lastTyped(null, today)).toBe("Not typed yet");
+    expect(whyDue("2026-11-06", today)).toBe(
+      "Few recent presses, the last today",
+    );
+    expect(whyDue("2026-11-05", today)).toBe(
+      "Few recent presses, the last yesterday",
+    );
+    expect(whyDue("2026-10-31", today)).toBe(
+      "Few recent presses, the last on Oct 31",
+    );
+    expect(whyDue(null, today)).toBe("Not typed yet");
   });
 
   it("names the key in focus by why it was picked", () => {

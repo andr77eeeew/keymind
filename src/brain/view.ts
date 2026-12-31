@@ -329,17 +329,20 @@ export function lettersLine(view: BrainView): LettersLine {
   };
 }
 
-/** "Last typed today", "Last typed yesterday" or "Last typed Nov 2". */
-export function lastTyped(date: string | null, today: string): string {
+/**
+ * Why a learned key or transition is due, such as "Few recent presses, the last on Nov 2". The date
+ * alone would puzzle: a rare transition can be due on the day it was typed (ADR-0010).
+ */
+export function whyDue(date: string | null, today: string): string {
   if (date === null) {
     return "Not typed yet";
   }
   if (date === today) {
-    return "Last typed today";
+    return "Few recent presses, the last today";
   }
   const yesterday = new Date(`${today}T12:00:00`);
   yesterday.setDate(yesterday.getDate() - 1);
   return date === localDate(yesterday)
-    ? "Last typed yesterday"
-    : `Last typed ${shortDate(date)}`;
+    ? "Few recent presses, the last yesterday"
+    : `Few recent presses, the last on ${shortDate(date)}`;
 }
