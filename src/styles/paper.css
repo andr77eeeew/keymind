@@ -2433,6 +2433,17 @@ html[data-kbd="off"] .rewards {
 .setting__c .input--time {
   width: 140px;
 }
+/* An address is longer than the other fields, so it gets a line of its own. */
+.setting--address {
+  grid-template-columns: minmax(0, 1fr);
+}
+.setting--address .setting__c {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+}
+.setting--address .input {
+  width: min(100%, 30rem);
+}
 /* A path has no spaces to break at. */
 .sync-path {
   overflow-wrap: anywhere;

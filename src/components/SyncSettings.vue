@@ -88,6 +88,10 @@ async function connect(to: string): Promise<void> {
   if (failed.value === null) {
     picking.value = false;
     address.value = "";
+  } else {
+    // The field was off while Git worked, which took the focus away.
+    await nextTick();
+    field.value?.focus();
   }
 }
 
@@ -159,7 +163,7 @@ onUnmounted(() => {
         />
       </div>
     </div>
-    <div v-if="target === 'git'" class="setting setting--dep">
+    <div v-if="target === 'git'" class="setting setting--dep setting--address">
       <div>
         <p class="setting__t">Git repository</p>
         <p v-if="state?.repository" class="setting__d sync-path">
@@ -193,10 +197,10 @@ onUnmounted(() => {
         >
           {{ state?.repository ? "Connect another" : "Connect" }}
         </button>
-        <p v-if="state?.connecting" class="setting__d" role="status">
-          Connecting. A window to sign in may open.
-        </p>
       </form>
+      <p v-if="state?.connecting" class="setting__d" role="status">
+        Connecting. A window to sign in may open.
+      </p>
     </div>
     <div v-else class="setting setting--dep">
       <div>
