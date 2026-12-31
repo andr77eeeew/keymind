@@ -22,8 +22,8 @@ export type Screen =
   | "progress"
   | "settings";
 
-/** The tabs of the Progress screen. Events join in stage 5. */
-export type ProgressTab = "achievements" | "quests" | "challenges";
+/** The tabs of the Progress screen. */
+export type ProgressTab = "achievements" | "quests" | "events" | "challenges";
 
 /** The sections of Settings that other screens link to. */
 export type SettingsPart = "goals" | "data";

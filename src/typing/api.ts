@@ -463,6 +463,10 @@ export interface SessionXp {
   /** XP for the gain on the focus key. */
   bonus: number;
   xp: number;
+  /** The weekly event that gave it extra XP, how much of `xp` that is, and its title. */
+  event: string | null;
+  event_xp: number;
+  event_title: string | null;
   /** The level this session reached, when it crossed into one. */
   new_level: number | null;
   /** Ids of the achievements the session earned. */
@@ -506,6 +510,8 @@ export interface Achievement {
   id: string;
   tier: Tier;
   hidden: boolean;
+  /** From a weekly event. It is listed only once it is earned. */
+  event: boolean;
   title: string | null;
   text: string | null;
   /** When it was granted, RFC 3339. */
@@ -583,6 +589,65 @@ export interface Progress {
   /** `null` when a rule file has an error, which `quests_error` names. */
   quests: QuestBoard | null;
   quests_error: string | null;
+}
+
+/** Mirrors `rules::events::TaskView`. */
+export interface EventTask {
+  title: string;
+  value: number;
+  goal: number;
+  /** "min", "days", "ms" or nothing for a count. */
+  unit: string;
+  done: boolean;
+}
+
+/** The event of this week. Mirrors `rules::events::EventView`. */
+export interface WeekEvent {
+  id: string;
+  title: string;
+  /** Monday and Sunday, "2027-01-04". */
+  first: string;
+  last: string;
+  /** The mode with extra XP, and how many times its XP counts. */
+  mode: Mode;
+  /** The set of symbols the main task counts, when only one does. */
+  set: SymbolSet | null;
+  xp: number;
+  xp_so_far: number;
+  main: EventTask;
+  second: EventTask;
+  second_xp: number;
+  text: string;
+  tier: Tier;
+  /** When its achievement was granted, this week or in an earlier one. RFC 3339. */
+  earned: string | null;
+}
+
+/** An event of another week. A past one says how far its main task got. */
+export interface EventWeek {
+  id: string;
+  title: string;
+  first: string;
+  last: string;
+  main: EventTask | null;
+}
+
+export interface EventBoard {
+  current: WeekEvent | null;
+  /** The nearest first. */
+  upcoming: EventWeek[];
+  /** The latest first. */
+  past: EventWeek[];
+}
+
+export interface WeeklyEvents {
+  board: EventBoard | null;
+  /** The rule file error, when there is one. */
+  error: string | null;
+}
+
+export function weeklyEvents(): Promise<WeeklyEvents> {
+  return invoke("weekly_events");
 }
 
 /** Level, streak, goals and quests in one read. */

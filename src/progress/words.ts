@@ -17,6 +17,14 @@ export const MIN_PRACTICE_MS = 10_000;
 /** Ten XP for each minute of practice, so the base is minutes times ten. */
 const XP_PER_MINUTE = 10;
 
+/** "double XP", the way the summary and the event say it. */
+export function xpTimes(factor: number): string {
+  if (factor === 2) {
+    return "double XP";
+  }
+  return factor === 3 ? "triple XP" : `${factor} times the XP`;
+}
+
 export interface XpRow {
   label: string;
   value: string;
@@ -51,6 +59,14 @@ export function xpRows(xp: SessionXp): XpRow[] {
   }
   if (xp.mode === "adaptive" || xp.mode === "symbols") {
     rows.push({ label: "Focus gain, up to 20", value: `+${xp.bonus}` });
+  }
+  if (xp.event !== null && xp.event_xp > 0) {
+    // The total holds the extra part, so the two give the factor the session was started with.
+    const factor = Math.round(xp.xp / (xp.xp - xp.event_xp));
+    rows.push({
+      label: `${xp.event_title ?? "Weekly event"}, ${xpTimes(factor)}`,
+      value: `+${xp.event_xp.toLocaleString("en")}`,
+    });
   }
   return rows;
 }
@@ -138,7 +154,7 @@ function amount(value: number, unit: string): string {
   return whole.toLocaleString("en");
 }
 
-function outOf(value: number, goal: number, unit: string): string {
+export function outOf(value: number, goal: number, unit: string): string {
   const text = `${amount(value, unit)} of ${amount(goal, unit)}`;
   return unit ? `${text} ${unit}` : text;
 }
@@ -395,6 +411,9 @@ export interface AchievementGroups {
   earned: Achievement[];
   inProgress: Achievement[];
   hidden: Achievement[];
+  /** How many of `total` are earned, and how many more came from events, which can be missed. */
+  count: number;
+  fromEvents: number;
   total: number;
 }
 
@@ -412,7 +431,9 @@ export function achievementGroups(items: Achievement[]): AchievementGroups {
       (item) => item.earned === null && !item.hidden && item.unit !== null,
     ),
     hidden: items.filter((item) => item.earned === null && item.hidden),
-    total: items.length,
+    count: earned.filter((item) => !item.event).length,
+    fromEvents: earned.filter((item) => item.event).length,
+    total: items.filter((item) => !item.event).length,
   };
 }
 

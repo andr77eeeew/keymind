@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { WeekEvent } from "../typing/api";
 import type { SessionPlan } from "../typing/types";
 import { useAppStore } from "./app";
 import { useReactionsStore } from "./reactions";
@@ -443,6 +444,31 @@ describe("Symbols", () => {
     expect(store.symbolSet).toBe("all");
     expect(store.symbolsBy).toBe("count");
     expect(store.symbolCount).toBe(50);
+  });
+
+  it("starts the event with the set its main task counts", async () => {
+    vi.mocked(invoke).mockResolvedValue({
+      text: "1 2",
+      source: { kind: "symbols", seed: 1, set: "digits", focus: "1" },
+      choice: { set: "digits", focus: "1", reason: "new", symbols: [] },
+      informed: true,
+    });
+    const store = useSessionStore();
+    const event = { mode: "symbols", set: "digits" } as WeekEvent;
+    await store.startEvent(event);
+    expect(invoke).toHaveBeenCalledWith(
+      "next_symbols_session",
+      expect.objectContaining({ set: "digits" }),
+    );
+    expect(store.mode).toBe("symbols");
+
+    // Any symbol counts in Symbol week, so the last set stays.
+    store.symbolSet = "brackets";
+    await store.startEvent({ ...event, set: null });
+    expect(invoke).toHaveBeenLastCalledWith(
+      "next_symbols_session",
+      expect.objectContaining({ set: "all" }),
+    );
   });
 
   it("starts with the choices of the setup screen", async () => {

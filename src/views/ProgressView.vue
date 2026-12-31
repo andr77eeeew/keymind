@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import AchievementList from "../components/AchievementList.vue";
 import AppShell from "../components/AppShell.vue";
+import EventsTab from "../components/EventsTab.vue";
 import FigureSlot from "../components/FigureSlot.vue";
 import ProgressMeter from "../components/ProgressMeter.vue";
 import QuestLines from "../components/QuestLines.vue";
@@ -9,6 +10,7 @@ import SegControl from "../components/SegControl.vue";
 import StreakFlame from "../components/StreakFlame.vue";
 import TierMark from "../components/TierMark.vue";
 import { ghostRow, resultFigure } from "../progress/challenges";
+import { eventLead } from "../progress/events";
 import {
   TIER_NAMES,
   achievementGroups,
@@ -23,17 +25,22 @@ import { useProgressStore } from "../stores/progress";
 import { useSessionStore } from "../stores/session";
 import { useSettingsStore } from "../stores/settings";
 import type { Tier } from "../typing/api";
+import { MODE_NAMES } from "../typing/remembered";
 
 const app = useAppStore();
 const progress = useProgressStore();
 const session = useSessionStore();
 const settings = useSettingsStore();
 
-const TABS: readonly { tab: ProgressTab; label: string }[] = [
+const ALL_TABS: readonly { tab: ProgressTab; label: string }[] = [
   { tab: "achievements", label: "Achievements" },
   { tab: "quests", label: "Quests" },
+  { tab: "events", label: "Events" },
   { tab: "challenges", label: "Challenges" },
 ];
+const tabs = computed(() =>
+  ALL_TABS.filter(({ tab }) => tab !== "events" || progress.eventsOn),
+);
 const TIERS: readonly Tier[] = [1, 2, 3, 4];
 
 const overview = computed(() => progress.overview);
@@ -71,6 +78,10 @@ const broken = computed(() => {
         Boolean(progress.challengeList?.error) ||
         session.playError !== null
       );
+    case "events":
+      return (
+        progress.eventsState === "error" || Boolean(progress.events?.error)
+      );
     default:
       return (
         progress.overviewState === "error" ||
@@ -82,11 +93,19 @@ const groups = computed(() => {
   const board = progress.achievements?.board;
   return board ? achievementGroups(board.items) : null;
 });
-/** The count opens the tab, once there is one. */
+/** Every achievement earned, those of events too. */
 const earnedCount = computed(() =>
   progress.achievementsState === "error"
     ? 0
     : (groups.value?.earned.length ?? 0),
+);
+/** The opening counts those that are always there to earn, so "14 of 40" never passes 40. */
+const fromEvents = computed(() => groups.value?.fromEvents ?? 0);
+const weekEvent = computed(() => progress.event);
+const eventsLead = computed(() =>
+  eventLead(
+    progress.eventsState === "error" ? null : (progress.events?.board ?? null),
+  ),
 );
 const ruleError = computed(() => progress.achievements?.error ?? null);
 const board = computed(() => overview.value?.quests ?? null);
@@ -122,12 +141,20 @@ function read(tab: ProgressTab): void {
     progress.showAchievements();
   } else if (tab === "challenges") {
     progress.showChallenges();
+  } else if (tab === "events") {
+    progress.showEvents();
   } else {
     progress.showOverview();
   }
 }
 
-onMounted(() => read(app.progressTab));
+onMounted(() => {
+  // Events may have been turned off since the tab was open.
+  if (app.progressTab === "events" && !progress.eventsOn) {
+    app.progressTab = "achievements";
+  }
+  read(app.progressTab);
+});
 watch(
   () => app.progressTab,
   (tab) => {
@@ -139,13 +166,12 @@ watch(
 </script>
 
 <template>
-  <AppShell :error="broken">
+  <AppShell :error="broken" :mode="weekEvent?.mode">
     <div class="cv">
       <div class="cv-open">
-        <!-- Events join in stage 5. -->
         <nav class="tabs" aria-label="Progress">
           <a
-            v-for="item in TABS"
+            v-for="item in tabs"
             :key="item.tab"
             class="tab"
             href="#"
@@ -158,12 +184,33 @@ watch(
           <div v-if="app.progressTab === 'achievements'" class="cv-lead">
             <p v-if="levelLabel" class="cv-label">{{ levelLabel }}</p>
             <h1 v-if="earnedCount > 0 && groups">
-              <span class="huge">{{ earnedCount }}</span>
+              <span class="huge">{{ groups.count }}</span>
               <span class="cv-headline"
                 >of {{ groups.total }} achievements earned</span
               >
             </h1>
             <h1 v-else><span class="cv-display">Achievements</span></h1>
+            <p v-if="earnedCount > 0 && fromEvents > 0" class="cv-body">
+              And {{ fromEvents }} more from
+              {{ fromEvents === 1 ? "an event" : "events" }}.
+            </p>
+          </div>
+          <div v-else-if="app.progressTab === 'events'" class="cv-lead">
+            <p class="cv-label">{{ eventsLead.label }}</p>
+            <h1>
+              <span class="cv-display">{{ eventsLead.title }}</span>
+            </h1>
+            <p v-if="eventsLead.body" class="cv-body">{{ eventsLead.body }}</p>
+            <div v-if="weekEvent" class="cv-actions">
+              <button
+                type="button"
+                class="btn btn--primary btn--big"
+                :disabled="session.starting"
+                @click="session.startEvent(weekEvent)"
+              >
+                Start a {{ MODE_NAMES[weekEvent.mode] }} session
+              </button>
+            </div>
           </div>
           <div v-else-if="app.progressTab === 'challenges'" class="cv-lead">
             <h1><span class="cv-display">Challenges</span></h1>
@@ -419,6 +466,8 @@ watch(
           </section>
         </div>
       </template>
+
+      <EventsTab v-else-if="app.progressTab === 'events'" />
 
       <div
         v-else-if="progress.overviewState === 'error'"

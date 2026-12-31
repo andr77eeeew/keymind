@@ -35,6 +35,9 @@ function xp(fields: Partial<SessionXp>): SessionXp {
     base: 31,
     bonus: 12,
     xp: 42,
+    event: null,
+    event_xp: 0,
+    event_title: null,
     new_level: null,
     achievements: [],
     earned: [],
@@ -49,6 +52,25 @@ describe("xpRows", () => {
       { label: "Accuracy 97%", value: "× 0.97" },
       { label: "Focus gain, up to 20", value: "+12" },
     ]);
+  });
+
+  it("shows the extra XP of a weekly event as its own row", () => {
+    const row = (fields: Partial<SessionXp>) => xpRows(xp(fields)).slice(-1)[0];
+    const marked = { event: "symbol-week", event_title: "Symbol week" };
+    expect(row({ ...marked, xp: 84, event_xp: 42 })).toEqual({
+      label: "Symbol week, double XP",
+      value: "+42",
+    });
+    expect(row({ ...marked, xp: 126, event_xp: 84 }).label).toBe(
+      "Symbol week, triple XP",
+    );
+    // An event that has left the file since, and a session that earned nothing.
+    expect(row({ event: "gone", xp: 84, event_xp: 42 })?.label).toBe(
+      "Weekly event, double XP",
+    );
+    expect(row({ ...marked, xp: 0, event_xp: 0 })?.label).toBe(
+      "Focus gain, up to 20",
+    );
   });
 
   it("shows a part of a minute with one decimal", () => {
@@ -364,6 +386,7 @@ function achievement(fields: Partial<Achievement>): Achievement {
     id: "achievement-level-ground",
     tier: 2,
     hidden: false,
+    event: false,
     title: "Level ground",
     text: "Bring 10 transitions under 150 ms.",
     earned: null,
@@ -422,6 +445,19 @@ describe("achievements", () => {
     expect(groups.inProgress.map((item) => item.id)).toEqual(["c"]);
     expect(groups.hidden.map((item) => item.id)).toEqual(["h"]);
     expect(groups.total).toBe(6);
+    expect(groups.count).toBe(3);
+    expect(groups.fromEvents).toBe(0);
+  });
+
+  it("lists an achievement of an event without counting it to the total", () => {
+    const earned = "2026-11-30T10:00:00Z";
+    const groups = achievementGroups([
+      achievement({ id: "a", earned }),
+      achievement({ id: "b" }),
+      achievement({ id: "event-symbol-week", earned, event: true }),
+    ]);
+    expect(groups.earned).toHaveLength(2);
+    expect([groups.count, groups.fromEvents, groups.total]).toEqual([1, 1, 2]);
   });
 
   it("dates an achievement, with the year only when it is not this one", () => {

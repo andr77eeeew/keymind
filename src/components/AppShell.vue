@@ -36,7 +36,7 @@ const levelText = computed(() =>
 const streak = computed(() => progress.overview?.streak ?? null);
 
 const props = defineProps<{
-  /** The mode that is chosen or pointed at, on a screen that offers modes. */
+  /** The mode that is chosen or pointed at, on a screen that offers modes, or the mode of an event. */
   mode?: Mode | null;
   /** The screen shows an error, so its figure does too. */
   error?: boolean;

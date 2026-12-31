@@ -18,6 +18,7 @@ import {
   type LangCount,
   type LastSetupRow,
   type StatsStatus,
+  type WeekEvent,
 } from "../typing/api";
 import { CODE_LANGS } from "../typing/code";
 import {
@@ -442,6 +443,26 @@ export const useSessionStore = defineStore("session", () => {
     await start();
   }
 
+  /**
+   * Starts the mode of the weekly event with its last setup. A main task that counts one set of
+   * symbols changes the set, because the last one would hardly move it.
+   */
+  async function startEvent(event: WeekEvent): Promise<void> {
+    const choice = [home.value.primary, ...home.value.others].find(
+      (entry) => entry.used.mode === event.mode,
+    );
+    if (choice === undefined) {
+      app.go("setup");
+      return;
+    }
+    const { used: entry } = choice;
+    const source =
+      event.set !== null && entry.source.kind === "symbols"
+        ? { ...entry.source, set: event.set }
+        : entry.source;
+    await startChoice({ ...choice, used: { ...entry, source } });
+  }
+
   /** Starts a challenge from the Challenges tab, which shows a failure. */
   async function startChallenge(challenge: ChallengeStart): Promise<void> {
     starting.value = true;
@@ -799,6 +820,7 @@ export const useSessionStore = defineStore("session", () => {
     start,
     startChoice,
     startTest,
+    startEvent,
     startChallenge,
     raceGhost,
     begin,

@@ -22,6 +22,7 @@ import {
   streakKept,
   xpRows,
 } from "../progress/words";
+import { mainMeter } from "../progress/events";
 import { useAppStore } from "../stores/app";
 import { useBrainStore } from "../stores/brain";
 import { useProgressStore } from "../stores/progress";
@@ -154,6 +155,9 @@ const goals = computed(() => {
     : null;
   if (quest) {
     meters.push(quest);
+  }
+  if (progress.event) {
+    meters.push(mainMeter(progress.event));
   }
   return {
     meters,

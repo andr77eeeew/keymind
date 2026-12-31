@@ -6,7 +6,9 @@ import AppShell from "../components/AppShell.vue";
 import FigureSlot from "../components/FigureSlot.vue";
 import SegControl from "../components/SegControl.vue";
 import { useModePreview } from "../components/modePreview";
+import { extraXp } from "../progress/events";
 import { useAppStore } from "../stores/app";
+import { useProgressStore } from "../stores/progress";
 import { useSessionStore } from "../stores/session";
 import { useSettingsStore } from "../stores/settings";
 import { CODE_LANGS, folderLangs } from "../typing/code";
@@ -24,6 +26,7 @@ import type { Mode } from "../typing/types";
 
 const app = useAppStore();
 const session = useSessionStore();
+const progress = useProgressStore();
 const settings = useSettingsStore();
 const { pointed, point } = useModePreview();
 
@@ -107,6 +110,10 @@ const keep = useTemplateRef<HTMLButtonElement[]>("keep");
 const confirming = ref<string | null>(null);
 
 const panel = computed(() => PANELS[session.mode]);
+/** The event of this week, while its mode is the open one. */
+const event = computed(() =>
+  progress.event?.mode === session.mode ? progress.event : null,
+);
 const indentNote = computed(() =>
   settings.settings.code_indents === "auto"
     ? "Enter moves you past the indent. Settings can make you type it."
@@ -260,6 +267,7 @@ watch(
 );
 
 onMounted(() => {
+  progress.showEvents();
   // Only a sentence depends on it, so a failure simply leaves the sentence out.
   brainNext(localDate(new Date()))
     .then((choice) => {
@@ -332,6 +340,10 @@ function confirmDelete(id: string): void {
           <header class="setup__h">
             <h2>{{ panel.title }}</h2>
             <p>{{ panel.text }}</p>
+            <p v-if="event">
+              {{ event.title }}.
+              <mark class="mark">{{ extraXp(event) }} until Sunday</mark>
+            </p>
           </header>
           <div class="setup__b">
             <p v-if="session.mode === 'adaptive'" class="setup__none">

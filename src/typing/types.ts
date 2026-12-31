@@ -42,6 +42,8 @@ export interface Settings {
   goal_minutes: number;
   /** Sessions a week, 1 to 100. */
   goal_sessions: number;
+  /** Weekly events, their tab and their extra XP (ADR-0020). Means nothing in the clean mode. */
+  events: boolean;
   code_indents: CodeIndents;
   /** Only means something for typed indents. */
   code_indent_with: CodeIndentWith;
@@ -156,6 +158,8 @@ export interface SessionStarted extends SessionEvent {
   challenge?: ChallengeRun;
   /** The session this one raced. */
   ghost?: string;
+  /** The weekly event that gives it extra XP. The core writes it, whatever the window sends. */
+  event?: { id: string; xp: number };
 }
 
 export interface KeystrokeEvent extends SessionEvent {
