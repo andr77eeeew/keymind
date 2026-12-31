@@ -267,7 +267,21 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
         },
     )
     .map_err(AppError::Storage)?;
-    let trainer = brain::trainer::Trainer::start(projector.clone()).map_err(AppError::Storage)?;
+    let content = Arc::new(generator::ContentStore::new(content_dir));
+    let (trainer_content, trainer_handle) = (content.clone(), app.handle().clone());
+    let trainer = brain::trainer::Trainer::start(
+        projector.clone(),
+        move || {
+            let words = trainer_content.words().ok()?;
+            Some(brain::gram::Language::new(
+                &words[..words.len().min(generator::adaptive::POOL)],
+            ))
+        },
+        move || {
+            let _ = trainer_handle.emit("brain-learned", ());
+        },
+    )
+    .map_err(AppError::Storage)?;
     Ok(commands::AppState {
         paths,
         journal,
@@ -275,7 +289,7 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
         sync,
         trainer,
         recent,
-        content: Arc::new(generator::ContentStore::new(content_dir)),
+        content,
         rules,
         settings,
     })

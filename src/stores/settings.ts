@@ -16,6 +16,8 @@ const DEFAULTS: Settings = {
   live_figures: true,
   theme_chosen: false,
   letters: "gradual",
+  ml_brain: true,
+  compare_brains: true,
   test_done: false,
   gamification: true,
   reward_animations: true,

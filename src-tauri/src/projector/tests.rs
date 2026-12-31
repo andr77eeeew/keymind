@@ -9,7 +9,7 @@ use super::queries::{self, dump, overview};
 use super::*;
 use crate::journal::event::{
     ChallengeRule, ChallengeRun, KeyKind, Keystroke, Recipe, RewardGranted, RewardKind,
-    SessionEnded, SessionStarted, TextSource,
+    SessionEnded, SessionStarted, Shares, TextSource,
 };
 use crate::journal::{Event, EventBody, JournalService};
 use crate::rules::calendar::{Period, parse_day};
@@ -550,7 +550,10 @@ fn adaptive_source(before: f64) -> TextSource {
         before: [("a".to_owned(), before)].into_iter().collect(),
         ..Recipe::default()
     };
-    TextSource::Adaptive { seed: 1, recipe }
+    TextSource::Adaptive {
+        seed: 1,
+        recipe: Box::new(recipe),
+    }
 }
 
 /// `count` correct presses of `a`, `step` ms apart.
@@ -561,6 +564,90 @@ fn typed(sid: &str, ts: &str, mode: &str, source: TextSource, count: u64, step: 
     }
     events.push(end_event(sid, count + 2, count as f64 * step, "completed"));
     events
+}
+
+#[test]
+fn the_history_of_the_decision_model_names_sides_targets_and_practice() {
+    let ml = |focus: &str, compare| TextSource::Adaptive {
+        seed: 1,
+        recipe: Box::new(Recipe {
+            v: 2,
+            brain: "ml".to_owned(),
+            compare,
+            letters: "etaoin".to_owned(),
+            focus: focus.to_owned(),
+            shares: Some(Shares {
+                focus: 0.8,
+                review: 0.1,
+            }),
+            targets: vec![focus.to_owned()],
+            ..Recipe::default()
+        }),
+    };
+    let at = |hour: u32| format!("2026-11-05T{hour}:00:00+02:00");
+    let mut events = typed(
+        "rules",
+        &at(10),
+        "adaptive",
+        adaptive_source(300.0),
+        30,
+        300.0,
+    );
+    events.extend(typed(
+        "pair",
+        &at(11),
+        "adaptive",
+        ml("aa", true),
+        40,
+        300.0,
+    ));
+    // Too short to have practised anything, but it had its turn.
+    events.extend(typed("short", &at(12), "adaptive", ml("a", true), 5, 300.0));
+    let words = TextSource::Words {
+        seed: 1,
+        pool: 1000,
+        count: Some(10),
+        seconds: None,
+    };
+    events.extend(typed("words", &at(13), "words", words, 50, 200.0));
+    let (_dir, projector) = projected(&events);
+    let connection = projector.connection();
+
+    let standing = super::history::standing(connection, "en-qwerty").unwrap();
+    assert_eq!(
+        (standing.sessions, standing.last_sid.as_str()),
+        (3, "short")
+    );
+    assert_eq!((standing.started.ml, standing.started.heuristic), (2, 0));
+    let of: Vec<_> = standing
+        .trained
+        .iter()
+        .map(|s| {
+            (
+                s.sid.as_str(),
+                s.target.to_string(),
+                s.side.name(),
+                s.compared,
+            )
+        })
+        .collect();
+    assert_eq!(
+        of,
+        vec![
+            ("rules", "a".to_owned(), "heuristic", false),
+            ("pair", "aa".to_owned(), "ml", true),
+        ]
+    );
+    // Version 1 has no shares: they were fixed, and nothing was due.
+    assert_eq!(standing.trained[0].shares.focus, 0.6);
+    assert_eq!(standing.trained[0].shares.review, 0.0);
+    assert_eq!(standing.trained[1].shares.focus, 0.8);
+
+    let typed = super::history::typed(connection, "en-qwerty").unwrap();
+    assert_eq!((typed.days.len(), typed.practice.len()), (1, 1));
+    let presses = |day: &crate::brain::student::PracticeDay| day.pairs[0].1.presses;
+    assert_eq!(presses(&typed.days[0]) - presses(&typed.practice[0]), 49);
+    assert!(typed.factors.contains_key(&typed.days[0].day));
 }
 
 #[test]

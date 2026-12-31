@@ -31,6 +31,10 @@ export interface Settings {
   live_figures: boolean;
   theme_chosen: boolean;
   letters: LetterPolicy;
+  /** The learned model may choose adaptive sessions once its check passed (ADR-0031). */
+  ml_brain: boolean;
+  /** It takes turns with the heuristic, so their results can be compared. */
+  compare_brains: boolean;
   test_done: boolean;
   /** Off is the clean mode: no XP, levels or rewards anywhere. */
   gamification: boolean;
@@ -74,15 +78,23 @@ export type ReminderWhen = "fixed" | "smart";
 /** Mirrors `journal::event::Recipe`. */
 export interface Recipe {
   v: number;
+  /** `heuristic` or `ml`. */
   brain: string;
+  /** Chance decided between the two (ADR-0031). */
+  compare?: boolean;
   letters: string;
+  /** A letter, or two for a transition. */
   focus: string;
+  /** Recipes of version 2, from 0 to 1. */
+  shares?: { focus: number; review: number };
   review?: string[];
   words: number;
   /** The focus key first, then transitions into it. Early recipes have none. */
   targets?: string[];
   /** Estimates at the start, only for targets with enough samples to know. */
   before: Record<string, number>;
+  /** What spoke for the choice of the learned model. */
+  why?: Record<string, number>;
 }
 
 export type TextSource =

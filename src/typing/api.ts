@@ -231,11 +231,17 @@ export type BrainReason = "new" | "slow" | "errors";
 
 /** Mirrors `brain::heuristic::Choice`. */
 export interface BrainChoice {
+  brain: "heuristic" | "ml";
+  /** Chance decided between the two, so the session counts in their comparison (ADR-0031). */
+  compare: boolean;
   letters: { open: string[]; next: string | null; new: string[] };
+  /** A letter, or two for a transition. */
   focus: string;
   reason: BrainReason;
   targets: BrainTarget[];
   review: BrainTarget[];
+  /** What spoke for the choice of the learned model, as shares of the time of its target. */
+  why: Record<string, number>;
   /** Every open letter, in the order it opened. */
   open_keys: BrainTarget[];
   chars_per_minute: number;
@@ -445,6 +451,11 @@ export function onStatsStatus(
   handler: (status: StatsStatus) => void,
 ): Promise<() => void> {
   return listen<StatsStatus>("stats-status", (event) => handler(event.payload));
+}
+
+/** A training is over, so the next session may be another one. Returns a function that stops. */
+export function onBrainLearned(handler: () => void): Promise<() => void> {
+  return listen("brain-learned", () => handler());
 }
 
 /** Mirrors `rules::levels::Level`. */

@@ -17,6 +17,7 @@ import {
   onLaunchAction,
   onReward,
   onSettingsChanged,
+  onBrainLearned,
   onStatsStatus,
   takeLaunchAction,
   type StatsStatus,
@@ -47,6 +48,7 @@ const settings = useSettingsStore();
 
 let stopListening: (() => void) | null = null;
 let stopStatus: (() => void) | null = null;
+let stopBrain: (() => void) | null = null;
 let stopRewards: (() => void) | null = null;
 let stopDays: (() => void) | null = null;
 let stopLaunch: (() => void) | null = null;
@@ -103,6 +105,7 @@ onMounted(async () => {
         deliver(status);
       }
     });
+    stopBrain = await onBrainLearned(brain.learned);
     stopRewards = await onReward((reward) => progress.rewardArrived(reward));
     stopDays = await onDayCounted((days) => progress.dayCounted(days));
     stopLaunch = await onLaunchAction(() => void followTray());
@@ -222,6 +225,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("focus", progress.windowUsed);
   stopListening?.();
   stopStatus?.();
+  stopBrain?.();
   stopRewards?.();
   stopDays?.();
   stopLaunch?.();

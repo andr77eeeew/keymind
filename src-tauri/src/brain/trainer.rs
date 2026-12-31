@@ -1,4 +1,4 @@
-//! Fits the trees in the background after each session (ADR-0030).
+//! Fits the trees and the decision model in the background after each session (ADR-0030, ADR-0031).
 //!
 //! The model lives in memory only. It follows from the tables alone and takes less than a second, so a
 //! file would save little and could disagree with the journal. Until it is ready the brain works as
@@ -9,10 +9,11 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::LAYOUT;
-use super::check::{Learned, learn};
-use super::student::PracticeDay;
+use super::gram::Language;
+use super::next::{Model, Typed};
 use crate::projector::ProjectorService;
-use crate::projector::history::practice_days;
+use crate::projector::history::{standing, typed};
+use crate::rules::calendar::today;
 
 /// A session that sends no keys for this long is paused or gone, and no longer holds training back.
 const QUIET: Duration = Duration::from_secs(120);
@@ -29,7 +30,11 @@ struct Shared {
     projector: ProjectorService,
     work: Mutex<Work>,
     changed: Condvar,
-    learned: Mutex<Option<Arc<Learned>>>,
+    learned: Mutex<Option<Arc<Model>>>,
+    /// `None` when the word list is not readable.
+    language: Box<dyn Fn() -> Option<Language> + Send + Sync>,
+    /// Told after each training, so a screen that shows the next session reads it again.
+    done: Box<dyn Fn() + Send + Sync>,
 }
 
 /// Nothing that these locks guard can be left half done, so a panic elsewhere does not matter.
@@ -45,7 +50,11 @@ pub struct Trainer {
 
 impl Trainer {
     /// Starts the thread and the first training.
-    pub fn start(projector: ProjectorService) -> std::io::Result<Self> {
+    pub fn start(
+        projector: ProjectorService,
+        language: impl Fn() -> Option<Language> + Send + Sync + 'static,
+        done: impl Fn() + Send + Sync + 'static,
+    ) -> std::io::Result<Self> {
         let shared = Arc::new(Shared {
             projector,
             work: Mutex::new(Work {
@@ -54,6 +63,8 @@ impl Trainer {
             }),
             changed: Condvar::new(),
             learned: Mutex::default(),
+            language: Box::new(language),
+            done: Box::new(done),
         });
         let thread_shared = shared.clone();
         thread::Builder::new()
@@ -70,7 +81,7 @@ impl Trainer {
     }
 
     /// The latest training. `None` until the first one is over.
-    pub fn learned(&self) -> Option<Arc<Learned>> {
+    pub fn learned(&self) -> Option<Arc<Model>> {
         open(&self.shared.learned).clone()
     }
 
@@ -130,32 +141,39 @@ impl Shared {
             return;
         }
         // When the read fails, the model of the last session is still good.
-        let Ok(days) = self
+        let read = self
             .projector
-            .read(|connection| practice_days(connection, LAYOUT))
-        else {
+            .read(|connection| Ok((typed(connection, LAYOUT)?, standing(connection, LAYOUT)?)));
+        let (Ok((typed, standing)), Some(language)) = (read, (self.language)()) else {
             return;
         };
-        let extent = Extent::of(&days);
+        let extent = Extent::of(&typed, standing.sessions);
         if last.replace(extent) != Some(extent) {
-            *open(&self.learned) = Some(Arc::new(learn(&days)));
+            let model = Model::train(typed, standing.trained, &language, extent.today);
+            *open(&self.learned) = Some(Arc::new(model));
+            (self.done)();
         }
     }
 }
 
-/// How much was typed. The journal only grows, so the same amount is the same history.
+/// How much was typed. The journal only grows, so the same amount is the same history. A new day
+/// counts too, because it may complete the seven days after a session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Extent {
+    today: i32,
+    sessions: u32,
     days: usize,
     presses: i64,
     time_us: i64,
 }
 
 impl Extent {
-    fn of(days: &[PracticeDay]) -> Self {
-        let counts = || days.iter().flat_map(|day| &day.pairs).map(|(_, c)| c);
+    fn of(typed: &Typed, sessions: u32) -> Self {
+        let counts = || typed.days.iter().flat_map(|day| &day.pairs).map(|(_, c)| c);
         Self {
-            days: days.len(),
+            today: today().to_julian_day(),
+            sessions,
+            days: typed.days.len(),
             presses: counts().map(|c| c.presses).sum(),
             time_us: counts().map(|c| c.sum_us).sum(),
         }
@@ -173,6 +191,10 @@ mod tests {
 
     fn service(root: &Path) -> ProjectorService {
         ProjectorService::start(&root.join("d.sqlite"), &root.join("journal"), |_| {}).unwrap()
+    }
+
+    fn start(root: &Path) -> std::io::Result<Trainer> {
+        Trainer::start(service(root), || Some(Language::default()), || {})
     }
 
     fn write(root: &Path, day: &str) {
@@ -198,7 +220,7 @@ mod tests {
     fn it_learns_at_the_start_and_after_a_session_but_never_during_one() {
         let dir = tempfile::tempdir().unwrap();
         write(dir.path(), "2026-11-05");
-        let trainer = Trainer::start(service(dir.path())).unwrap();
+        let trainer = start(dir.path()).unwrap();
         assert!(until(&trainer, 1));
 
         write(dir.path(), "2026-11-07");
@@ -218,7 +240,7 @@ mod tests {
     fn a_session_that_added_nothing_to_learn_from_changes_nothing() {
         let dir = tempfile::tempdir().unwrap();
         write(dir.path(), "2026-11-05");
-        let trainer = Trainer::start(service(dir.path())).unwrap();
+        let trainer = start(dir.path()).unwrap();
         assert!(until(&trainer, 1));
         let first = trainer.learned().unwrap();
         trainer.session_ended();

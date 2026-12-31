@@ -90,6 +90,11 @@ impl Speeds {
         self.keys.get(&key).copied().unwrap_or(self.general)
     }
 
+    /// All keys together.
+    pub fn general(&self) -> Prior {
+        self.general
+    }
+
     /// The speed of a key against the general one.
     fn relative(&self, key: char) -> f64 {
         self.of(key).ms / self.general.ms
@@ -119,6 +124,10 @@ impl State {
             .iter()
             .filter_map(|(key, folding)| Some((*key, folding.trace.as_ref()?)));
         Speeds::new(traces, today)
+    }
+
+    pub fn key(&self, key: char) -> Option<&Trace> {
+        self.keys.get(&key)?.trace.as_ref()
     }
 
     pub fn pair(&self, pair: Pair) -> Option<&Trace> {

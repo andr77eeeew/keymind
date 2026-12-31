@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { ref, shallowRef } from "vue";
+import { ref, shallowRef, watch } from "vue";
 import { localDate } from "../stats/trends";
 import {
   brainNext,
@@ -10,11 +10,13 @@ import {
   type StatsStatus,
 } from "../typing/api";
 import { useAppStore } from "./app";
+import { useSettingsStore } from "./settings";
 import type { ReadState } from "./stats";
 
 /** What Home and the Brain screen show about the next session, and the targets of the last one. */
 export const useBrainStore = defineStore("brain", () => {
   const app = useAppStore();
+  const settings = useSettingsStore();
 
   const next = shallowRef<BrainView | null>(null);
   const nextState = ref<ReadState>("loading");
@@ -115,6 +117,25 @@ export const useBrainStore = defineStore("brain", () => {
     void readEnded();
   }
 
+  /** The next session may be another one: the brain learned something. */
+  function learned(): void {
+    nextStale = true;
+    if (app.screen === "home" || app.screen === "brain") {
+      showNext();
+    }
+  }
+
+  // So it may after a change of what the brain is allowed to do.
+  watch(
+    [
+      () => settings.settings.letters,
+      () => settings.settings.ml_brain,
+      () => settings.settings.compare_brains,
+    ],
+    learned,
+    { flush: "sync" },
+  );
+
   function statusChanged(status: StatsStatus): void {
     if (status.state === "idle") {
       nextStale = true;
@@ -152,6 +173,7 @@ export const useBrainStore = defineStore("brain", () => {
     endedState,
     showNext,
     followEnded,
+    learned,
     statusChanged,
   };
 });

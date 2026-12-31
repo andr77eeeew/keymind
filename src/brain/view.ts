@@ -92,7 +92,35 @@ export function targetGain(
   return { gram: focus.gram, text: `${signed(change)} ms` };
 }
 
-/** Why the focus key was chosen, with the number the choice rests on. */
+/** What each number of the learned model says for a target, by its name in the recipe. */
+const ML_REASONS: Record<string, string> = {
+  slow: "it is slow for you",
+  surprise: "it is slower than the keys around it suggest",
+  errors: "it goes wrong often",
+  common: "it is common in English",
+  rested: "it has not been in focus for a while",
+  unsure: "the brain has little recent data on it",
+};
+
+/** What spoke most for the target of the learned model. */
+function mlReason(view: BrainView): string | null {
+  const reasons = Object.entries(view.why)
+    .filter(([name, part]) => part > 0 && name in ML_REASONS)
+    .sort(([, a], [, b]) => b - a);
+  return reasons.length > 0 ? ML_REASONS[reasons[0][0]] : null;
+}
+
+/** "Chosen by ML, A/B session". */
+export function chosenBy(view: BrainView): string {
+  const who = view.brain === "ml" ? "Chosen by ML" : "Chosen by the heuristic";
+  return view.compare ? `${who}, A/B session` : who;
+}
+
+export function isPair(view: BrainView): boolean {
+  return [...view.focus].length > 1;
+}
+
+/** Why the focus was chosen, with the number the choice rests on. */
 export function whyLine(view: BrainView): string {
   const focus = view.targets[0];
   const key = view.focus;
@@ -100,6 +128,12 @@ export function whyLine(view: BrainView): string {
     return `The brain starts with ${key}.`;
   }
   const { estimate } = focus;
+  if (view.brain === "ml") {
+    const reason = mlReason(view);
+    return reason === null
+      ? `${key} takes about ${ms(estimate.ms)}. ML tries it to learn whether it helps.`
+      : `${key} takes about ${ms(estimate.ms)}. What spoke most for it: ${reason}.`;
+  }
   const bar = view.bar;
   switch (view.reason) {
     case "new":
@@ -117,10 +151,20 @@ export function whyLine(view: BrainView): string {
   }
 }
 
+/** The model does not go for the weakest key, but for what past sessions say is worth the time. */
+function mlHeadline(view: BrainView): string {
+  return isPair(view)
+    ? "a transition worth training now"
+    : "a key worth training now";
+}
+
 /** What the Brain screen says about the key in focus, after the key itself. */
 export function brainHeadline(view: BrainView): string {
   if (!view.known) {
     return "the most frequent letter";
+  }
+  if (view.brain === "ml") {
+    return mlHeadline(view);
   }
   if (view.reason !== "new") {
     return "the weakest open key";
@@ -132,6 +176,9 @@ export function brainHeadline(view: BrainView): string {
 
 /** What Home says about the key in focus, after the key itself. */
 function focusHeadline(view: BrainView): string {
+  if (view.brain === "ml") {
+    return mlHeadline(view);
+  }
   if (view.reason !== "new") {
     return "your weakest key right now";
   }
@@ -158,6 +205,37 @@ export function nextLead(state: ReadState, view: BrainView | null): Lead {
       state === "error"
         ? "Your statistics could not be read, so the brain starts from the most frequent letters."
         : "The brain is still reading your statistics.",
+  };
+}
+
+export interface BrainNote {
+  title: string;
+  text: string;
+}
+
+/** Who picks the sessions at the moment, and when that changes. `ml` is the switch in Settings. */
+export function brainNote(view: BrainView, ml: boolean): BrainNote {
+  if (!ml) {
+    return {
+      title: "ML is off",
+      text: "Simple rules pick each session: the weakest open key is in focus, and letters open by frequency. Switch the ML brain on in Settings to let a learned model take part.",
+    };
+  }
+  if (view.compare) {
+    return {
+      title: "ML and the heuristic take turns",
+      text: "Chance decides which of them picks a session. How much faster its target gets over the next seven days shows which of them helps you more.",
+    };
+  }
+  if (view.brain === "ml") {
+    return {
+      title: "On the learned model",
+      text: "It picks each session from what earlier ones did for their targets. The comparison with the heuristic is off in Settings.",
+    };
+  }
+  return {
+    title: "Still on the heuristic",
+    text: "Simple rules pick each session: the weakest open key is in focus, and letters open by frequency. A learned model takes part while it forecasts your typing better than they do, which takes at least 21 days of practice.",
   };
 }
 

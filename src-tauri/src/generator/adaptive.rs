@@ -1,8 +1,9 @@
 //! The text of an adaptive session, from the brain's recipe. See ADR-0011.
 //!
 //! The text is never journaled. The seed, the recipe and the content version give it again, so
-//! every rule here is part of recipe version 1: a change of rules needs a new version that keeps
-//! the old rules for old recipes.
+//! every rule here belongs to a version of the recipe: a change of rules needs a new version that
+//! keeps the old rules for old recipes. Version 1 trains a letter with fixed shares. Version 2 may
+//! also train a transition, and carries its shares (ADR-0031).
 
 use std::collections::HashSet;
 
@@ -11,6 +12,7 @@ use rand_chacha::rand_core::SeedableRng;
 
 use super::below;
 use super::markov::Chain;
+use crate::journal::event::Shares;
 
 /// Real words come from this many most frequent ones.
 pub const POOL: usize = 5000;
@@ -18,6 +20,11 @@ pub const POOL: usize = 5000;
 pub const MIN_CHOICE: usize = 100;
 pub const FOCUS_SHARE: f64 = 0.6;
 pub const REVIEW_SHARE: f64 = 0.25;
+/// What version 1 and the heuristic always take.
+pub const USUAL_SHARES: Shares = Shares {
+    focus: FOCUS_SHARE,
+    review: REVIEW_SHARE,
+};
 /// The session is about this long at the current speed.
 pub const MINUTES: f64 = 3.0;
 pub const MIN_WORDS: u32 = 30;
@@ -112,9 +119,16 @@ enum Slot {
     General,
 }
 
-/// The text: shares of words with the focus key and with what is due, the rest general, in a
-/// random order, never the same word twice in a row.
-pub fn compose(choice: &[String], focus: char, review: &[String], words: u32, seed: u32) -> String {
+/// The text: shares of words with the focus and with what is due, the rest general, in a random
+/// order, never the same word twice in a row.
+pub fn compose(
+    choice: &[String],
+    focus: &str,
+    review: &[String],
+    shares: Shares,
+    words: u32,
+    seed: u32,
+) -> String {
     if choice.is_empty() || words == 0 {
         return String::new();
     }
@@ -134,8 +148,8 @@ pub fn compose(choice: &[String], focus: char, review: &[String], words: u32, se
             (total as f64 * part).round() as usize
         }
     };
-    let focus_slots = share(FOCUS_SHARE, &with_focus);
-    let review_slots = share(REVIEW_SHARE, &with_review).min(total - focus_slots);
+    let focus_slots = share(shares.focus, &with_focus);
+    let review_slots = share(shares.review, &with_review).min(total - focus_slots);
     let mut slots: Vec<Slot> = Vec::with_capacity(total);
     slots.extend(std::iter::repeat_n(Slot::Focus, focus_slots));
     slots.extend(std::iter::repeat_n(Slot::Review, review_slots));
@@ -168,17 +182,19 @@ pub fn compose(choice: &[String], focus: char, review: &[String], words: u32, se
 }
 
 /// The whole text of a recipe.
+#[allow(clippy::too_many_arguments)] // Each one is a separate input of a pure function.
 pub fn text(
     words: &[String],
     chain: &Chain,
     letters: &[char],
-    focus: char,
+    focus: &str,
     review: &[String],
+    shares: Shares,
     count: u32,
     seed: u32,
 ) -> String {
     let choice = choice(words, chain, letters, seed);
-    compose(&choice, focus, review, count, seed)
+    compose(&choice, focus, review, shares, count, seed)
 }
 
 #[cfg(test)]
@@ -197,7 +213,7 @@ mod tests {
     #[test]
     fn only_open_letters_appear() {
         let (words, chain) = shipped();
-        let text = text(&words, &chain, &START, 'e', &[], 150, 3);
+        let text = text(&words, &chain, &START, "e", &[], USUAL_SHARES, 150, 3);
         assert!(
             text.chars().all(|c| c == ' ' || START.contains(&c)),
             "{text}"
@@ -222,7 +238,7 @@ mod tests {
     fn the_focus_key_fills_its_share() {
         let (words, chain) = shipped();
         let letters: Vec<char> = "etaoinsrhl".chars().collect();
-        let text = text(&words, &chain, &letters, 'l', &[], 100, 5);
+        let text = text(&words, &chain, &letters, "l", &[], USUAL_SHARES, 100, 5);
         let with_focus = text.split(' ').filter(|w| w.contains('l')).count();
         assert!(with_focus >= 60, "{with_focus}");
         assert!(with_focus < 100);
@@ -233,7 +249,7 @@ mod tests {
         let (words, chain) = shipped();
         let letters: Vec<char> = "etaoinsrhl".chars().collect();
         let review = vec!["sh".to_owned()];
-        let text = text(&words, &chain, &letters, 'l', &review, 100, 5);
+        let text = text(&words, &chain, &letters, "l", &review, USUAL_SHARES, 100, 5);
         let with_review = text.split(' ').filter(|w| w.contains("sh")).count();
         assert!(with_review >= 25, "{with_review}");
     }
@@ -241,7 +257,7 @@ mod tests {
     #[test]
     fn a_word_never_repeats_right_away() {
         let (words, chain) = shipped();
-        let text = text(&words, &chain, &START, 'e', &[], 150, 11);
+        let text = text(&words, &chain, &START, "e", &[], USUAL_SHARES, 150, 11);
         let drawn: Vec<&str> = text.split(' ').collect();
         assert!(drawn.windows(2).all(|pair| pair[0] != pair[1]));
     }
@@ -249,9 +265,15 @@ mod tests {
     #[test]
     fn the_same_recipe_gives_the_same_text() {
         let (words, chain) = shipped();
-        let a = text(&words, &chain, &START, 'e', &[], 60, 42);
-        assert_eq!(a, text(&words, &chain, &START, 'e', &[], 60, 42));
-        assert_ne!(a, text(&words, &chain, &START, 'e', &[], 60, 43));
+        let a = text(&words, &chain, &START, "e", &[], USUAL_SHARES, 60, 42);
+        assert_eq!(
+            a,
+            text(&words, &chain, &START, "e", &[], USUAL_SHARES, 60, 42)
+        );
+        assert_ne!(
+            a,
+            text(&words, &chain, &START, "e", &[], USUAL_SHARES, 60, 43)
+        );
     }
 
     #[test]
@@ -263,9 +285,26 @@ mod tests {
             .collect();
         let chain = Chain::train(&list);
         assert_eq!(
-            text(&list, &chain, &START, 'o', &[], 8, 42),
+            text(&list, &chain, &START, "o", &[], USUAL_SHARES, 8, 42),
             EXPECTED_RECIPE_42
         );
+    }
+
+    #[test]
+    fn a_transition_fills_the_share_it_is_given() {
+        let (words, chain) = shipped();
+        let letters: Vec<char> = ('a'..='z').collect();
+        let count = |focus: f64| {
+            let shares = Shares { focus, review: 0.0 };
+            let review = vec!["sh".to_owned()];
+            text(&words, &chain, &letters, "th", &review, shares, 100, 5)
+                .split(' ')
+                .filter(|w| w.contains("th"))
+                .count()
+        };
+        // A few general words have it by chance.
+        assert!((40..50).contains(&count(0.4)), "{}", count(0.4));
+        assert!((80..90).contains(&count(0.8)), "{}", count(0.8));
     }
 
     const EXPECTED_RECIPE_42: &str = "ten on eat note noten note ton on";

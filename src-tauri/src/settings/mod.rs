@@ -207,6 +207,10 @@ pub struct Settings {
     /// already set writes no event, so the theme alone cannot tell.
     pub theme_chosen: bool,
     pub letters: LetterPolicy,
+    /// The decision model may choose adaptive sessions once its check passed (ADR-0031).
+    pub ml_brain: bool,
+    /// It takes turns with the heuristic, so their results can be compared.
+    pub compare_brains: bool,
     /// The first-launch test is done, taken or skipped. A test that was typed also leaves a
     /// session, but a skipped one leaves only this.
     pub test_done: bool,
@@ -267,6 +271,8 @@ impl Default for Settings {
             live_figures: true,
             theme_chosen: false,
             letters: LetterPolicy::default(),
+            ml_brain: true,
+            compare_brains: true,
             test_done: false,
             gamification: true,
             reward_animations: true,
@@ -646,6 +652,7 @@ mod tests {
         assert_eq!(settings.value_of("quiet_from"), json!("22:00"));
         assert_eq!(settings.value_of("quiet_to"), json!("08:00"));
         assert!(settings.tips);
+        assert!(settings.ml_brain && settings.compare_brains);
     }
 
     #[test]

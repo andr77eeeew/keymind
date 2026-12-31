@@ -1,6 +1,6 @@
 # ADR-0010: Student model and heuristic
 
-- Status: accepted
+- Status: accepted. Since ADR-0031 a decision model takes turns with the heuristic
 - Date: 2026-11-06
 
 ## Context

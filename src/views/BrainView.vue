@@ -4,6 +4,9 @@ import AppShell from "../components/AppShell.vue";
 import FigureSlot from "../components/FigureSlot.vue";
 import {
   brainHeadline,
+  brainNote,
+  chosenBy,
+  isPair,
   lastTyped,
   letterRows,
   lettersLine,
@@ -15,6 +18,7 @@ import { localDate } from "../stats/trends";
 import { useAppStore } from "../stores/app";
 import { useBrainStore } from "../stores/brain";
 import { useSessionStore } from "../stores/session";
+import { useSettingsStore } from "../stores/settings";
 import { useStatsStore } from "../stores/stats";
 
 /** The marker of a letter. The words under it say the same, so colour is never alone. */
@@ -28,11 +32,18 @@ const TONES: Record<LetterState, string | null> = {
 const app = useAppStore();
 const brain = useBrainStore();
 const session = useSessionStore();
+const settings = useSettingsStore();
 const stats = useStatsStore();
 const primary = useTemplateRef<HTMLButtonElement>("primary");
 
 const view = computed(() => (brain.nextState === "ready" ? brain.next : null));
-const pairs = computed(() => view.value?.targets.slice(1) ?? []);
+/** After a transition comes its second key, which needs no list. */
+const pairs = computed(() =>
+  view.value === null || isPair(view.value) ? [] : view.value.targets.slice(1),
+);
+const note = computed(() =>
+  view.value ? brainNote(view.value, settings.settings.ml_brain) : null,
+);
 const recipe = computed(() => (view.value ? recipeLines(view.value) : []));
 const letters = computed(() => (view.value ? letterRows(view.value) : []));
 const opens = computed(() => (view.value ? lettersLine(view.value) : null));
@@ -97,7 +108,7 @@ onMounted(() => {
           <FigureSlot align="end" />
           <p class="cv-label">
             In focus
-            <mark class="mark" data-tone="lilac">Chosen by the heuristic</mark>
+            <mark class="mark" data-tone="lilac">{{ chosenBy(view) }}</mark>
           </p>
           <h1>
             <span class="huge">{{ view.focus }}</span>
@@ -201,13 +212,9 @@ onMounted(() => {
         </section>
         <section>
           <header class="cv-h">
-            <h2 class="cv-label">Still on the heuristic</h2>
+            <h2 class="cv-label">{{ note?.title }}</h2>
           </header>
-          <p>
-            For now simple rules pick each session: the weakest open key is in
-            focus, and letters open by frequency. A learned model comes later,
-            and it has to beat these rules before it takes over.
-          </p>
+          <p>{{ note?.text }}</p>
         </section>
       </div>
     </div>
