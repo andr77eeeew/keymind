@@ -8,7 +8,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rusqlite::{Connection, params};
 use serde::Serialize;
-use time::Date;
+use time::format_description::well_known::Rfc3339;
+use time::{Date, OffsetDateTime};
 
 use super::ProjectorError;
 use super::challenges::{challenge_bests, ghost_wins};
@@ -25,8 +26,10 @@ use crate::rules::levels::Level;
 use crate::rules::quests::{
     ENOUGH_SAMPLES, PersonalFacts, QuestBoard, QuestFile, RuleError, SessionFacts, board,
 };
+use crate::rules::reminders::HABIT_DAYS;
 use crate::rules::streak::{Streak, streak};
 use crate::rules::xp::MIN_PRACTICE_MS;
+use crate::settings::ClockTime;
 
 const MS_PER_MINUTE: f64 = 60_000.0;
 
@@ -62,6 +65,31 @@ pub fn daily_practice(connection: &Connection) -> Result<BTreeMap<Date, f64>, Pr
         }
     }
     Ok(days)
+}
+
+/// The first start of each of the last practice days before `today`, for the usual time of a reminder
+/// (ADR-0024). Today is left out, so practising now does not move the reminder of today.
+pub fn first_starts(
+    connection: &Connection,
+    today: Date,
+) -> Result<Vec<ClockTime>, ProjectorError> {
+    // SQLite takes `ts` from the row that holds the minimum.
+    let mut statement = connection.prepare_cached(
+        "SELECT ts, MIN(started_ms) FROM sessions WHERE date < ?1 AND practice_ms >= ?2
+         GROUP BY date ORDER BY date DESC LIMIT ?3",
+    )?;
+    let limit = i64::try_from(HABIT_DAYS).unwrap_or(i64::MAX);
+    let rows = statement.query_map(params![day_id(today), MIN_PRACTICE_MS, limit], |row| {
+        row.get::<_, String>(0)
+    })?;
+    let mut starts = Vec::new();
+    for row in rows {
+        // The offset stays as it was written, so a trip keeps the habit in local time.
+        if let Ok(start) = OffsetDateTime::parse(&row?, &Rfc3339) {
+            starts.push(ClockTime::of(start.time()));
+        }
+    }
+    Ok(starts)
 }
 
 /// The sessions that started from `first` to `last`, local dates, with the symbols each one typed

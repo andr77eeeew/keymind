@@ -798,7 +798,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -1996,12 +1996,14 @@ dependencies = [
  "tauri-plugin-autostart",
  "tauri-plugin-dialog",
  "tauri-plugin-single-instance",
+ "tauri-winrt-notification",
  "tempfile",
  "thiserror 2.0.21",
  "time",
  "toml 1.2.3+spec-1.1.0",
  "unicode-normalization",
  "uuid",
+ "windows-registry",
  "zip",
 ]
 
@@ -3918,6 +3920,17 @@ dependencies = [
  "dunce",
  "embed-resource",
  "toml 1.2.3+spec-1.1.0",
+]
+
+[[package]]
+name = "tauri-winrt-notification"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8f01786b66918c193611fdfd1c75e665cdd36e3eb081bc31a8820466c2562d16"
+dependencies = [
+ "thiserror 2.0.21",
+ "windows",
+ "windows-version",
 ]
 
 [[package]]

@@ -1733,6 +1733,48 @@ fn a_week_of_practice() -> Vec<Event> {
     events
 }
 
+#[test]
+fn the_first_start_of_each_earlier_day_makes_the_habit() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    // The later session comes first in the file, and a burst of a few keys is no practice.
+    let mut monday = session("late", "2026-11-02T21:00:00+02:00", 200, 100.0, "completed");
+    monday.extend(session(
+        "usual",
+        "2026-11-02T19:10:00+02:00",
+        200,
+        100.0,
+        "completed",
+    ));
+    monday.extend(session(
+        "burst",
+        "2026-11-02T07:00:00+02:00",
+        5,
+        100.0,
+        "aborted",
+    ));
+    project(&root, "dev-a", "2026-11-02", &monday);
+    // On a trip the habit stays at the local time.
+    let tuesday = session("trip", "2026-11-03T19:30:00-05:00", 200, 100.0, "completed");
+    project(&root, "dev-a", "2026-11-03", &tuesday);
+    let today = session(
+        "today",
+        "2026-11-04T06:00:00+02:00",
+        200,
+        100.0,
+        "completed",
+    );
+    project(&root, "dev-a", "2026-11-04", &today);
+
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let starts =
+        progress::first_starts(projector.connection(), time::macros::date!(2026 - 11 - 04))
+            .unwrap();
+    let starts: Vec<_> = starts.iter().map(ToString::to_string).collect();
+    assert_eq!(starts, ["19:30", "19:10"], "the latest day first");
+}
+
 const POLICIES: progress::Policies = progress::Policies {
     streak_freeze: true,
     goal_minutes: 15,

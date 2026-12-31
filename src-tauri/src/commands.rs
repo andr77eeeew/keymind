@@ -8,7 +8,7 @@ use std::time::Duration;
 use serde::{Serialize, Serializer};
 use serde_json::Value;
 use tauri::ipc::{InvokeBody, Request};
-use tauri::{AppHandle, State, WebviewWindow};
+use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 use time::OffsetDateTime;
 
@@ -35,6 +35,7 @@ use crate::rules::levels::Level;
 use crate::rules::store::RuleStore;
 use crate::settings::{self, FirstRun, LetterPolicy, Settings, SettingsError};
 use crate::shell::autostart::{self, AutostartState};
+use crate::shell::reminders::{self, ReminderState};
 use crate::shell::{self, LaunchAction, Shell};
 use crate::stats::SessionSummary;
 use crate::storage::AppPaths;
@@ -989,33 +990,39 @@ pub fn get_settings(state: State<'_, AppState>) -> Result<Settings, CommandError
 #[tauri::command]
 pub async fn set_setting(
     app: AppHandle,
-    state: State<'_, AppState>,
     key: String,
     value: Value,
 ) -> Result<Settings, CommandError> {
-    let journal = state.journal.clone();
-    let shared = state.settings.clone();
-    let cache = state.paths.settings_cache.clone();
-    let projector = state.projector.clone();
-    blocking(move || {
-        let mut current = shared.lock().map_err(|_| CommandError::SettingsLocked)?;
-        let now = OffsetDateTime::now_utc();
-        let Some((next, event)) = settings::change_event(&current, &key, &value, now)? else {
-            return Ok(*current);
-        };
-        journal.append(vec![event])?;
-        *current = next;
-        drop(current);
-        // The cache only saves time at the next start, so a failure here changes nothing.
-        let _ = settings::save_cache(&cache, &next);
-        // Rewards earned in the clean mode are granted now, dated today.
-        if key == "gamification" && next.gamification {
-            projector.request_catch_up();
-        }
-        shell::setting_changed(&app, &key);
-        Ok(next)
-    })
-    .await
+    blocking(move || change_setting(&app, &app.state::<AppState>(), &key, &value)).await
+}
+
+/// The same for the tray, which has no window to ask through. It writes to the disk, so it never runs
+/// on the main thread.
+pub(crate) fn change_setting(
+    app: &AppHandle,
+    state: &AppState,
+    key: &str,
+    value: &Value,
+) -> Result<Settings, CommandError> {
+    let mut current = state
+        .settings
+        .lock()
+        .map_err(|_| CommandError::SettingsLocked)?;
+    let now = OffsetDateTime::now_utc();
+    let Some((next, event)) = settings::change_event(&current, key, value, now)? else {
+        return Ok(*current);
+    };
+    state.journal.append(vec![event])?;
+    *current = next;
+    drop(current);
+    // The cache only saves time at the next start, so a failure here changes nothing.
+    let _ = settings::save_cache(&state.paths.settings_cache, &next);
+    // Rewards earned in the clean mode are granted now, dated today.
+    if key == "gamification" && next.gamification {
+        state.projector.request_catch_up();
+    }
+    shell::setting_changed(app, key);
+    Ok(next)
 }
 
 /// What the tray asked for, once. The window asks when it is ready and when it hears
@@ -1029,6 +1036,12 @@ pub fn take_launch_action(shell: State<'_, Shell>) -> Option<LaunchAction> {
 #[tauri::command]
 pub async fn autostart_state(app: AppHandle) -> Result<AutostartState, CommandError> {
     blocking(move || Ok(autostart::state(&app))).await
+}
+
+/// When the reminder comes, for the notes in Settings.
+#[tauri::command]
+pub async fn reminder_state(app: AppHandle) -> Result<ReminderState, CommandError> {
+    blocking(move || reminders::state(&app.state::<AppState>())).await
 }
 
 #[cfg(test)]

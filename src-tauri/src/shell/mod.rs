@@ -1,8 +1,11 @@
 //! The app around its window (ADR-0023): the tray, a window that is made when it is needed and gone
-//! when it is closed, what the tray asks the window to do, and starting with Windows.
+//! when it is closed, what the tray asks the window to do, starting with Windows, and
+//! the reminders (ADR-0024).
 
 pub mod autostart;
 pub mod local;
+mod notify;
+pub mod reminders;
 pub mod tray;
 
 use std::sync::Mutex;
@@ -12,10 +15,11 @@ use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, WebviewWindow, WebviewWindowBuilder};
-use time::Date;
+use time::{Date, OffsetDateTime};
 
 use crate::commands::AppState;
 use crate::rules::calendar;
+use crate::rules::reminders::Awake;
 
 /// The label of the only window, as in `tauri.conf.json`.
 const WINDOW: &str = "main";
@@ -48,6 +52,8 @@ pub struct Shell {
     shape: Mutex<Option<Shape>>,
     /// The rows of the tray menu as they are drawn now.
     rows: Mutex<Vec<tray::Row>>,
+    /// The two status lines, kept for a redraw that has nothing new to say about them.
+    notes: Mutex<Vec<String>>,
     quitting: AtomicBool,
 }
 
@@ -180,11 +186,12 @@ pub fn setting_changed(app: &AppHandle, key: &str) {
         "gamification" | "streaks" | "streak_freeze" | "goal_minutes" => {
             tray::read_status(app);
         }
+        "reminders" => tray::redraw(app),
         _ => {}
     }
 }
 
-/// Wakes once a minute and draws the status lines again when the day has changed. The first look
+/// Wakes once a minute for the reminder, and draws the status lines again when the day has changed. The first look
 /// comes at once; while the statistics cannot be read, it looks again a minute later.
 pub fn start_clock(app: &AppHandle) -> std::io::Result<()> {
     let app = app.clone();
@@ -192,11 +199,13 @@ pub fn start_clock(app: &AppHandle) -> std::io::Result<()> {
         .name("shell-clock".to_owned())
         .spawn(move || {
             let mut drawn: Option<Date> = None;
+            let mut awake = Awake::new(OffsetDateTime::now_utc());
             loop {
                 let today = calendar::today();
                 if drawn != Some(today) && tray::read_status(&app) {
                     drawn = Some(today);
                 }
+                reminders::look(&app, awake.look(OffsetDateTime::now_utc()));
                 thread::sleep(TICK);
             }
         })?;

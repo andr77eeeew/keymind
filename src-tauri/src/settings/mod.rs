@@ -1,14 +1,16 @@
 //! User settings. The journal holds the truth as `settings_changed` events, and `settings.json` is
 //! only a cache of the result that can be rebuilt from them at any time.
 
+use std::fmt;
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
+use time::{OffsetDateTime, Time};
 
 use crate::journal::event::SettingsChanged;
 use crate::journal::{Event, EventBody, JournalError, read_dir};
@@ -114,6 +116,76 @@ pub enum CodeIndentWith {
     Tabs,
 }
 
+/// How the time of a reminder is chosen (ADR-0024).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReminderWhen {
+    #[default]
+    Fixed,
+    /// The usual start of the last practice days.
+    Smart,
+}
+
+/// A time of day to the minute, written "08:30".
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct ClockTime(u16);
+
+impl ClockTime {
+    const fn new(hour: u16, minute: u16) -> Self {
+        Self(hour * 60 + minute)
+    }
+
+    pub fn of(time: Time) -> Self {
+        Self::new(u16::from(time.hour()), u16::from(time.minute()))
+    }
+
+    /// Halfway from one to the other.
+    pub fn between(a: Self, b: Self) -> Self {
+        Self((a.0 + b.0) / 2)
+    }
+}
+
+impl fmt::Display for ClockTime {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:02}:{:02}", self.0 / 60, self.0 % 60)
+    }
+}
+
+impl From<ClockTime> for String {
+    fn from(time: ClockTime) -> Self {
+        time.to_string()
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("not a time of day")]
+pub struct NotATime;
+
+impl FromStr for ClockTime {
+    type Err = NotATime;
+
+    fn from_str(text: &str) -> Result<Self, NotATime> {
+        let two = |part: &str| {
+            (part.len() == 2 && part.bytes().all(|b| b.is_ascii_digit()))
+                .then(|| part.parse::<u16>().ok())
+                .flatten()
+        };
+        match text.split_once(':').map(|(h, m)| (two(h), two(m))) {
+            Some((Some(hour @ 0..=23), Some(minute @ 0..=59))) => Ok(Self::new(hour, minute)),
+            _ => Err(NotATime),
+        }
+    }
+}
+
+impl TryFrom<String> for ClockTime {
+    type Error = NotATime;
+
+    fn try_from(text: String) -> Result<Self, NotATime> {
+        text.parse()
+    }
+}
+
 /// Missing keys take their default, so old caches and journals keep working.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -163,6 +235,15 @@ pub struct Settings {
     pub tray: bool,
     /// Windows starts the app, in the tray and without a window.
     pub autostart: bool,
+    /// One notification on a day without enough practice (ADR-0024).
+    pub reminders: bool,
+    pub reminder_when: ReminderWhen,
+    /// The fixed time, which also stands in while there is no habit to follow.
+    pub reminder_time: ClockTime,
+    /// Hours without reminders. They may run past midnight.
+    pub quiet_hours: bool,
+    pub quiet_from: ClockTime,
+    pub quiet_to: ClockTime,
 }
 
 /// The goals the editor allows, so a typo cannot set a goal of a million minutes.
@@ -196,6 +277,12 @@ impl Default for Settings {
             code_symbols: true,
             tray: true,
             autostart: true,
+            reminders: true,
+            reminder_when: ReminderWhen::default(),
+            reminder_time: ClockTime::new(12, 0),
+            quiet_hours: true,
+            quiet_from: ClockTime::new(22, 0),
+            quiet_to: ClockTime::new(8, 0),
         }
     }
 }
@@ -392,6 +479,26 @@ mod tests {
         assert!(settings.code_symbols);
         assert!(settings.tray);
         assert!(settings.autostart);
+        assert!(settings.reminders);
+        assert_eq!(settings.reminder_when, ReminderWhen::Fixed);
+        assert_eq!(settings.reminder_time.to_string(), "12:00");
+        assert!(settings.quiet_hours);
+        assert_eq!(settings.value_of("quiet_from"), json!("22:00"));
+        assert_eq!(settings.value_of("quiet_to"), json!("08:00"));
+    }
+
+    #[test]
+    fn a_time_of_day_is_written_and_read_the_same_way() {
+        let settings = Settings::default();
+        let evening = settings.with("reminder_time", &json!("19:05")).unwrap();
+        assert_eq!(evening.value_of("reminder_time"), json!("19:05"));
+        for wrong in ["24:00", "12:60", "9:00", "12:00:00", "+1:00", "", "noon"] {
+            assert!(
+                settings.with("reminder_time", &json!(wrong)).is_none(),
+                "{wrong}"
+            );
+        }
+        assert!(settings.with("reminder_time", &json!(720)).is_none());
     }
 
     #[test]
