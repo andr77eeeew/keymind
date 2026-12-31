@@ -1,6 +1,7 @@
 //! Keymind core. Pure logic lives in the domain modules; `commands` is the only
 //! layer that knows about the UI bridge, which keeps the logic unit-testable.
 
+pub mod archive;
 pub mod brain;
 pub mod commands;
 pub mod error;
