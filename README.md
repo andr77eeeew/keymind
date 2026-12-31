@@ -7,7 +7,8 @@ builds training around them. "Keymind" is a working name.
 **Status: roadmap stages 1 to 5 are done.** Adaptive training, Words, Texts, Code, Symbols
 and Zen work, with statistics, levels, quests, achievements, weekly events, challenges and
 ghost races.
-The tray, reminders and typing tips come next. The full plan is in
+The app stays in the tray when its window is closed.
+Reminders and typing tips come next. The full plan is in
 [`docs/SPEC.md`](docs/SPEC.md) (in Russian), and architecture decisions are in
 [`docs/adr/`](docs/adr/).
 
@@ -39,6 +40,9 @@ npm run tauri dev
 
 The first run compiles the Rust dependencies and takes a few minutes. Later runs
 are fast.
+
+Closing the window keeps Keymind in the tray. Choose Quit in the menu of its icon
+before you run or build it again: a second start only opens the running copy.
 
 ## Development
 

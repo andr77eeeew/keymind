@@ -374,6 +374,8 @@ window at its current size, so the minimum needs another look when it returns.
 `tray` shows content only. In the app both are native Windows surfaces, so the styles do
 not reach them:
 
+- The app has the menu (ADR-0023): short session, open, the two status lines and Quit. Reminders and
+  Quiet until tomorrow come with the reminders.
 - The Tauri 2 tray menu supports text, check items, separators, disabled items and text updates.
 - The Tauri notification plugin documents action buttons for mobile only, so the Windows reminder is
   a title and a body.
