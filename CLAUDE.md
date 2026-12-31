@@ -31,8 +31,8 @@ src/                     Vue UI; src/typing/ is the non-reactive input path (ADR
                          (ADR-0021), src/stats/ is the pure logic of the statistics screen (heat scales,
                          paint under weak keys, trends, tables, symbols, error kinds and fatigue),
                          src/brain/ words what the brain chose and what a session did to its targets,
-                         src/progress/ words XP, rewards, the streak, goals, quests, challenges
-                         and ghost races
+                         src/progress/ words XP, rewards, the streak, goals, quests, weekly events,
+                         challenges and ghost races
 src-tauri/src/
   journal/               append-only event journal
   projector/             journal -> SQLite derived tables

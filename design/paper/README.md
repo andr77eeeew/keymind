@@ -174,7 +174,8 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
 - **Goals are edited in Settings,** minutes a day and sessions a week. Quests link to them.
 - **An event is a week** (ADR-0020): its tasks and what it gives stand side by side, then up to three
   events to come and three past. Without an event the tab opens with the next one. Only Symbol week
-  comes from SPEC, the other names are samples.
+  comes from SPEC, the other names are samples. The real events are in `content/rules/events.toml`, and the
+  app gives the tab the figure of the mode of the event.
 
 ## The figure
 
