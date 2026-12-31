@@ -56,7 +56,8 @@ src-tauri/src/
                          the last 14 days say about the hands (ADR-0025)
   ghost.rs               the ghost: which texts can be raced, rebuilding them, the trace (ADR-0014)
   sync/                  mirror.rs copies journals between this computer and a shared folder, mod.rs does
-                         it in the background (ADR-0026); Git joins it in the next part of stage 7
+                         it in the background (ADR-0026), git.rs runs the installed Git around a copy of a
+                         repository (ADR-0027)
   integrations/          LRCLIB, Windows media controls, yt-dlp
 src-tauri/testdata/      examples shared by the Rust and the TypeScript tests (recovery.json,
                          symbol_sets.json, fingers.json)

@@ -173,8 +173,9 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
 - **Quests, achievements and challenges are the real ones** of `content/rules/`. The meter of a best
   result says "Best run" for a challenge and "Best speed" for a session, not "Best session".
 - **Sync picks its folder in the dialog of Windows** and shows the path, where the mockup has a text field
-  (ADR-0026). A path that is chosen exists. Git joins the choice when it works, and has no dead button
-  until then.
+  (ADR-0026). A path that is chosen exists.
+  The address of a Git repository has a line of its own, because it is longer than other fields, and
+  sync starts only when Connect has worked (ADR-0027).
 - **Goals are edited in Settings,** minutes a day and sessions a week. Quests link to them.
 - **An event is a week** (ADR-0020): its tasks and what it gives stand side by side, then up to three
   events to come and three past. Without an event the tab opens with the next one. Only Symbol week

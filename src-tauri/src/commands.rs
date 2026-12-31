@@ -41,7 +41,7 @@ use crate::shell::reminders::{self, ReminderState};
 use crate::shell::{self, LaunchAction, Shell};
 use crate::stats::SessionSummary;
 use crate::storage::AppPaths;
-use crate::sync::{SyncError, SyncService, SyncState};
+use crate::sync::{SyncError, SyncService, SyncState, SyncWith};
 
 /// Everything the commands share.
 pub struct AppState {
@@ -1086,11 +1086,24 @@ pub async fn choose_sync_folder(
     .await
 }
 
-/// Turns sync off, or on again with the folder it had.
+/// Syncs with a Git repository. Takes as long as the user needs to sign in.
 #[tauri::command]
-pub async fn set_sync(state: State<'_, AppState>, on: bool) -> Result<SyncState, CommandError> {
+pub async fn connect_sync_repository(
+    state: State<'_, AppState>,
+    address: String,
+) -> Result<SyncState, CommandError> {
     let sync = state.sync.clone();
-    blocking(move || Ok(sync.set_on(on)?)).await
+    blocking(move || Ok(sync.connect(&address)?)).await
+}
+
+/// Turns sync off, or on with the folder or the repository it had.
+#[tauri::command]
+pub async fn set_sync(
+    state: State<'_, AppState>,
+    with: Option<SyncWith>,
+) -> Result<SyncState, CommandError> {
+    let sync = state.sync.clone();
+    blocking(move || Ok(sync.turn(with)?)).await
 }
 
 /// Returns at once. The UI follows the work through `sync-state` events.

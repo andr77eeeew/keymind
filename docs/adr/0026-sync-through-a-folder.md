@@ -81,4 +81,5 @@ encryption. ADR-0016 promised to repeat that here.
   downloading files that it holds online, and a difference shows as soon as one of them grows.
 - To take data out of the shared folder, the user deletes it there. Keymind does not put it back into a
   folder without the mark, but it does into one that keeps the mark.
+- ADR-0027 adds a Git repository as a second place for the same exchange.
 - Real clouds are not covered by tests. Two data folders with one folder between them are.
