@@ -6,6 +6,7 @@ pub mod epub;
 pub mod fragments;
 pub mod normalize;
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -122,6 +123,45 @@ impl Library {
         fs::remove_file(&path).map_err(|source| ImportError::Io { path, source })
     }
 
+    /// Adds the texts of another library that are not here, with their place. A text with an id that is
+    /// here stays as it is. Returns how many were added.
+    pub fn merge(&self, other: &Library) -> Result<usize, ImportError> {
+        let here: HashSet<String> = self.list()?.into_iter().map(|entry| entry.id).collect();
+        let mut added = Vec::new();
+        for mut entry in other.list()? {
+            // The other list came from outside, and an id is part of a path.
+            if here.contains(&entry.id) || uuid::Uuid::parse_str(&entry.id).is_err() {
+                continue;
+            }
+            let path = other.text_path(&entry.id);
+            let bytes = match fs::read(&path) {
+                Ok(bytes) => bytes,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(source) => return Err(ImportError::Io { path, source }),
+            };
+            // Changes nothing in a text that the app wrote, and makes any other one safe to type.
+            let text = normalize_text(&String::from_utf8_lossy(&bytes)).text;
+            if text.is_empty() {
+                continue;
+            }
+            self.ensure_dir()?;
+            let path = self.text_path(&entry.id);
+            fs::write(&path, &text).map_err(|source| ImportError::Io { path, source })?;
+            entry.chars = text.len() as u64;
+            entry.offset = entry.offset.min(entry.chars);
+            added.push(entry);
+        }
+        if added.is_empty() {
+            return Ok(0);
+        }
+        let count = added.len();
+        // Read again, because a session may have moved its place meanwhile.
+        let mut list = self.list()?;
+        list.extend(added);
+        self.save(&list)?;
+        Ok(count)
+    }
+
     /// Looks the id up in the index, so a value from outside can never name another path.
     fn find(&self, id: &str) -> Result<ImportedText, ImportError> {
         self.list()?
@@ -151,7 +191,8 @@ impl Library {
         self.dir.join("index.json")
     }
 
-    fn text_path(&self, id: &str) -> PathBuf {
+    /// Of an id from the list.
+    pub fn text_path(&self, id: &str) -> PathBuf {
         self.dir.join(format!("{id}.txt"))
     }
 }

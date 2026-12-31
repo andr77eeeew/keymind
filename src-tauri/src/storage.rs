@@ -11,6 +11,8 @@ use uuid::Uuid;
 /// the database sits beside the journal folder and never inside it.
 #[derive(Debug, Clone)]
 pub struct AppPaths {
+    /// The data folder, which holds all of the below.
+    pub root: PathBuf,
     pub settings_cache: PathBuf,
     pub imports: PathBuf,
     /// Paths of the user's own code folders (ADR-0016). They mean nothing on another computer.
@@ -58,6 +60,7 @@ impl AppPaths {
         };
         let journal_root = root.join("journal");
         Ok(Self {
+            root: root.to_path_buf(),
             settings_cache: root.join("settings.json"),
             imports: root.join("imports"),
             code_folders: root.join("code-folders.json"),

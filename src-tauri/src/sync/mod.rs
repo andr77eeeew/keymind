@@ -17,7 +17,7 @@ use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 
 use crate::journal::JournalService;
-use crate::projector::ProjectorService;
+use crate::projector::{ProjectorService, queries};
 use crate::shell::local;
 use crate::storage::{AppPaths, Device};
 use git::{Address, GitError};
@@ -71,6 +71,15 @@ impl SyncState {
     }
 }
 
+/// What an archive added.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Merged {
+    /// `None` when the statistics could not be worked out. The journals are here all the same.
+    pub sessions: Option<u64>,
+    /// Files that do not match the copies here. The copies stay as they are.
+    pub diverged: usize,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum SyncError {
     #[error(transparent)]
@@ -110,6 +119,8 @@ struct Shared {
     state: Mutex<SyncState>,
     /// Held while the copy of the repository is in use.
     copy: Mutex<()>,
+    /// Held while journals of other computers are written here, so two never append to one file.
+    taking: Mutex<()>,
     notify: Box<Notify>,
 }
 
@@ -152,6 +163,7 @@ impl SyncService {
                 ..SyncState::default()
             }),
             copy: Mutex::default(),
+            taking: Mutex::default(),
             notify: Box::new(notify),
         });
         let service = Self {
@@ -244,6 +256,28 @@ impl SyncService {
         self.remember(|state| {
             state.with = with.unwrap_or(state.with);
             state.on = with.is_some() && state.place().is_some();
+        })
+    }
+
+    /// Adds the journals of an unpacked archive to the ones here, and waits for the statistics.
+    pub fn merge(&self, from: &Path) -> Result<Merged, MirrorError> {
+        let before = self.shared.sessions();
+        let done = {
+            let _alone = open(&self.shared.taking);
+            self.shared
+                .under_own_id(|own| mirror::take(&self.shared.journal_root, from, own))?
+        };
+        let after = self.shared.sessions();
+        if let Some(cause) = done.failed {
+            return Err(cause);
+        }
+        // Other computers may want what arrived.
+        self.request();
+        Ok(Merged {
+            sessions: before
+                .zip(after)
+                .map(|(before, after)| after.saturating_sub(before)),
+            diverged: done.diverged,
         })
     }
 
@@ -383,21 +417,39 @@ impl Shared {
     }
 
     fn exchange(&self, folder: &Path) -> Result<Exchange, MirrorError> {
-        let mut found = mirror::exchange(&self.journal_root, folder, &self.device.id())?;
+        let _alone = open(&self.taking);
+        let done = self.under_own_id(|own| mirror::exchange(&self.journal_root, folder, own))?;
+        if done.pulled {
+            self.projector.request_catch_up();
+        }
+        Ok(done)
+    }
+
+    /// Runs `step` with the id of this computer, and once more with a new one when that id turns out
+    /// to be shared.
+    fn under_own_id(
+        &self,
+        step: impl Fn(&str) -> Result<Exchanged, MirrorError>,
+    ) -> Result<Exchange, MirrorError> {
+        let mut found = step(&self.device.id())?;
         if matches!(found, Exchanged::SharedId) {
             self.take_new_id()?;
-            found = mirror::exchange(&self.journal_root, folder, &self.device.id())?;
+            found = step(&self.device.id())?;
         }
-        match found {
-            Exchanged::Done(done) => {
-                if done.pulled {
-                    self.projector.request_catch_up();
-                }
-                Ok(done)
-            }
+        Ok(match found {
+            Exchanged::Done(done) => done,
             // A new random id cannot be taken as well.
-            Exchanged::SharedId => Ok(Exchange::default()),
+            Exchanged::SharedId => Exchange::default(),
+        })
+    }
+
+    /// The sessions in the statistics, which count one that came twice once. `None` while they cannot
+    /// be worked out.
+    fn sessions(&self) -> Option<u64> {
+        if !self.projector.catch_up_now() {
+            return None;
         }
+        self.projector.read(queries::session_count).ok()
     }
 
     /// The journal here moves to a folder of its own, whole, so both computers keep every line. What

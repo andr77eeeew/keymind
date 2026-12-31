@@ -786,6 +786,25 @@ export function onSyncState(
   return listen<SyncState>("sync-state", (event) => handler(event.payload));
 }
 
+/** Asks where to save the ZIP and writes it. Null when the dialog was closed without a choice. */
+export function exportArchive(): Promise<string | null> {
+  return invoke("export_archive");
+}
+
+/** Mirrors `archive::Imported` (ADR-0028). */
+export interface Imported {
+  /** Null when the statistics could not be worked out. The journals are here all the same. */
+  sessions: number | null;
+  texts: number;
+  /** Journal files that do not match the copies here. */
+  diverged: number;
+}
+
+/** Asks for a ZIP and adds what is not here yet. Null when the dialog was closed without a choice. */
+export function importArchive(): Promise<Imported | null> {
+  return invoke("import_archive");
+}
+
 export function getSettings(): Promise<Settings> {
   return invoke("get_settings");
 }

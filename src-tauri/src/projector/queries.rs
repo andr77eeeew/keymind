@@ -225,6 +225,12 @@ pub fn overview(
     })
 }
 
+/// Every session, as an import counts them (ADR-0028).
+pub fn session_count(connection: &Connection) -> Result<u64, ProjectorError> {
+    let count: i64 = connection.query_row("SELECT COUNT(*) FROM sessions", [], |row| row.get(0))?;
+    Ok(count.unsigned_abs())
+}
+
 fn mean_ms(sum_us: i64, samples: i64) -> Option<f64> {
     (samples > 0).then(|| sum_us as f64 / samples as f64 / 1000.0)
 }

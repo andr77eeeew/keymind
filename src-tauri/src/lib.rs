@@ -1,6 +1,7 @@
 //! Keymind core. Pure logic lives in the domain modules; `commands` is the only
 //! layer that knows about the UI bridge, which keeps the logic unit-testable.
 
+pub mod archive;
 pub mod brain;
 pub mod commands;
 pub mod error;
@@ -390,6 +391,8 @@ pub fn run() -> Result<(), AppError> {
             commands::connect_sync_repository,
             commands::set_sync,
             commands::sync_now,
+            commands::export_archive,
+            commands::import_archive,
         ])
         .build(tauri::generate_context!())?;
     app.run(|handle, event| {

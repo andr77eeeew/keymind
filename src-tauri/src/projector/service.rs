@@ -38,6 +38,8 @@ pub enum ProjectorStatus {
 enum Request {
     CatchUp,
     Rebuild,
+    /// A catch-up that tells when it is over, and whether the tables are up to date.
+    Answer(mpsc::Sender<bool>),
 }
 
 type Notify = dyn Fn(&ProjectorStatus) + Send + Sync;
@@ -126,6 +128,14 @@ impl ProjectorService {
         let _ = self.sender.send(Request::CatchUp);
     }
 
+    /// Waits until every line in the journal now is in the tables. False when that failed, as the
+    /// status then says.
+    pub fn catch_up_now(&self) -> bool {
+        let (answer, done) = mpsc::channel();
+        // A stopped thread drops the sender, which ends the wait.
+        self.sender.send(Request::Answer(answer)).is_ok() && done.recv().unwrap_or(false)
+    }
+
     /// Asks for a catch-up while a session runs, at most once per `every`, so a reward can reach the
     /// typing screen. A pass costs a few milliseconds on another thread, and the load bench of
     /// ADR-0008 shows typing unaffected even by a whole rebuild.
@@ -178,12 +188,19 @@ impl ProjectorService {
 fn run(shared: &Shared, receiver: &mpsc::Receiver<Request>) {
     let mut projector = None;
     while let Ok(first) = receiver.recv() {
-        let mut rebuild = matches!(first, Request::Rebuild);
-        while let Ok(next) = receiver.try_recv() {
-            rebuild |= matches!(next, Request::Rebuild);
+        let mut rebuild = false;
+        let mut waiting = Vec::new();
+        for request in std::iter::once(first).chain(receiver.try_iter()) {
+            match request {
+                Request::CatchUp => {}
+                Request::Rebuild => rebuild = true,
+                Request::Answer(answer) => waiting.push(answer),
+            }
         }
-        match project(shared, &mut projector, rebuild).and_then(|()| after(shared, &mut projector))
-        {
+        let done =
+            project(shared, &mut projector, rebuild).and_then(|()| after(shared, &mut projector));
+        let good = done.is_ok();
+        match done {
             Ok(()) => shared.set_status(ProjectorStatus::Idle),
             Err(cause) => {
                 // The next request starts clean, so a full disk can recover on its own.
@@ -192,6 +209,10 @@ fn run(shared: &Shared, receiver: &mpsc::Receiver<Request>) {
                     message: cause.to_string(),
                 });
             }
+        }
+        for answer in waiting {
+            // Whoever asked may be gone.
+            let _ = answer.send(good);
         }
     }
 }

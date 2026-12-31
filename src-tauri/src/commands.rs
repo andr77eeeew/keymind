@@ -12,6 +12,7 @@ use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 use time::OffsetDateTime;
 
+use crate::archive::{self, ArchiveError, Imported};
 use crate::brain::heuristic::{Choice, Knowledge, choose};
 use crate::brain::model::{PRIOR_SAMPLES, day_number};
 use crate::brain::session::{AdaptiveSession, Length, SymbolsSession, next_session, next_symbols};
@@ -70,6 +71,8 @@ pub enum CommandError {
     Settings(#[from] SettingsError),
     #[error(transparent)]
     Sync(#[from] SyncError),
+    #[error(transparent)]
+    Archive(#[from] ArchiveError),
     #[error(transparent)]
     Projector(#[from] ProjectorError),
     #[error(transparent)]
@@ -1110,6 +1113,68 @@ pub async fn set_sync(
 #[tauri::command]
 pub fn sync_now(state: State<'_, AppState>) {
     state.sync.request();
+}
+
+/// Writes everything into one ZIP, where the user says. Returns its path, or nothing when they close
+/// the dialog. The page never sends a path, as with folders.
+#[tauri::command]
+pub async fn export_archive(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> Result<Option<String>, CommandError> {
+    let paths = state.paths.clone();
+    blocking(move || {
+        let chosen = window
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title("Export everything")
+            .set_file_name(format!(
+                "Keymind {}.zip",
+                calendar::day_id(calendar::today())
+            ))
+            .add_filter("ZIP", &["zip"])
+            .blocking_save_file();
+        match chosen.map(FilePath::into_path) {
+            None => Ok(None),
+            Some(Ok(path)) => {
+                archive::export(&paths.journal_root, &Library::new(&paths.imports), &path)?;
+                Ok(Some(path.display().to_string()))
+            }
+            Some(Err(_)) => Err(CommandError::BadRequest("the choice is not a file")),
+        }
+    })
+    .await
+}
+
+/// Adds what a ZIP has and this computer does not, and tells how much that was once the statistics
+/// have it.
+#[tauri::command]
+pub async fn import_archive(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> Result<Option<Imported>, CommandError> {
+    let (paths, sync) = (state.paths.clone(), state.sync.clone());
+    blocking(move || {
+        let chosen = window
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title("Import a ZIP that Keymind exported")
+            .add_filter("ZIP", &["zip"])
+            .blocking_pick_file();
+        match chosen.map(FilePath::into_path) {
+            None => Ok(None),
+            Some(Ok(path)) => Ok(Some(archive::import(
+                &path,
+                &paths.root,
+                &sync,
+                &Library::new(&paths.imports),
+            )?)),
+            Some(Err(_)) => Err(CommandError::BadRequest("the choice is not a file")),
+        }
+    })
+    .await
 }
 
 /// What the tray asked for, once. The window asks when it is ready and when it hears

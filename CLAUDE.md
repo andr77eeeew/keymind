@@ -32,7 +32,8 @@ src/                     Vue UI; src/typing/ is the non-reactive input path (ADR
                          paint under weak keys, trends, tables, symbols, error kinds and fatigue),
                          src/brain/ words what the brain chose and what a session did to its targets,
                          src/progress/ words XP, rewards, the streak, goals, quests, weekly events,
-                         challenges, ghost races, the reminder in Settings, the tips and sync
+                         challenges, ghost races, the reminder in Settings, the tips, sync and
+                         the ZIP
 src-tauri/src/
   journal/               append-only event journal
   projector/             journal -> SQLite derived tables
@@ -55,6 +56,7 @@ src-tauri/src/
                          reminder comes and what it says (ADR-0024); tips.rs finds what
                          the last 14 days say about the hands (ADR-0025)
   ghost.rs               the ghost: which texts can be raced, rebuilding them, the trace (ADR-0014)
+  archive.rs             everything in one ZIP and back, on the engine of sync (ADR-0028)
   sync/                  mirror.rs copies journals between this computer and a shared folder, mod.rs does
                          it in the background (ADR-0026), git.rs runs the installed Git around a copy of a
                          repository (ADR-0027)
