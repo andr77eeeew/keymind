@@ -13,8 +13,10 @@ import { useTestStore } from "./stores/test";
 import { finishActiveSession } from "./typing/active";
 import {
   onDayCounted,
+  onLaunchAction,
   onReward,
   onStatsStatus,
+  takeLaunchAction,
   type StatsStatus,
 } from "./typing/api";
 import BrainView from "./views/BrainView.vue";
@@ -44,6 +46,7 @@ let stopListening: (() => void) | null = null;
 let stopStatus: (() => void) | null = null;
 let stopRewards: (() => void) | null = null;
 let stopDays: (() => void) | null = null;
+let stopLaunch: (() => void) | null = null;
 /**
  * The projector may pass during a session, so that a reward reaches the band. Its status waits
  * here until the typing screen closes, because nothing may make the stores read during typing.
@@ -56,6 +59,17 @@ function deliver(status: StatsStatus): void {
   brain.statusChanged(status);
   test.statusChanged(status);
   progress.statusChanged(status);
+}
+
+/** Does what the tray asked for. The core gives each request once. */
+async function followTray(): Promise<void> {
+  try {
+    if ((await takeLaunchAction()) === "short_session") {
+      await session.startShort();
+    }
+  } catch {
+    // Outside Tauri there is no tray.
+  }
 }
 
 watch(
@@ -87,10 +101,12 @@ onMounted(async () => {
     });
     stopRewards = await onReward((reward) => progress.rewardArrived(reward));
     stopDays = await onDayCounted((days) => progress.dayCounted(days));
+    stopLaunch = await onLaunchAction(() => void followTray());
   } catch {
     // Outside Tauri there are no events.
   }
   void session.loadHome();
+  void followTray();
 
   if (import.meta.env.VITE_LATENCY_PROBE) {
     const bench = window as unknown as Record<string, unknown>;
@@ -203,6 +219,7 @@ onBeforeUnmount(() => {
   stopStatus?.();
   stopRewards?.();
   stopDays?.();
+  stopLaunch?.();
 });
 </script>
 

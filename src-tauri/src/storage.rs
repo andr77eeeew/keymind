@@ -14,6 +14,8 @@ pub struct AppPaths {
     pub imports: PathBuf,
     /// Paths of the user's own code folders (ADR-0016). They mean nothing on another computer.
     pub code_folders: PathBuf,
+    /// What the app remembers about this computer alone (ADR-0023), never journaled.
+    pub this_computer: PathBuf,
     /// The journal folder of this device.
     pub journal: PathBuf,
     /// The folder holding the journals of every device.
@@ -34,6 +36,7 @@ impl AppPaths {
             settings_cache: root.join("settings.json"),
             imports: root.join("imports"),
             code_folders: root.join("code-folders.json"),
+            this_computer: root.join("this-computer.json"),
             journal: journal_root.join(&device),
             journal_root,
             database: root.join("derived.sqlite"),

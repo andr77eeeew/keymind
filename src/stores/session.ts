@@ -316,7 +316,10 @@ export const useSessionStore = defineStore("session", () => {
     for (const entry of [...used.value].reverse()) {
       applyUsed(entry);
     }
-    mode.value = used.value[0].mode;
+    // The tray can start a session before Home has read the last one, and its mode stays.
+    if (!starting.value && plan.value === null) {
+      mode.value = used.value[0].mode;
+    }
   }
 
   async function loadSetups(): Promise<void> {
@@ -383,8 +386,7 @@ export const useSessionStore = defineStore("session", () => {
   }
 
   /** Prepares a session from the current choices and opens the typing screen. */
-  async function start(): Promise<void> {
-    const setup = currentSetup();
+  async function start(setup = currentSetup()): Promise<void> {
     if (setup === null) {
       startError.value =
         mode.value === "code"
@@ -412,6 +414,18 @@ export const useSessionStore = defineStore("session", () => {
     } finally {
       starting.value = false;
     }
+  }
+
+  /**
+   * The short session of the tray: Adaptive, for five minutes. Next session after it is an
+   * ordinary Adaptive one. A session that runs, and the first launch, are never interrupted.
+   */
+  async function startShort(): Promise<void> {
+    if (app.screen === "typing" || app.onboarding || starting.value) {
+      return;
+    }
+    mode.value = "adaptive";
+    await start({ mode: "adaptive", short: true });
   }
 
   /**
@@ -819,6 +833,7 @@ export const useSessionStore = defineStore("session", () => {
     openSetup,
     start,
     startChoice,
+    startShort,
     startTest,
     startEvent,
     startChallenge,

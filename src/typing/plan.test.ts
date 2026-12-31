@@ -97,6 +97,7 @@ describe("buildPlan", () => {
     expect(invoke).toHaveBeenCalledWith("next_adaptive", {
       seed: 5,
       today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      short: false,
     });
     expect(plan).toMatchObject({
       mode: "adaptive",

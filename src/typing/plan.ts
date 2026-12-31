@@ -27,7 +27,8 @@ export const TEST_SECONDS = 60;
 export const ENDLESS_WORD_COUNT = 2000;
 
 export type SessionSetup =
-  | { mode: "adaptive" }
+  /** `short` is the session of the tray: five minutes, enough for the streak (ADR-0023). */
+  | { mode: "adaptive"; short?: boolean }
   | { mode: "test" }
   | { mode: "words"; by: "count"; count: number; pool: number }
   | { mode: "words"; by: "time"; seconds: number; pool: number }
@@ -77,7 +78,11 @@ export async function buildPlan(
 ): Promise<SessionPlan> {
   switch (setup.mode) {
     case "adaptive": {
-      const next = await nextAdaptive(seed, localDate(new Date()));
+      const next = await nextAdaptive(
+        seed,
+        localDate(new Date()),
+        setup.short ?? false,
+      );
       return {
         mode: "adaptive",
         text: next.text,

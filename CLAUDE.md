@@ -45,6 +45,8 @@ src-tauri/src/
                          ADR-0011; the starting test, ADR-0012), built-in code snippets
                          (ADR-0015), pieces of the Symbols mode (ADR-0018), and loading of content/
   settings/              policies: settings_changed events and their cache
+  shell/                 the app around its window: tray, opening and closing the window, one running
+                         copy, starting with Windows (ADR-0023)
   imports/               TXT and EPUB import, kept only in the local data folder; folders of the
                          user's own code, read in place and cut into fragments (ADR-0016)
   rules/                 XP, levels, goals, the streak, quests, achievements, challenge rules,
@@ -82,6 +84,8 @@ Keep up to date:
   and `node scripts/latency-bench.mjs 5000 <folder>` to measure typing during rebuilds (ADR-0008).
 - After a deliberate projector change, update its golden dumps and read the diff:
   `UPDATE_GOLDEN=1 npm run rust:test`.
+- The app stays in the tray after its window is closed (ADR-0023). Quit it there before `tauri dev` or
+  `tauri build`: the running copy would answer the first and lock the file of the second.
 - `KEYMIND_DATA_DIR` points the app at another data folder. Automated runs must always set it,
   so they never write to real journals.
 

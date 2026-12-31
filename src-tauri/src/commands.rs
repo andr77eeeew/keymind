@@ -8,7 +8,7 @@ use std::time::Duration;
 use serde::{Serialize, Serializer};
 use serde_json::Value;
 use tauri::ipc::{InvokeBody, Request};
-use tauri::{State, WebviewWindow};
+use tauri::{AppHandle, State, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 use time::OffsetDateTime;
 
@@ -16,6 +16,7 @@ use crate::brain::heuristic::{Choice, Knowledge, choose};
 use crate::brain::model::{PRIOR_SAMPLES, day_number};
 use crate::brain::session::{AdaptiveSession, Length, SymbolsSession, next_session, next_symbols};
 use crate::brain::{BAR_ERRORS, BAR_MS};
+use crate::generator::adaptive::AdaptiveLength;
 use crate::generator::starting::{self, StartingTest};
 use crate::generator::{self, ContentError, ContentStore, Passage, Snippet, adaptive};
 use crate::ghost::{self, Step};
@@ -33,6 +34,8 @@ use crate::rules::events::{EventBoard, mark_starts};
 use crate::rules::levels::Level;
 use crate::rules::store::RuleStore;
 use crate::settings::{self, FirstRun, LetterPolicy, Settings, SettingsError};
+use crate::shell::autostart::{self, AutostartState};
+use crate::shell::{self, LaunchAction, Shell};
 use crate::stats::SessionSummary;
 use crate::storage::AppPaths;
 
@@ -628,12 +631,14 @@ pub struct AdaptivePlan {
     pub informed: bool,
 }
 
-/// `today` is the local `YYYY-MM-DD`, which the UI knows.
+/// `today` is the local `YYYY-MM-DD`, which the UI knows. `short` is the session of the tray and of
+/// a reminder, which lasts five minutes (ADR-0023).
 #[tauri::command]
 pub async fn next_adaptive(
     state: State<'_, AppState>,
     seed: u32,
     today: String,
+    short: bool,
 ) -> Result<AdaptivePlan, CommandError> {
     let day = day_number(&today).ok_or(CommandError::BadDate(today))?;
     let gradual = letters_gradual(&state)?;
@@ -642,7 +647,14 @@ pub async fn next_adaptive(
     blocking(move || {
         let (knowledge, informed) = knowledge_or_nothing(&projector);
         let (order, words, chain) = (content.letter_order()?, content.words()?, content.chain()?);
-        let session = next_session(&order, &knowledge, day, gradual, &words, &chain, seed);
+        let length = if short {
+            AdaptiveLength::FiveMinutes
+        } else {
+            AdaptiveLength::Usual
+        };
+        let session = next_session(
+            &order, &knowledge, day, gradual, &words, &chain, seed, length,
+        );
         Ok(AdaptivePlan { session, informed })
     })
     .await
@@ -976,6 +988,7 @@ pub fn get_settings(state: State<'_, AppState>) -> Result<Settings, CommandError
 /// Journals the change first. If that fails, the setting stays as it was.
 #[tauri::command]
 pub async fn set_setting(
+    app: AppHandle,
     state: State<'_, AppState>,
     key: String,
     value: Value,
@@ -999,9 +1012,23 @@ pub async fn set_setting(
         if key == "gamification" && next.gamification {
             projector.request_catch_up();
         }
+        shell::setting_changed(&app, &key);
         Ok(next)
     })
     .await
+}
+
+/// What the tray asked for, once. The window asks when it is ready and when it hears
+/// `launch-action`.
+#[tauri::command]
+pub fn take_launch_action(shell: State<'_, Shell>) -> Option<LaunchAction> {
+    shell.take_action()
+}
+
+/// Whether Windows really starts the app, which the setting alone cannot tell.
+#[tauri::command]
+pub async fn autostart_state(app: AppHandle) -> Result<AutostartState, CommandError> {
+    blocking(move || Ok(autostart::state(&app))).await
 }
 
 #[cfg(test)]

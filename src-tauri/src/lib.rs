@@ -12,6 +12,7 @@ pub mod journal;
 pub mod projector;
 pub mod rules;
 pub mod settings;
+pub mod shell;
 pub mod stats;
 pub mod storage;
 pub mod sync;
@@ -21,7 +22,7 @@ use std::sync::{Arc, Mutex};
 use rusqlite::Connection;
 use tauri::path::BaseDirectory;
 use tauri::webview::PageLoadEvent;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
@@ -196,6 +197,9 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
         },
         move |connection| {
             tell_day_counted(connection, &reward_settings, &watch, &reward_handle);
+            if let Ok(settings) = reward_settings.lock().map(|settings| *settings) {
+                shell::tray::after_pass(&reward_handle, connection, &settings);
+            }
             grant_rewards(
                 connection,
                 &reward_journal,
@@ -217,15 +221,62 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
     })
 }
 
-/// Builds and runs the desktop application until its last window closes.
+/// Puts the icon in the tray and opens the window, unless Windows started the app for the tray.
+fn open_shell(app: &tauri::App) -> Result<(), AppError> {
+    let handle = app.handle();
+    let kept = app
+        .state::<commands::AppState>()
+        .settings
+        .lock()
+        .is_ok_and(|settings| settings.tray);
+    // Without a tray the app works as a plain window, so a failure here stops nothing.
+    let tray = shell::tray::build(handle, kept).is_ok();
+    let to_tray = std::env::args().any(|arg| arg == shell::TRAY_ARG);
+    if !(to_tray && kept && tray) {
+        shell::build_window(handle)?;
+    }
+    let _ = shell::start_clock(handle);
+    // Reads the journal folder and the registry, which the first window does not wait for.
+    let autostart = handle.clone();
+    std::thread::spawn(move || shell::autostart::apply(&autostart));
+    Ok(())
+}
+
+/// Runs the app until the user quits: from the tray, or by closing the window without a tray.
 pub fn run() -> Result<(), AppError> {
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    // Two copies would put two icons in the tray and write one journal from two processes. The
+    // plugin asks to be the first one. A test with its own data folder may run beside the app.
+    if !shell::is_isolated() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if !args.iter().any(|arg| arg == shell::TRAY_ARG) {
+                shell::open_window(app);
+            }
+        }));
+    }
+    if shell::autostart::is_available() {
+        builder = builder.plugin(
+            tauri_plugin_autostart::Builder::new()
+                .arg(shell::TRAY_ARG)
+                .build(),
+        );
+    }
+    let app = builder
         // Used from the core only. The page has no permission for it (ADR-0016).
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            app.manage(shell::Shell::default());
             let state = prepare_state(app)?;
             app.manage(state);
+            open_shell(app)?;
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if matches!(event, WindowEvent::CloseRequested { .. })
+                && let Some(window) = window.get_webview_window(window.label())
+            {
+                shell::remember_shape(&window);
+            }
         })
         // The window starts hidden, so a dark theme never opens with a white flash. Showing it from
         // here and not from the UI means that a page which fails to run still gets a window.
@@ -273,7 +324,19 @@ pub fn run() -> Result<(), AppError> {
             commands::challenges,
             commands::session_play,
             commands::ghost_race,
+            commands::take_launch_action,
+            commands::autostart_state,
         ])
-        .run(tauri::generate_context!())?;
+        .build(tauri::generate_context!())?;
+    app.run(|handle, event| {
+        // `code` is empty when the last window closed, and set when Quit ends the app.
+        if let RunEvent::ExitRequested {
+            code: None, api, ..
+        } = event
+            && shell::stays_in_tray(handle)
+        {
+            api.prevent_exit();
+        }
+    });
     Ok(())
 }

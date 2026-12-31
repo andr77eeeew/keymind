@@ -159,6 +159,10 @@ pub struct Settings {
     pub code_brackets: bool,
     /// Line ends, indent dots and darker symbols on the typing screen.
     pub code_symbols: bool,
+    /// Closing the window keeps the app in the tray (ADR-0023). Off, it ends the app.
+    pub tray: bool,
+    /// Windows starts the app, in the tray and without a window.
+    pub autostart: bool,
 }
 
 /// The goals the editor allows, so a typo cannot set a goal of a million minutes.
@@ -190,6 +194,8 @@ impl Default for Settings {
             code_indent_with: CodeIndentWith::default(),
             code_brackets: false,
             code_symbols: true,
+            tray: true,
+            autostart: true,
         }
     }
 }
@@ -384,6 +390,8 @@ mod tests {
         assert_eq!(settings.code_indent_with, CodeIndentWith::Spaces);
         assert!(!settings.code_brackets, "the one policy off by default");
         assert!(settings.code_symbols);
+        assert!(settings.tray);
+        assert!(settings.autostart);
     }
 
     #[test]

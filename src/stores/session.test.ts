@@ -26,6 +26,76 @@ const TEST_PLAN: SessionPlan = {
   detail: "One minute",
 };
 
+describe("the short session of the tray", () => {
+  const NEXT = {
+    text: "ten eat",
+    source: { kind: "adaptive", seed: 1, recipe: { focus: "e" } },
+    choice: { focus: "e" },
+    informed: true,
+  };
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(invoke).mockReset();
+    vi.mocked(invoke).mockResolvedValue(NEXT);
+  });
+
+  it("is an Adaptive session of the short length", async () => {
+    const store = useSessionStore();
+    await store.startShort();
+    expect(invoke).toHaveBeenCalledWith(
+      "next_adaptive",
+      expect.objectContaining({ short: true }),
+    );
+    expect(store.plan).toMatchObject({ mode: "adaptive", text: "ten eat" });
+    expect(useAppStore().screen).toBe("typing");
+  });
+
+  it("leaves the ordinary length to the session after it", async () => {
+    const store = useSessionStore();
+    await store.startShort();
+    await store.start();
+    expect(invoke).toHaveBeenLastCalledWith(
+      "next_adaptive",
+      expect.objectContaining({ short: false }),
+    );
+  });
+
+  it("never interrupts a session or the first launch", async () => {
+    const store = useSessionStore();
+    const app = useAppStore();
+    app.go("typing");
+    await store.startShort();
+    app.go("onboarding");
+    app.onboarding = true;
+    await store.startShort();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("keeps its mode when Home reads the last setups later", async () => {
+    const store = useSessionStore();
+    await store.startShort();
+    vi.mocked(invoke).mockImplementation(async (command) => {
+      if (command === "stats_status") {
+        return { state: "idle", skipped: 0 };
+      }
+      return command === "last_setups"
+        ? [
+            {
+              mode: "zen",
+              source: { kind: "zen" },
+              ts: "2026-12-30T10:00:00Z",
+              this_device: true,
+            },
+          ]
+        : [];
+    });
+    await store.loadHome();
+    expect(store.home.primary.used.mode).toBe("zen");
+    expect(store.mode).toBe("adaptive");
+  });
+});
+
 describe("the starting test", () => {
   beforeEach(() => {
     setActivePinia(createPinia());

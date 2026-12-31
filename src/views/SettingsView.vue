@@ -8,6 +8,7 @@ import { useAppStore } from "../stores/app";
 import { useProgressStore } from "../stores/progress";
 import { useSettingsStore } from "../stores/settings";
 import { useStatsStore } from "../stores/stats";
+import { autostartState, type AutostartState } from "../typing/api";
 import type { Settings } from "../typing/types";
 
 const app = useAppStore();
@@ -27,6 +28,7 @@ const onError = bound("on_error");
 const theme = bound("theme");
 const paperFigure = bound("paper_figure");
 const reactions = bound("reactions");
+const tray = bound("tray");
 const typingFigure = bound("typing_figure");
 const typingColour = bound("typing_colour");
 const liveFigures = bound("live_figures");
@@ -105,6 +107,34 @@ function suggest(): void {
   }
 }
 
+/** What Windows will really do, which the setting alone cannot tell. */
+const autostartNow = ref<AutostartState | null>(null);
+
+async function readAutostart(): Promise<void> {
+  try {
+    autostartNow.value = await autostartState();
+  } catch {
+    autostartNow.value = null;
+  }
+}
+
+const autostart = computed<boolean>({
+  get: () => store.settings.autostart,
+  set: (value) => void store.change("autostart", value).then(readAutostart),
+});
+
+const autostartNote = computed(() => {
+  if (autostartNow.value === "blocked") {
+    return "Windows has it turned off, in the Task Manager under Startup apps. Turn this off and on again to allow it.";
+  }
+  if (autostartNow.value === "unavailable") {
+    return "This is a test copy of Keymind, so Windows does not start it.";
+  }
+  return tray.value
+    ? "Keymind waits in the tray and opens no window."
+    : "Without the tray, Keymind opens its window.";
+});
+
 /** Damage is reported instead of hidden. The other skipped lines are normal. */
 const damaged = computed(() => stats.homeData?.skipped.bad_lines ?? 0);
 
@@ -126,6 +156,7 @@ function show(id: string): void {
 onMounted(() => {
   stats.showHome();
   progress.showOverview();
+  void readAutostart();
   if (app.settingsPart !== null) {
     show(app.settingsPart);
     app.settingsPart = null;
@@ -533,6 +564,39 @@ const figureOptions = [
           </section>
           <section id="look" class="sec" tabindex="-1">
             <header class="sec__h"><h2>App</h2></header>
+            <div class="setting">
+              <div>
+                <p class="setting__t">Start with Windows</p>
+                <p class="setting__d">{{ autostartNote }}</p>
+              </div>
+              <div class="setting__c">
+                <label class="switch">
+                  <input v-model="autostart" type="checkbox" role="switch" />
+                  <span class="switch__t" />
+                  <span class="visually-hidden">Start with Windows</span>
+                  <span class="switch__state">{{
+                    autostart ? "On" : "Off"
+                  }}</span>
+                </label>
+              </div>
+            </div>
+            <div class="setting">
+              <div>
+                <p class="setting__t">Keep in the tray</p>
+                <p class="setting__d">
+                  Closing the window keeps Keymind running. Quit is in the menu
+                  of the tray icon.
+                </p>
+              </div>
+              <div class="setting__c">
+                <label class="switch">
+                  <input v-model="tray" type="checkbox" role="switch" />
+                  <span class="switch__t" />
+                  <span class="visually-hidden">Keep in the tray</span>
+                  <span class="switch__state">{{ tray ? "On" : "Off" }}</span>
+                </label>
+              </div>
+            </div>
             <div class="setting">
               <div>
                 <p class="setting__t">Theme</p>

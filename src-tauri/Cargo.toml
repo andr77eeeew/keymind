@@ -17,7 +17,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# `tray-icon`: the app lives in the tray while its window is closed (ADR-0023).
+tauri = { version = "2", features = ["tray-icon"] }
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
 # `float_roundtrip`: a projector checkpoint read back must equal what was written, bit for bit.
@@ -41,6 +42,10 @@ toml = { version = "1.2.3", default-features = false, features = ["parse", "serd
 # The system dialog that picks a folder of the user's code (ADR-0016). `~2.8`: later versions need a
 # newer Tauri, and that update deserves its own latency bench.
 tauri-plugin-dialog = "~2.8"
+# One running copy: a second one would write the same journal and add a second tray icon (ADR-0023).
+tauri-plugin-single-instance = "~2.5"
+# Starting with Windows, in the `Run` key that the Task Manager also shows (ADR-0023).
+tauri-plugin-autostart = "~2.7"
 # Walks such a folder by the rules of `.gitignore`, as ripgrep does.
 ignore = "0.4"
 
