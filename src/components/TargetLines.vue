@@ -27,5 +27,9 @@ const lines = computed(() => targetLines(props.targets));
       >
     </li>
   </ul>
-  <p class="cv-muted">Before is the brain's estimate at the start.</p>
+  <p class="cv-muted">
+    Expected is the brain's estimate at the start{{
+      code ? "" : ", adjusted for how you type practice text"
+    }}.
+  </p>
 </template>

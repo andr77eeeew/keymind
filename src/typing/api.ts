@@ -150,6 +150,8 @@ export interface SessionTarget {
   gram: string;
   /** `null` when the brain knew too little about it at the start. */
   before_ms: number | null;
+  /** The same estimate for the text of this session, which the gain is counted from (ADR-0029). */
+  expected_ms: number | null;
   presses: number;
   samples: number;
   /** Mean time in this session, from any number of samples. */
