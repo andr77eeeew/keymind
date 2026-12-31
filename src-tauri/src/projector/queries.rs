@@ -329,7 +329,7 @@ fn record(connection: &Connection, column: &str) -> Result<Option<Record>, Proje
 }
 
 /// Recovery in ms from the sums of the tables: the mean excess of a window gap, over a window.
-const RECOVERY_SQL: &str =
+pub(super) const RECOVERY_SQL: &str =
     "4.0 * SUM(excess_us) / SUM(CASE WHEN excess_us IS NULL THEN 0 ELSE gaps END) / 1000.0";
 
 fn fastest_recovery(connection: &Connection) -> Result<Option<RecoveryRecord>, ProjectorError> {

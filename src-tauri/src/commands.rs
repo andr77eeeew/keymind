@@ -27,12 +27,14 @@ use crate::journal::{Event, EventBody, JournalError, JournalService, ServiceErro
 use crate::projector::challenges::{self, ChallengeView, Race, RecentGhost, SessionChallenge};
 use crate::projector::progress::{self, Policies, Progress};
 use crate::projector::queries::{self, KeyRow, LastSetup, SessionRow, SessionXp, StatsOverview};
+use crate::projector::tips;
 use crate::projector::{ProjectorError, ProjectorService, ProjectorStatus};
 use crate::rules::achievements::{AchievementBoard, reward_id};
 use crate::rules::calendar;
 use crate::rules::events::{EventBoard, mark_starts};
 use crate::rules::levels::Level;
 use crate::rules::store::RuleStore;
+use crate::rules::tips::Tip;
 use crate::settings::{self, FirstRun, LetterPolicy, Settings, SettingsError};
 use crate::shell::autostart::{self, AutostartState};
 use crate::shell::reminders::{self, ReminderState};
@@ -328,6 +330,25 @@ pub struct SummaryXp {
     pub earned: Vec<Earned>,
     /// The title of `xp.event`, while the rule file still names it.
     pub event_title: Option<String>,
+}
+
+/// The tip for the summary of the session that has just ended, or nothing when the data shows
+/// nothing worth telling or tips are off.
+#[tauri::command]
+pub async fn session_tip(state: State<'_, AppState>) -> Result<Option<Tip>, CommandError> {
+    let on = state
+        .settings
+        .lock()
+        .map_err(|_| CommandError::SettingsLocked)?
+        .tips;
+    if !on {
+        return Ok(None);
+    }
+    let projector = state.projector.clone();
+    blocking(move || {
+        Ok(projector.read(|connection| tips::session_tip(connection, calendar::today()))?)
+    })
+    .await
 }
 
 /// The XP of one session, for its summary. `None` until the projector reaches it.

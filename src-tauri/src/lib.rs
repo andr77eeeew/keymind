@@ -321,6 +321,7 @@ pub fn run() -> Result<(), AppError> {
             commands::achievements,
             commands::weekly_events,
             commands::session_xp,
+            commands::session_tip,
             commands::challenges,
             commands::session_play,
             commands::ghost_race,
