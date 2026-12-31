@@ -139,7 +139,8 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
   repeat, and Recent sessions are the rows beside it; the painted
   keyboard, level, streak, goals, quests and the event follow in bands.
 - **The adaptive summary** opens with the gain on the focus key, and the targets are its rows. XP,
-  Errors, Goals and the tip follow in that order.
+  Errors, Goals and the tip follow in that order. The tip stands after every session, and in the app it
+  counts the last 14 days, not the last five sessions (ADR-0025).
 - **Statistics** opens with the latest day of the trends right below it. Records and Recent sessions
   are rows, not tables. Trends show text, or code and symbols, never both in one line. The symbols are a
   table, because four figures are compared down each column.

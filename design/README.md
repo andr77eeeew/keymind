@@ -378,5 +378,5 @@ not reach them:
   Quiet until tomorrow, and Quit.
 - The Tauri 2 tray menu supports text, check items, separators, disabled items and text updates.
 - The Windows reminder is a title and a body, without buttons. A click opens a short session
-  (ADR-0024); a small custom webview window is the fallback if that proves unreliable.
+  (ADR-0024), which was confirmed on Windows 11.
 - The reminder offers five minutes, not the ten of the mockup, because that is a short session.

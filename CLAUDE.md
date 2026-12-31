@@ -32,7 +32,7 @@ src/                     Vue UI; src/typing/ is the non-reactive input path (ADR
                          paint under weak keys, trends, tables, symbols, error kinds and fatigue),
                          src/brain/ words what the brain chose and what a session did to its targets,
                          src/progress/ words XP, rewards, the streak, goals, quests, weekly events,
-                         challenges, ghost races and the reminder in Settings
+                         challenges, ghost races, the reminder in Settings and the tips
 src-tauri/src/
   journal/               append-only event journal
   projector/             journal -> SQLite derived tables
@@ -52,12 +52,13 @@ src-tauri/src/
   rules/                 XP, levels, goals, the streak, quests, achievements, challenge rules,
                          weekly events (ADR-0020) and the reward ledger, run after each projector
                          pass (ADR-0013, ADR-0014); reminders.rs decides when a
-                         reminder comes and what it says (ADR-0024); tips join it at stage 6
+                         reminder comes and what it says (ADR-0024); tips.rs finds what
+                         the last 14 days say about the hands (ADR-0025)
   ghost.rs               the ghost: which texts can be raced, rebuilding them, the trace (ADR-0014)
   sync/                  folder and Git sync of journals
   integrations/          LRCLIB, Windows media controls, yt-dlp
 src-tauri/testdata/      examples shared by the Rust and the TypeScript tests (recovery.json,
-                         symbol_sets.json)
+                         symbol_sets.json, fingers.json)
 content/                 word lists, passages, LICENSES.md; rules/*.toml (rule files) and code/ (snippets)
                          are hand-written
 tools/content/           Python pipeline that builds content/ from sources
