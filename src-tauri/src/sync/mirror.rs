@@ -15,7 +15,7 @@ use uuid::Uuid;
 
 /// Marks a folder as ours. Without it nothing is written, so an unmounted drive or a folder that was
 /// emptied is never filled again by mistake.
-const MARKER: &str = "keymind-sync.json";
+pub(super) const MARKER: &str = "keymind-sync.json";
 const FORMAT: u32 = 1;
 const JOURNALS: &str = "journal";
 /// The folder made inside a chosen one that already holds other things.
@@ -91,16 +91,20 @@ pub fn prepare(chosen: &Path, data: &Path) -> Result<PathBuf, MirrorError> {
     fs::create_dir_all(&target).map_err(at(&target))?;
     match check(&target) {
         Err(MirrorError::NotOurs) => {
-            let marker = target.join(MARKER);
-            let text = format!("{{\"format\": {FORMAT}}}\n");
-            fs::write(&marker, text).map_err(at(&marker))?;
+            mark(&target)?;
             Ok(target)
         }
         checked => checked.map(|()| target),
     }
 }
 
-fn check(target: &Path) -> Result<(), MirrorError> {
+pub(super) fn mark(target: &Path) -> Result<(), MirrorError> {
+    let marker = target.join(MARKER);
+    let text = format!("{{\"format\": {FORMAT}}}\n");
+    fs::write(&marker, text).map_err(at(&marker))
+}
+
+pub(super) fn check(target: &Path) -> Result<(), MirrorError> {
     if !target.is_dir() {
         return Err(MirrorError::Missing);
     }
