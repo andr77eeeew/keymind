@@ -19,13 +19,22 @@ import {
 
 function target(
   gram: string,
-  before: number | null,
+  expected: number | null,
   ms: number | null,
   samples = 20,
   presses = 25,
   errors = 1,
 ): SessionTarget {
-  return { gram, before_ms: before, presses, samples, ms, errors };
+  return {
+    gram,
+    // Practice text is slower, so the bare estimate must show up nowhere.
+    before_ms: expected === null ? null : expected - 30,
+    expected_ms: expected,
+    presses,
+    samples,
+    ms,
+    errors,
+  };
 }
 
 function estimate(over: Partial<Estimate> = {}): Estimate {
@@ -75,11 +84,11 @@ function view(over: Partial<BrainView> = {}): BrainView {
 }
 
 describe("target lines", () => {
-  it("show before, this session, the errors and the change", () => {
+  it("show what was expected, this session, the errors and the change", () => {
     expect(targetLines([target("e", 412.4, 388.2)])).toEqual([
       {
         gram: "e",
-        note: "412 ms before, 388 ms now. 4.0% errors",
+        note: "412 ms expected, 388 ms now. 4.0% errors",
         change: "−24",
       },
     ]);

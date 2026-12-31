@@ -31,6 +31,9 @@ struct PreviousPress {
     t: f64,
     /// The character the text asked for, or the typed one in Zen.
     character: Option<String>,
+    /// The character before that one, when this press continued a run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    before: Option<String>,
     pos: Option<u64>,
     correct: bool,
 }
@@ -49,7 +52,8 @@ struct Checkpoint {
     /// The keys of a starting test by code, for its own result. `None` in every other mode.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     keys: Option<BTreeMap<String, Counters>>,
-    /// The mode and the focus key, for the XP of the session. Older checkpoints have neither.
+    /// The mode and the symbol in focus, for the XP of the session. The gain of an adaptive session
+    /// is added after the pass, see `gain.rs`.
     #[serde(default)]
     mode: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -85,7 +89,7 @@ impl Clean {
     }
 }
 
-/// The focus key of an adaptive session and the brain's estimate for it at the start.
+/// The focus of a Symbols session and the brain's estimate for it at the start.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Focus {
     gram: String,
@@ -152,6 +156,17 @@ impl Counters {
     }
 }
 
+/// A row of `trigram_stats`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct TrigramKey {
+    mode: String,
+    layout: String,
+    date: String,
+    before: String,
+    first: String,
+    second: String,
+}
+
 /// What happened to the lines of one chunk, kept per file so damage can be reported.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Tally {
@@ -176,6 +191,7 @@ pub struct Applier<'a> {
     touched: HashSet<String>,
     keys: HashMap<(String, String, String), Counters>,
     bigrams: HashMap<(String, String, String, String), Counters>,
+    trigrams: HashMap<TrigramKey, Counters>,
     pub tally: Tally,
 }
 
@@ -188,6 +204,7 @@ impl<'a> Applier<'a> {
             touched: HashSet::new(),
             keys: HashMap::new(),
             bigrams: HashMap::new(),
+            trigrams: HashMap::new(),
             tally: Tally::default(),
         }
     }
@@ -228,7 +245,13 @@ impl<'a> Applier<'a> {
         match &event.body {
             EventBody::Keystroke(key) => {
                 checkpoint.clean.push(key);
-                push_key(checkpoint, key, &mut self.keys, &mut self.bigrams);
+                push_key(
+                    checkpoint,
+                    key,
+                    &mut self.keys,
+                    &mut self.bigrams,
+                    &mut self.trigrams,
+                );
             }
             EventBody::SessionPaused(_) | EventBody::SessionResumed(_) => {
                 checkpoint.previous = None;
@@ -367,10 +390,7 @@ impl<'a> Applier<'a> {
         let mut targets = BTreeMap::new();
         let mut focus = None;
         if let TextSource::Adaptive { recipe, .. } = &start.source {
-            focus = recipe.target_grams().first().map(|gram| Focus {
-                gram: gram.clone(),
-                before_ms: recipe.before.get(gram).copied(),
-            });
+            // What is expected of them is filled in after the pass, see `gain.rs`.
             let mut insert = self.connection.prepare_cached(
                 "INSERT INTO session_targets (sid, gram, before_ms, presses, samples, sum_us, errors)
                  VALUES (?1, ?2, ?3, 0, 0, 0, 0)",
@@ -394,8 +414,9 @@ impl<'a> Applier<'a> {
             });
             self.connection
                 .prepare_cached(
-                    "INSERT INTO session_targets (sid, gram, before_ms, presses, samples, sum_us, errors)
-                     VALUES (?1, ?2, ?3, 0, 0, 0, 0)",
+                    "INSERT INTO session_targets
+                         (sid, gram, before_ms, expected_ms, presses, samples, sum_us, errors)
+                     VALUES (?1, ?2, ?3, ?3, 0, 0, 0, 0)",
                 )?
                 .execute(params![start.sid, gram, before])?;
             targets.insert(gram.clone(), Counters::default());
@@ -436,7 +457,7 @@ impl<'a> Applier<'a> {
                  accuracy = ?11, rhythm = ?12, practice_ms = ?13, xp_base = ?14, xp_bonus = ?15,
                  xp = ?16, clean_chars = ?17, base_samples = ?18, base_sum_us = ?19,
                  substitutions = ?20, omissions = ?21, transpositions = ?22, shift_errors = ?23,
-                 xp_event = ?24
+                 xp_event = ?24, xp_factor = ?25
              WHERE sid = ?1",
         )?;
         let mut symbol = self.connection.prepare_cached(
@@ -488,8 +509,9 @@ impl<'a> Applier<'a> {
             };
             let summary = checkpoint.stats.summary();
             let (judged, judged_correct) = checkpoint.stats.judged();
+            let xp_factor = checkpoint.xp_factor.unwrap_or(1);
             let xp = session_xp(&checkpoint.xp_input(summary.practice_ms, summary.accuracy))
-                .times(checkpoint.xp_factor.unwrap_or(1));
+                .times(xp_factor);
             let base = checkpoint.symbols.base();
             let kinds = checkpoint.symbols.error_kinds();
             update.execute(params![
@@ -517,6 +539,7 @@ impl<'a> Applier<'a> {
                 kinds.transpositions,
                 checkpoint.symbols.shift_errors(),
                 xp.event,
+                xp_factor,
             ])?;
             for (name, c) in checkpoint.symbols.symbols() {
                 symbol.execute(params![
@@ -610,6 +633,33 @@ impl<'a> Applier<'a> {
                 c.errors,
             ])?;
         }
+
+        let mut add_trigram = self.connection.prepare_cached(
+            "INSERT INTO trigram_stats (mode, layout, date, before, first, second, presses, samples,
+                 sum_us, sum_sq_us, errors)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+             ON CONFLICT (mode, layout, date, before, first, second) DO UPDATE SET
+                 presses = presses + excluded.presses,
+                 samples = samples + excluded.samples,
+                 sum_us = sum_us + excluded.sum_us,
+                 sum_sq_us = sum_sq_us + excluded.sum_sq_us,
+                 errors = errors + excluded.errors",
+        )?;
+        for (key, c) in &self.trigrams {
+            add_trigram.execute(params![
+                key.mode,
+                key.layout,
+                key.date,
+                key.before,
+                key.first,
+                key.second,
+                c.presses,
+                c.samples,
+                c.sum_us,
+                c.sum_sq_us,
+                c.errors,
+            ])?;
+        }
         Ok(self.tally)
     }
 }
@@ -634,6 +684,7 @@ fn push_key(
     key: &Keystroke,
     keys: &mut HashMap<(String, String, String), Counters>,
     bigrams: &mut HashMap<(String, String, String, String), Counters>,
+    trigrams: &mut HashMap<TrigramKey, Counters>,
 ) {
     if matches!(key.ignored, Some(Ignored::Layout | Ignored::Policy)) {
         return;
@@ -678,12 +729,25 @@ fn push_key(
                 }
             }
 
+            let mut run_before = None;
             if let (Some(before), Some(second)) = (previous, character.as_ref())
                 && before.correct
                 && let Some(first) = &before.character
                 && before.pos.is_some()
                 && before.pos.map(|pos| pos + 1) == key.pos
             {
+                run_before = Some(first.clone());
+                trigrams
+                    .entry(TrigramKey {
+                        mode: checkpoint.mode.clone(),
+                        layout: layout.clone(),
+                        date: date.clone(),
+                        before: before.before.clone().unwrap_or_default(),
+                        first: first.clone(),
+                        second: second.clone(),
+                    })
+                    .or_default()
+                    .add(interval_us, !correct);
                 bigrams
                     .entry((date.clone(), layout.clone(), first.clone(), second.clone()))
                     .or_default()
@@ -698,6 +762,7 @@ fn push_key(
             checkpoint.previous = Some(PreviousPress {
                 t: key.t,
                 character,
+                before: run_before,
                 pos: key.pos,
                 correct,
             });
@@ -756,6 +821,7 @@ mod tests {
         let previous = PreviousPress {
             t: 0.0,
             character: None,
+            before: None,
             pos: None,
             correct: true,
         };
@@ -769,6 +835,7 @@ mod tests {
         let previous = PreviousPress {
             t: 0.0,
             character: None,
+            before: None,
             pos: None,
             correct: false,
         };

@@ -191,11 +191,11 @@ pub fn personal_facts(
     let (first, last) = (day_id(week.first), day_id(week.last));
     let start = connection
         .prepare_cached(
-            "SELECT t.gram, t.before_ms
+            "SELECT t.gram, t.expected_ms
              FROM sessions s
              JOIN session_targets t
                ON t.sid = s.sid AND t.gram = json_extract(s.source, '$.recipe.focus')
-             WHERE s.mode = 'adaptive' AND s.date BETWEEN ?1 AND ?2 AND t.before_ms IS NOT NULL
+             WHERE s.mode = 'adaptive' AND s.date BETWEEN ?1 AND ?2 AND t.expected_ms IS NOT NULL
              ORDER BY s.started_ms, s.sid
              LIMIT 1",
         )?
@@ -204,7 +204,7 @@ pub fn personal_facts(
         })?
         .next()
         .transpose()?;
-    let Some((gram, before_ms)) = start else {
+    let Some((gram, expected_ms)) = start else {
         return Ok(None);
     };
     let mut statement = connection.prepare_cached(
@@ -223,7 +223,7 @@ pub fn personal_facts(
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Some(PersonalFacts {
         gram,
-        before_ms,
+        expected_ms,
         measured_ms,
     }))
 }

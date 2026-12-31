@@ -12,6 +12,7 @@ use crate::journal::event::{
     SessionEnded, SessionStarted, TextSource,
 };
 use crate::journal::{Event, EventBody, JournalService};
+use crate::rules::calendar::{Period, parse_day};
 use crate::rules::challenges::ChallengeKind;
 use crate::rules::tips::Tip;
 
@@ -124,22 +125,27 @@ fn each_golden_journal_gives_the_expected_tables() {
 /// The main invariant of ADR-0008: it does not matter where a catch-up stopped.
 #[test]
 fn a_catch_up_cut_anywhere_gives_the_same_tables_as_one_pass() {
-    for case in golden_cases() {
-        let files = case_files(&case);
-        let whole = one_pass(&files);
-        for cut in cut_points(&files) {
-            let dir = tempfile::tempdir().unwrap();
-            let journal = dir.path().join("journal");
-            let database = dir.path().join("derived.sqlite");
+    // Hundreds of small databases, so each case has a thread of its own.
+    std::thread::scope(|scope| {
+        for case in golden_cases() {
+            scope.spawn(move || {
+                let files = case_files(&case);
+                let whole = one_pass(&files);
+                for cut in cut_points(&files) {
+                    let dir = tempfile::tempdir().unwrap();
+                    let journal = dir.path().join("journal");
+                    let database = dir.path().join("derived.sqlite");
 
-            write_files(&journal, &prefix(&files, cut));
-            catch_up(&database, &journal, CHUNK_BYTES);
+                    write_files(&journal, &prefix(&files, cut));
+                    catch_up(&database, &journal, CHUNK_BYTES);
 
-            write_files(&journal, &files);
-            let resumed = catch_up(&database, &journal, CHUNK_BYTES);
-            assert_eq!(resumed, whole, "case {} cut at {cut}", case.display());
+                    write_files(&journal, &files);
+                    let resumed = catch_up(&database, &journal, CHUNK_BYTES);
+                    assert_eq!(resumed, whole, "case {} cut at {cut}", case.display());
+                }
+            });
         }
-    }
+    });
 }
 
 #[test]
@@ -619,6 +625,128 @@ fn a_session_earns_xp_for_its_practice_and_its_focus_gain() {
     assert_eq!(standing.total_xp, 32);
     assert_eq!(standing.granted_level, 0);
     assert_eq!(queries::level(connection).unwrap().level, 1);
+}
+
+/// A day of ordinary text at 200 ms a key, and an adaptive session at `step` ms.
+fn practice_day(day: u32, step: f64) -> Vec<Event> {
+    let mut events = typed(
+        &format!("text{day}"),
+        &format!("2026-11-{day:02}T09:00:00+02:00"),
+        "words",
+        TextSource::Words {
+            seed: 1,
+            pool: 1000,
+            count: Some(10),
+            seconds: None,
+        },
+        5_000,
+        200.0,
+    );
+    events.extend(typed(
+        &format!("own{day}"),
+        &format!("2026-11-{day:02}T10:00:00+02:00"),
+        "adaptive",
+        adaptive_source(200.0),
+        600,
+        step,
+    ));
+    events
+}
+
+fn expected_and_bonus(connection: &rusqlite::Connection, sid: &str) -> (f64, i64) {
+    connection
+        .query_row(
+            "SELECT t.expected_ms, s.xp_bonus FROM sessions AS s
+             JOIN session_targets AS t ON t.sid = s.sid WHERE s.sid = ?1",
+            [sid],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap()
+}
+
+#[test]
+fn practice_text_that_is_always_slower_is_no_loss_and_a_real_gain_shows() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    for day in 1..=15 {
+        let step = if day == 15 { 215.0 } else { 230.0 };
+        let date = format!("2026-11-{day:02}");
+        project(&root, "dev-a", &date, &practice_day(day, step));
+    }
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let connection = projector.connection();
+
+    // Nothing is known on the first day, so the bare estimate stands.
+    assert_eq!(expected_and_bonus(connection, "own1"), (200.0, 0));
+    // The fourteenth day measures 230 ms again. That is what such text takes, so nothing was lost.
+    let (expected, bonus) = expected_and_bonus(connection, "own14");
+    assert!((222.0..=230.0).contains(&expected), "{expected}");
+    assert_eq!(bonus, 0);
+    // Fifteen milliseconds faster than usual, although still slower than the estimate.
+    let (expected, bonus) = expected_and_bonus(connection, "own15");
+    assert!((222.0..=230.0).contains(&expected), "{expected}");
+    assert_eq!(bonus, expected.round() as i64 - 215);
+    let row = queries::session(connection, "own15").unwrap().unwrap();
+    assert_eq!(row.targets[0].before_ms, Some(200.0));
+    assert_eq!(row.targets[0].expected_ms, Some(expected));
+
+    // The personal quest asks for a tenth of what practice text takes too.
+    let week = Period::week(parse_day("2026-11-15").unwrap());
+    let facts = progress::personal_facts(connection, &week)
+        .unwrap()
+        .unwrap();
+    assert_eq!(facts.expected_ms, expected_and_bonus(connection, "own9").0);
+}
+
+#[test]
+fn days_that_arrive_late_change_a_gain_as_a_rebuild_would() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    let database = dir.path().join("d.sqlite");
+    project(&root, "dev-b", "2026-11-09", &practice_day(9, 230.0));
+    let first = catch_up(&database, &root, CHUNK_BYTES);
+    // Another computer hands over older days.
+    for day in 1..=4 {
+        let date = format!("2026-11-{day:02}");
+        project(&root, "dev-a", &date, &practice_day(day, 230.0));
+    }
+    let late = catch_up(&database, &root, CHUNK_BYTES);
+    assert_ne!(late, first);
+    let (projector, _) = Projector::open(&database, &root, false).unwrap();
+    assert!(expected_and_bonus(projector.connection(), "own9").0 > 210.0);
+    drop(projector);
+    assert_eq!(
+        late,
+        catch_up(&dir.path().join("fresh.sqlite"), &root, CHUNK_BYTES)
+    );
+}
+
+#[test]
+fn trigrams_are_the_transitions_split_by_text_and_the_character_before() {
+    for case in golden_cases() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("journal");
+        write_files(&root, &case_files(&case));
+        let (mut projector, _) =
+            Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+        projector.catch_up(&mut |_| {}).unwrap();
+        let differing: i64 = projector
+            .connection()
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM (
+                     SELECT date, layout, first, second, SUM(presses), SUM(samples), SUM(sum_us),
+                         SUM(sum_sq_us), SUM(errors)
+                     FROM trigram_stats GROUP BY 1, 2, 3, 4
+                     EXCEPT SELECT * FROM bigram_stats))
+                 + (SELECT COUNT(*) FROM (SELECT DISTINCT date, layout, first, second FROM bigram_stats
+                     EXCEPT SELECT DISTINCT date, layout, first, second FROM trigram_stats))",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(differing, 0, "case {}", case.display());
+    }
 }
 
 #[test]

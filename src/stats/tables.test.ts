@@ -63,7 +63,8 @@ describe("sessionLine", () => {
         targets: [
           {
             gram: "e",
-            before_ms: 412,
+            before_ms: 380,
+            expected_ms: 412,
             presses: 30,
             samples: 25,
             ms: 388,

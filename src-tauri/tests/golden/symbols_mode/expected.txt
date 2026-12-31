@@ -7,9 +7,9 @@ sid | last_seq | state
 m1 | 93 | NULL
 m2 | 89 | NULL
 # sessions
-sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | event | xp_event | challenge | ghost | text_key | clean_chars | base_samples | base_sum_us | substitutions | omissions | transpositions | shift_errors
-m1 | dev-a | 2026-12-03T09:00:00+02:00 | 1796281200000 | 2026-12-03 | symbols | en-qwerty | {"kind":"symbols","seed":3,"set":"brackets","focus":"(","count":4} | completed | 18760.0 | 89 | 87 | 89 | 87 | 2 | 278.25159914712157 | 55.65031982942431 | 97.75280898876404 | 81.09131511228553 | 18760.0 | 3 | 0 | 3 | NULL | 0 | NULL | NULL | NULL | 5 | 16 | 2520000 | 2 | 0 | 0 | 0
-m2 | dev-a | 2026-12-04T09:00:00+02:00 | 1796367600000 | 2026-12-04 | symbols | en-qwerty | {"kind":"symbols","seed":3,"set":"brackets","focus":"(","before":512.3,"count":4} | completed | 14700.0 | 87 | 87 | 87 | 87 | 0 | 355.10204081632656 | 71.02040816326532 | 100.0 | 76.50312169040939 | 14700.0 | 2 | 20 | 22 | NULL | 0 | NULL | NULL | NULL | 87 | 10 | 1200000 | 0 | 0 | 0 | 0
+sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | event | xp_factor | xp_event | challenge | ghost | text_key | clean_chars | base_samples | base_sum_us | substitutions | omissions | transpositions | shift_errors
+m1 | dev-a | 2026-12-03T09:00:00+02:00 | 1796281200000 | 2026-12-03 | symbols | en-qwerty | {"kind":"symbols","seed":3,"set":"brackets","focus":"(","count":4} | completed | 18760.0 | 89 | 87 | 89 | 87 | 2 | 278.25159914712157 | 55.65031982942431 | 97.75280898876404 | 81.09131511228553 | 18760.0 | 3 | 0 | 3 | NULL | 1 | 0 | NULL | NULL | NULL | 5 | 16 | 2520000 | 2 | 0 | 0 | 0
+m2 | dev-a | 2026-12-04T09:00:00+02:00 | 1796367600000 | 2026-12-04 | symbols | en-qwerty | {"kind":"symbols","seed":3,"set":"brackets","focus":"(","before":512.3,"count":4} | completed | 14700.0 | 87 | 87 | 87 | 87 | 0 | 355.10204081632656 | 71.02040816326532 | 100.0 | 76.50312169040939 | 14700.0 | 2 | 20 | 22 | NULL | 1 | 0 | NULL | NULL | NULL | 87 | 10 | 1200000 | 0 | 0 | 0 | 0
 # key_stats
 date | layout | code | presses | samples | sum_us | sum_sq_us | errors
 2026-12-03 | en-qwerty | BracketLeft | 2 | 2 | 500000 | 125000000000 | 0
@@ -136,6 +136,96 @@ date | layout | first | second | presses | samples | sum_us | sum_sq_us | errors
 2026-12-04 | en-qwerty | v | e | 2 | 2 | 240000 | 28800000000 | 0
 2026-12-04 | en-qwerty | v | i | 2 | 2 | 320000 | 51200000000 | 0
 2026-12-04 | en-qwerty | w | ( | 2 | 2 | 500000 | 125000000000 | 0
+# trigram_stats
+mode | layout | date | before | first | second | presses | samples | sum_us | sum_sq_us | errors
+symbols | en-qwerty | 2026-12-03 |  | c | a | 1 | 1 | 120000 | 14400000000 | 0
+symbols | en-qwerty | 2026-12-03 |  | i | t | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 |   | c | a | 1 | 1 | 120000 | 14400000000 | 0
+symbols | en-qwerty | 2026-12-03 |   | l | i | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 |   | s | a | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 |   | v | i | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | ( | n | o | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | ( | p | a | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | ) |   | c | 1 | 1 | 150000 | 22500000000 | 0
+symbols | en-qwerty | 2026-12-03 | ) |   | l | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | ) |   | s | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | [ | m | a | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | ] |   | v | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | a | g | e | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | a | l | l | 2 | 2 | 240000 | 28800000000 | 0
+symbols | en-qwerty | 2026-12-03 | a | r | k | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | a | v | e | 2 | 2 | 240000 | 28800000000 | 0
+symbols | en-qwerty | 2026-12-03 | c | a | l | 2 | 2 | 240000 | 28800000000 | 0
+symbols | en-qwerty | 2026-12-03 | e | ( | n | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | e | ) |   | 3 | 3 | 590000 | 119300000000 | 0
+symbols | en-qwerty | 2026-12-03 | e | m | ) | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-03 | e | w | ( | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-03 | g | e | ) | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-03 | i | e | w | 2 | 2 | 240000 | 28800000000 | 0
+symbols | en-qwerty | 2026-12-03 | i | s | t | 2 | 2 | 240000 | 28800000000 | 0
+symbols | en-qwerty | 2026-12-03 | i | t | e | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | k | ] |   | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | l | ( | i | 2 | 0 | 0 | 0 | 2
+symbols | en-qwerty | 2026-12-03 | l | i | s | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | l | l | ( | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-03 | m | ) |   | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | m | a | r | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | n | o | t | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | o | t | e | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | p | a | g | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | r | k | ] | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-03 | s | a | v | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | s | t | [ | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-03 | t | [ | m | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | t | e | ) | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-03 | t | e | m | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | v | e | ( | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-03 | v | i | e | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-03 | w | ( | p | 2 | 2 | 440000 | 96800000000 | 0
+symbols | en-qwerty | 2026-12-04 |  | c | a | 1 | 1 | 120000 | 14400000000 | 0
+symbols | en-qwerty | 2026-12-04 |   | c | a | 1 | 1 | 120000 | 14400000000 | 0
+symbols | en-qwerty | 2026-12-04 |   | l | i | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 |   | s | a | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 |   | v | i | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | ( | i | t | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | ( | n | o | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | ( | p | a | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | ) |   | c | 1 | 1 | 150000 | 22500000000 | 0
+symbols | en-qwerty | 2026-12-04 | ) |   | l | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | ) |   | s | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | [ | m | a | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | ] |   | v | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | a | g | e | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | a | l | l | 2 | 2 | 240000 | 28800000000 | 0
+symbols | en-qwerty | 2026-12-04 | a | r | k | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | a | v | e | 2 | 2 | 240000 | 28800000000 | 0
+symbols | en-qwerty | 2026-12-04 | c | a | l | 2 | 2 | 240000 | 28800000000 | 0
+symbols | en-qwerty | 2026-12-04 | e | ( | n | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | e | ) |   | 3 | 3 | 470000 | 73700000000 | 0
+symbols | en-qwerty | 2026-12-04 | e | m | ) | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-04 | e | w | ( | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-04 | g | e | ) | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-04 | i | e | w | 2 | 2 | 240000 | 28800000000 | 0
+symbols | en-qwerty | 2026-12-04 | i | s | t | 2 | 2 | 240000 | 28800000000 | 0
+symbols | en-qwerty | 2026-12-04 | i | t | e | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | k | ] |   | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | l | ( | i | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | l | i | s | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | l | l | ( | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-04 | m | ) |   | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | m | a | r | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | n | o | t | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | o | t | e | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | p | a | g | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | r | k | ] | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-04 | s | a | v | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | s | t | [ | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-04 | t | [ | m | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | t | e | ) | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-04 | t | e | m | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | v | e | ( | 2 | 2 | 500000 | 125000000000 | 0
+symbols | en-qwerty | 2026-12-04 | v | i | e | 2 | 2 | 320000 | 51200000000 | 0
+symbols | en-qwerty | 2026-12-04 | w | ( | p | 2 | 2 | 320000 | 51200000000 | 0
 # model_state
 layout | gram | half_life | last_date | samples | sum_ms | sum_sq_ms | presses | errors | mastered | total_samples
 en-qwerty | ( | 1.0 | 2026-12-04 | 10.242640687119286 | 4581.320343559642 | 2069260.1717798214 | 10.242640687119286 | 0.0 | 0 | 12
@@ -182,9 +272,9 @@ en-qwerty | ve | 2.0 | 2026-12-04 | 3.414213562373095 | 409.7056274847714 | 4916
 en-qwerty | vi | 2.0 | 2026-12-04 | 3.414213562373095 | 631.1269837220809 | 119647.9364188578 | 3.414213562373095 | 0.0 | 0 | 4
 en-qwerty | w | 2.0 | 2026-12-04 | 3.414213562373095 | 409.7056274847714 | 49164.67529817257 | 3.414213562373095 | 0.0 | 0 | 4
 # session_targets
-sid | gram | before_ms | presses | samples | sum_us | errors
-m1 | ( | NULL | 6 | 6 | 3000000 | 0
-m2 | ( | 512.3 | 6 | 6 | 2460000 | 0
+sid | gram | before_ms | expected_ms | presses | samples | sum_us | errors
+m1 | ( | NULL | NULL | 6 | 6 | 3000000 | 0
+m2 | ( | 512.3 | 512.3 | 6 | 6 | 2460000 | 0
 # session_keys
 sid | layout | code | presses | samples | sum_us | errors
 # session_symbols

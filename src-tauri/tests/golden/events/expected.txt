@@ -11,11 +11,11 @@ sunday | 18 | NULL
 tuesday | 18 | NULL
 wednesday | 18 | NULL
 # sessions
-sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | event | xp_event | challenge | ghost | text_key | clean_chars | base_samples | base_sum_us | substitutions | omissions | transpositions | shift_errors
-next | dev-a | 2027-01-11T09:00:00+02:00 | 1799650800000 | 2027-01-11 | symbols | en-qwerty | {"kind":"symbols","seed":3,"set":"brackets","focus":"(","count":2} | completed | 22500.0 | 16 | 16 | 16 | 16 | 0 | 42.666666666666664 | 8.533333333333333 | 100.0 | 100.0 | 22500.0 | 3 | 0 | 3 | NULL | 0 | NULL | NULL | NULL | 16 | 0 | 0 | 0 | 0 | 0 | 0
-sunday | dev-a | 2027-01-03T23:59:00+02:00 | 1799013540000 | 2027-01-03 | symbols | en-qwerty | {"kind":"symbols","seed":3,"set":"brackets","focus":"(","count":2} | completed | 22500.0 | 16 | 16 | 16 | 16 | 0 | 42.666666666666664 | 8.533333333333333 | 100.0 | 100.0 | 22500.0 | 3 | 0 | 3 | NULL | 0 | NULL | NULL | NULL | 16 | 0 | 0 | 0 | 0 | 0 | 0
-tuesday | dev-a | 2027-01-05T09:00:00+02:00 | 1799132400000 | 2027-01-05 | symbols | en-qwerty | {"kind":"symbols","seed":3,"set":"brackets","focus":"(","count":2} | completed | 22500.0 | 16 | 15 | 16 | 15 | 0 | 40.0 | 8.0 | 93.75 | 100.0 | 22500.0 | 3 | 0 | 6 | symbol-week | 3 | NULL | NULL | NULL | 2 | 0 | 0 | 1 | 0 | 0 | 0
-wednesday | dev-b | 2027-01-06T09:00:00+02:00 | 1799218800000 | 2027-01-06 | symbols | en-qwerty | {"kind":"symbols","seed":3,"set":"brackets","focus":"(","count":2} | completed | 22500.0 | 16 | 16 | 16 | 16 | 0 | 42.666666666666664 | 8.533333333333333 | 100.0 | 100.0 | 22500.0 | 3 | 0 | 6 | symbol-week | 3 | NULL | NULL | NULL | 16 | 0 | 0 | 0 | 0 | 0 | 0
+sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | event | xp_factor | xp_event | challenge | ghost | text_key | clean_chars | base_samples | base_sum_us | substitutions | omissions | transpositions | shift_errors
+next | dev-a | 2027-01-11T09:00:00+02:00 | 1799650800000 | 2027-01-11 | symbols | en-qwerty | {"kind":"symbols","seed":3,"set":"brackets","focus":"(","count":2} | completed | 22500.0 | 16 | 16 | 16 | 16 | 0 | 42.666666666666664 | 8.533333333333333 | 100.0 | 100.0 | 22500.0 | 3 | 0 | 3 | NULL | 1 | 0 | NULL | NULL | NULL | 16 | 0 | 0 | 0 | 0 | 0 | 0
+sunday | dev-a | 2027-01-03T23:59:00+02:00 | 1799013540000 | 2027-01-03 | symbols | en-qwerty | {"kind":"symbols","seed":3,"set":"brackets","focus":"(","count":2} | completed | 22500.0 | 16 | 16 | 16 | 16 | 0 | 42.666666666666664 | 8.533333333333333 | 100.0 | 100.0 | 22500.0 | 3 | 0 | 3 | NULL | 1 | 0 | NULL | NULL | NULL | 16 | 0 | 0 | 0 | 0 | 0 | 0
+tuesday | dev-a | 2027-01-05T09:00:00+02:00 | 1799132400000 | 2027-01-05 | symbols | en-qwerty | {"kind":"symbols","seed":3,"set":"brackets","focus":"(","count":2} | completed | 22500.0 | 16 | 15 | 16 | 15 | 0 | 40.0 | 8.0 | 93.75 | 100.0 | 22500.0 | 3 | 0 | 6 | symbol-week | 2 | 3 | NULL | NULL | NULL | 2 | 0 | 0 | 1 | 0 | 0 | 0
+wednesday | dev-b | 2027-01-06T09:00:00+02:00 | 1799218800000 | 2027-01-06 | symbols | en-qwerty | {"kind":"symbols","seed":3,"set":"brackets","focus":"(","count":2} | completed | 22500.0 | 16 | 16 | 16 | 16 | 0 | 42.666666666666664 | 8.533333333333333 | 100.0 | 100.0 | 22500.0 | 3 | 0 | 6 | symbol-week | 2 | 3 | NULL | NULL | NULL | 16 | 0 | 0 | 0 | 0 | 0 | 0
 # key_stats
 date | layout | code | presses | samples | sum_us | sum_sq_us | errors
 2027-01-03 | en-qwerty | Digit0 | 4 | 4 | 6000000 | 9000000000000 | 0
@@ -64,6 +64,41 @@ date | layout | first | second | presses | samples | sum_us | sum_sq_us | errors
 2027-01-11 | en-qwerty | ) |   | 4 | 4 | 6000000 | 9000000000000 | 0
 2027-01-11 | en-qwerty | a | ) | 2 | 2 | 3000000 | 4500000000000 | 0
 2027-01-11 | en-qwerty | b | ) | 2 | 2 | 3000000 | 4500000000000 | 0
+# trigram_stats
+mode | layout | date | before | first | second | presses | samples | sum_us | sum_sq_us | errors
+symbols | en-qwerty | 2027-01-03 |  | ( | a | 1 | 1 | 1500000 | 2250000000000 | 0
+symbols | en-qwerty | 2027-01-03 |   | ( | a | 1 | 1 | 1500000 | 2250000000000 | 0
+symbols | en-qwerty | 2027-01-03 |   | ( | b | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-03 | ( | a | ) | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-03 | ( | b | ) | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-03 | ) |   | ( | 3 | 3 | 4500000 | 6750000000000 | 0
+symbols | en-qwerty | 2027-01-03 | a | ) |   | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-03 | b | ) |   | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-05 |  |   | ( | 1 | 1 | 1500000 | 2250000000000 | 0
+symbols | en-qwerty | 2027-01-05 |  | ( | a | 1 | 1 | 1500000 | 2250000000000 | 0
+symbols | en-qwerty | 2027-01-05 |   | ( | a | 1 | 1 | 1500000 | 2250000000000 | 0
+symbols | en-qwerty | 2027-01-05 |   | ( | b | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-05 | ( | a | ) | 2 | 1 | 1500000 | 2250000000000 | 1
+symbols | en-qwerty | 2027-01-05 | ( | b | ) | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-05 | ) |   | ( | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-05 | a | ) |   | 1 | 1 | 1500000 | 2250000000000 | 0
+symbols | en-qwerty | 2027-01-05 | b | ) |   | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-06 |  | ( | a | 1 | 1 | 1500000 | 2250000000000 | 0
+symbols | en-qwerty | 2027-01-06 |   | ( | a | 1 | 1 | 1500000 | 2250000000000 | 0
+symbols | en-qwerty | 2027-01-06 |   | ( | b | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-06 | ( | a | ) | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-06 | ( | b | ) | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-06 | ) |   | ( | 3 | 3 | 4500000 | 6750000000000 | 0
+symbols | en-qwerty | 2027-01-06 | a | ) |   | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-06 | b | ) |   | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-11 |  | ( | a | 1 | 1 | 1500000 | 2250000000000 | 0
+symbols | en-qwerty | 2027-01-11 |   | ( | a | 1 | 1 | 1500000 | 2250000000000 | 0
+symbols | en-qwerty | 2027-01-11 |   | ( | b | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-11 | ( | a | ) | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-11 | ( | b | ) | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-11 | ) |   | ( | 3 | 3 | 4500000 | 6750000000000 | 0
+symbols | en-qwerty | 2027-01-11 | a | ) |   | 2 | 2 | 3000000 | 4500000000000 | 0
+symbols | en-qwerty | 2027-01-11 | b | ) |   | 2 | 2 | 3000000 | 4500000000000 | 0
 # model_state
 layout | gram | half_life | last_date | samples | sum_ms | sum_sq_ms | presses | errors | mastered | total_samples
 en-qwerty | ( | 2.0 | 2027-01-11 | 4.092830085889911 | 6139.245128834866 | 9208867.693252299 | 5.457106781186548 | 0.0 | 0 | 12
@@ -71,11 +106,11 @@ en-qwerty | ) | 2.0 | 2027-01-11 | 5.332106781186548 | 7998.160171779821 | 11997
 en-qwerty | a | 2.0 | 2027-01-11 | 2.728553390593274 | 4092.830085889911 | 6139245.128834866 | 2.728553390593274 | 0.0 | 0 | 8
 en-qwerty | b | 2.0 | 2027-01-11 | 2.728553390593274 | 4092.830085889911 | 6139245.128834866 | 2.728553390593274 | 0.0 | 0 | 8
 # session_targets
-sid | gram | before_ms | presses | samples | sum_us | errors
-next | ( | NULL | 4 | 3 | 4500000 | 0
-sunday | ( | NULL | 4 | 3 | 4500000 | 0
-tuesday | ( | NULL | 4 | 3 | 4500000 | 0
-wednesday | ( | NULL | 4 | 3 | 4500000 | 0
+sid | gram | before_ms | expected_ms | presses | samples | sum_us | errors
+next | ( | NULL | NULL | 4 | 3 | 4500000 | 0
+sunday | ( | NULL | NULL | 4 | 3 | 4500000 | 0
+tuesday | ( | NULL | NULL | 4 | 3 | 4500000 | 0
+wednesday | ( | NULL | NULL | 4 | 3 | 4500000 | 0
 # session_keys
 sid | layout | code | presses | samples | sum_us | errors
 # session_symbols

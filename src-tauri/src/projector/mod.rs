@@ -6,6 +6,7 @@
 
 mod apply;
 pub mod challenges;
+mod gain;
 pub mod layout;
 pub mod model;
 pub mod progress;
@@ -234,6 +235,7 @@ impl Projector {
                 .connection
                 .transaction_with_behavior(TransactionBehavior::Immediate)?;
             model::refresh(&transaction)?;
+            gain::refresh(&transaction)?;
             transaction.commit()?;
         }
         Ok(())

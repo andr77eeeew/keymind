@@ -6,8 +6,8 @@ dev-a | 2026-11-06.jsonl | 230 | 2 | 0 | 0 | 0 | 0
 sid | last_seq | state
 d1 | 6 | NULL
 # sessions
-sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | event | xp_event | challenge | ghost | text_key | clean_chars | base_samples | base_sum_us | substitutions | omissions | transpositions | shift_errors
-d1 | dev-a | 2026-11-06T01:59:50+02:00 | 1793923190000 | 2026-11-06 | words | en-qwerty | {"kind":"words","seed":7,"pool":1000,"count":2} | completed | 300.0 | 3 | 3 | 3 | 3 | 0 | 600.0 | 120.0 | 100.0 | 66.66666666666667 | 300.0 | 0 | 0 | 0 | NULL | 0 | NULL | NULL | words:1000:2:7 | 3 | 2 | 300000 | 0 | 0 | 0 | 0
+sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | event | xp_factor | xp_event | challenge | ghost | text_key | clean_chars | base_samples | base_sum_us | substitutions | omissions | transpositions | shift_errors
+d1 | dev-a | 2026-11-06T01:59:50+02:00 | 1793923190000 | 2026-11-06 | words | en-qwerty | {"kind":"words","seed":7,"pool":1000,"count":2} | completed | 300.0 | 3 | 3 | 3 | 3 | 0 | 600.0 | 120.0 | 100.0 | 66.66666666666667 | 300.0 | 0 | 0 | 0 | NULL | 1 | 0 | NULL | NULL | words:1000:2:7 | 3 | 2 | 300000 | 0 | 0 | 0 | 0
 # key_stats
 date | layout | code | presses | samples | sum_us | sum_sq_us | errors
 2026-11-06 | en-qwerty | KeyA | 1 | 0 | 0 | 0 | 0
@@ -17,6 +17,10 @@ date | layout | code | presses | samples | sum_us | sum_sq_us | errors
 date | layout | first | second | presses | samples | sum_us | sum_sq_us | errors
 2026-11-06 | en-qwerty | a | b | 1 | 1 | 100000 | 10000000000 | 0
 2026-11-06 | en-qwerty | b | c | 1 | 1 | 200000 | 40000000000 | 0
+# trigram_stats
+mode | layout | date | before | first | second | presses | samples | sum_us | sum_sq_us | errors
+words | en-qwerty | 2026-11-06 |  | a | b | 1 | 1 | 100000 | 10000000000 | 0
+words | en-qwerty | 2026-11-06 | a | b | c | 1 | 1 | 200000 | 40000000000 | 0
 # model_state
 layout | gram | half_life | last_date | samples | sum_ms | sum_sq_ms | presses | errors | mastered | total_samples
 en-qwerty | a | 2.0 | 2026-11-06 | 0.0 | 0.0 | 0.0 | 1.0 | 0.0 | 0 | 0
@@ -25,7 +29,7 @@ en-qwerty | b | 2.0 | 2026-11-06 | 1.0 | 100.0 | 10000.0 | 1.0 | 0.0 | 0 | 1
 en-qwerty | bc | 2.0 | 2026-11-06 | 1.0 | 200.0 | 40000.0 | 1.0 | 0.0 | 0 | 1
 en-qwerty | c | 2.0 | 2026-11-06 | 1.0 | 200.0 | 40000.0 | 1.0 | 0.0 | 0 | 1
 # session_targets
-sid | gram | before_ms | presses | samples | sum_us | errors
+sid | gram | before_ms | expected_ms | presses | samples | sum_us | errors
 # session_keys
 sid | layout | code | presses | samples | sum_us | errors
 # session_symbols

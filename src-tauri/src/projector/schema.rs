@@ -13,7 +13,7 @@ use rusqlite::{Connection, OpenFlags};
 
 use super::ProjectorError;
 
-pub const SCHEMA_VERSION: i64 = 12;
+pub const SCHEMA_VERSION: i64 = 13;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -58,12 +58,15 @@ CREATE TABLE sessions (
     rhythm         REAL,
     -- XP (ADR-0013): practice time with each gap capped at the gap limit, XP for that time before
     -- accuracy, the bonus for the focus key and the total. event is the weekly event the session ran
-    -- under and xp_event the extra XP it brought, which is part of the total (ADR-0020).
+    -- under, xp_factor how many times it counts the session and xp_event the extra XP it brought,
+    -- which is part of the total (ADR-0020). The bonus of an adaptive session depends on the days
+    -- before it, so it is added after each pass, not with the session (ADR-0029).
     practice_ms    REAL NOT NULL DEFAULT 0,
     xp_base        INTEGER NOT NULL DEFAULT 0,
     xp_bonus       INTEGER NOT NULL DEFAULT 0,
     xp             INTEGER NOT NULL DEFAULT 0,
     event          TEXT,
+    xp_factor      INTEGER NOT NULL DEFAULT 1,
     xp_event       INTEGER NOT NULL DEFAULT 0,
     -- Challenges and the ghost (ADR-0014): the challenge as the session ran it, as JSON; the
     -- session it raced; the identity of its text when that text can be typed again, never for a
@@ -111,7 +114,26 @@ CREATE TABLE bigram_stats (
     PRIMARY KEY (date, layout, first, second)
 ) WITHOUT ROWID;
 
--- The student model, folded from the two tables above (ADR-0010), and from session_symbols for
+-- Transitions by the kind of text and the character before them (ADR-0029). The presses are those of
+-- bigram_stats, so the rows of a day add up to it. before is empty where the run of presses began, at
+-- the start of a text or after a pause or a correction. mode comes first in the key, because the
+-- correction for practice text reads the adaptive rows alone.
+CREATE TABLE trigram_stats (
+    mode      TEXT NOT NULL,
+    layout    TEXT NOT NULL,
+    date      TEXT NOT NULL,
+    before    TEXT NOT NULL,
+    first     TEXT NOT NULL,
+    second    TEXT NOT NULL,
+    presses   INTEGER NOT NULL,
+    samples   INTEGER NOT NULL,
+    sum_us    INTEGER NOT NULL,
+    sum_sq_us INTEGER NOT NULL,
+    errors    INTEGER NOT NULL,
+    PRIMARY KEY (mode, layout, date, before, first, second)
+) WITHOUT ROWID;
+
+-- The student model, folded from key_stats and bigram_stats (ADR-0010), and from session_symbols for
 -- symbols (ADR-0018). A gram is a letter, two letters or a symbol.
 -- Sums are decayed to last_date, so the table does not depend on when it was computed.
 CREATE TABLE model_state (
@@ -131,11 +153,14 @@ CREATE TABLE model_state (
 
 -- The targets of each adaptive session: the brain's estimate at the start, and what the session
 -- measured with the definitions of key_stats and bigram_stats (ADR-0010). before_ms is NULL for a
--- target the brain knew too little about.
+-- target the brain knew too little about. expected_ms is the same estimate for the text of the
+-- session: practice text is slower, so its gain is counted from there (ADR-0029). A Symbols session
+-- expects its estimate as it is.
 CREATE TABLE session_targets (
     sid       TEXT NOT NULL,
     gram      TEXT NOT NULL,
     before_ms REAL,
+    expected_ms REAL,
     presses   INTEGER NOT NULL,
     samples   INTEGER NOT NULL,
     sum_us    INTEGER NOT NULL,

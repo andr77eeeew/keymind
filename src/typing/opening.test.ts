@@ -30,11 +30,19 @@ function text(spans: { text: string }[] | undefined): string {
 
 function target(
   gram: string,
-  before_ms: number | null,
+  expected_ms: number | null,
   ms: number | null,
   samples = 20,
 ): SessionTarget {
-  return { gram, before_ms, presses: 25, samples, ms, errors: 1 };
+  return {
+    gram,
+    before_ms: expected_ms,
+    expected_ms,
+    presses: 25,
+    samples,
+    ms,
+    errors: 1,
+  };
 }
 
 describe("a plain summary", () => {

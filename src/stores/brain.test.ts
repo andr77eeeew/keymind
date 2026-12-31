@@ -10,6 +10,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn() }));
 const TARGET = {
   gram: "e",
   before_ms: 412,
+  expected_ms: 412,
   presses: 30,
   samples: 25,
   ms: 388,

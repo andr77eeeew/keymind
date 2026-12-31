@@ -163,6 +163,8 @@ pub struct SessionTarget {
     pub gram: String,
     /// `None` when the brain knew too little about it at the start.
     pub before_ms: Option<f64>,
+    /// The same estimate for the text of this session, which the gain is counted from (ADR-0029).
+    pub expected_ms: Option<f64>,
     pub presses: i64,
     pub samples: i64,
     /// Mean time in this session, from any number of samples. The UI decides what is enough.
@@ -572,7 +574,8 @@ fn session_row(row: &Row<'_>) -> rusqlite::Result<SessionRow> {
 /// The targets in the order of the recipe, which puts the focus first.
 fn add_targets(connection: &Connection, rows: &mut [SessionRow]) -> Result<(), ProjectorError> {
     let mut statement = connection.prepare_cached(
-        "SELECT gram, before_ms, presses, samples, sum_us, errors FROM session_targets
+        "SELECT gram, before_ms, presses, samples, sum_us, errors, expected_ms
+         FROM session_targets
          WHERE sid = ?1",
     )?;
     for row in rows
@@ -586,6 +589,7 @@ fn add_targets(connection: &Connection, rows: &mut [SessionRow]) -> Result<(), P
                 Ok(SessionTarget {
                     gram: r.get(0)?,
                     before_ms: r.get(1)?,
+                    expected_ms: r.get(6)?,
                     presses: r.get(2)?,
                     samples,
                     ms: (samples > 0).then(|| sum_us as f64 / samples as f64 / 1000.0),
@@ -832,6 +836,7 @@ pub fn dump(connection: &Connection) -> String {
         ("sessions", "1"),
         ("key_stats", "1, 2, 3"),
         ("bigram_stats", "1, 2, 3, 4"),
+        ("trigram_stats", "1, 2, 3, 4, 5, 6"),
         ("model_state", "1, 2"),
         ("session_targets", "1, 2"),
         ("session_keys", "1, 2, 3"),

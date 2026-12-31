@@ -31,14 +31,14 @@ function measured(target: SessionTarget): number | null {
   return target.samples >= ENOUGH_SAMPLES ? target.ms : null;
 }
 
-/** The change in whole milliseconds, or `null` when one side is missing. */
+/** The change against what was expected, in whole milliseconds, or `null` when one side is missing. */
 export function targetChange(target: SessionTarget): number | null {
   const after = measured(target);
-  if (after === null || target.before_ms === null) {
+  if (after === null || target.expected_ms === null) {
     return null;
   }
   // Rounding each side first keeps the change equal to what the two columns show.
-  return Math.round(after) - Math.round(target.before_ms);
+  return Math.round(after) - Math.round(target.expected_ms);
 }
 
 /** A target as a row of a summary: its times, and the change as the figure at the end. */
@@ -56,9 +56,9 @@ export function targetLines(targets: readonly SessionTarget[]): TargetLine[] {
     const times =
       after === null
         ? "Too few samples to say"
-        : target.before_ms === null
+        : target.expected_ms === null
           ? `${ms(after)} now, not measured before`
-          : `${ms(target.before_ms)} before, ${ms(after)} now`;
+          : `${ms(target.expected_ms)} expected, ${ms(after)} now`;
     const errors =
       target.presses === 0
         ? ""

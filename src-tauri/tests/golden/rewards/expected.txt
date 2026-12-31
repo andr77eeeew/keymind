@@ -5,15 +5,17 @@ dev-b | 2026-11-30.jsonl | 180 | 2 | 0 | 0 | 0 | 0
 # session_state
 sid | last_seq | state
 # sessions
-sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | event | xp_event | challenge | ghost | text_key | clean_chars | base_samples | base_sum_us | substitutions | omissions | transpositions | shift_errors
+sid | device | ts | started_ms | date | mode | layout | source | reason | duration_ms | chars | correct | judged | judged_correct | backspaces | cpm | wpm | accuracy | rhythm | practice_ms | xp_base | xp_bonus | xp | event | xp_factor | xp_event | challenge | ghost | text_key | clean_chars | base_samples | base_sum_us | substitutions | omissions | transpositions | shift_errors
 # key_stats
 date | layout | code | presses | samples | sum_us | sum_sq_us | errors
 # bigram_stats
 date | layout | first | second | presses | samples | sum_us | sum_sq_us | errors
+# trigram_stats
+mode | layout | date | before | first | second | presses | samples | sum_us | sum_sq_us | errors
 # model_state
 layout | gram | half_life | last_date | samples | sum_ms | sum_sq_ms | presses | errors | mastered | total_samples
 # session_targets
-sid | gram | before_ms | presses | samples | sum_us | errors
+sid | gram | before_ms | expected_ms | presses | samples | sum_us | errors
 # session_keys
 sid | layout | code | presses | samples | sum_us | errors
 # session_symbols
