@@ -36,7 +36,7 @@ pub struct SyncState {
     pub running: bool,
     /// The last exchange without an error, in RFC 3339.
     pub synced_at: Option<String>,
-    /// Computers with a journal in the folder. `None` before the first exchange since the start.
+    /// This computer and the others in the folder. `None` before the first exchange since the start.
     pub computers: Option<usize>,
     /// Files of other computers that do not match the copies here.
     pub diverged: usize,

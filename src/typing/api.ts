@@ -739,7 +739,7 @@ export interface SyncState {
   running: boolean;
   /** The last exchange without an error, in RFC 3339. */
   synced_at: string | null;
-  /** Computers with a journal in the folder, or null before the first exchange since the start. */
+  /** This computer and the others in the folder, or null before the first exchange since the start. */
   computers: number | null;
   /** Files of other computers that do not match the copies here. */
   diverged: number;

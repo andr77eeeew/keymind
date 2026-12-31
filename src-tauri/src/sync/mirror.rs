@@ -52,7 +52,7 @@ struct Marker {
 pub struct Exchange {
     /// Lines of other computers have arrived, so the statistics have work.
     pub pulled: bool,
-    /// Computers with a journal in the folder, this one included.
+    /// This computer and the others with a journal in the folder.
     pub computers: usize,
     /// Files of other computers that do not continue the copy here. The copy stays as it is.
     pub diverged: usize,
@@ -148,7 +148,10 @@ pub fn exchange(journals: &Path, target: &Path, own: &str) -> Result<Exchanged, 
             fs::rename(&from, &to).map_err(at(&from))?;
         }
     }
-    done.computers = devices(&shared)?.len();
+    // This one counts before its first line is there.
+    let mut computers = devices(&shared)?;
+    computers.insert(own.to_owned());
+    done.computers = computers.len();
     Ok(Exchanged::Done(done))
 }
 
@@ -433,7 +436,7 @@ mod tests {
         world.write("shared", A, "2026-12-31-PC.jsonl", "x\n");
         world.write("shared", &format!("{A} (1)"), DAY, "x\n");
         let done = world.sync("b", B);
-        assert_eq!(done.computers, 1);
+        assert_eq!(done.computers, 2, "the owner of the file and this one");
         assert_eq!(files(&world.path("b/journal").join(A)).unwrap().len(), 1);
         assert_eq!(devices(&world.path("b/journal")).unwrap().len(), 1);
     }
