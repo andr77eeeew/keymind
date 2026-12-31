@@ -258,7 +258,7 @@ const figureOptions = [
           <h1><span class="cv-display">Settings</span></h1>
           <p class="cv-body">
             Everything can be turned off. Two things start off: auto-closing
-            brackets, and sync until you pick a folder.
+            brackets, and sync until you pick a place.
           </p>
         </div>
       </header>

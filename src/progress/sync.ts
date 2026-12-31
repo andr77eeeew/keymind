@@ -1,6 +1,6 @@
 import type { SyncState } from "../typing/api";
 
-/** What Settings says about sync (ADR-0026). */
+/** What Settings says about sync (ADR-0026, ADR-0027). */
 
 /** "just now", "5 minutes ago", then the date and time as this computer writes them. */
 export function ago(when: string, now: Date): string {
@@ -27,7 +27,7 @@ export function ago(when: string, now: Date): string {
   return `on ${date} at ${time}`;
 }
 
-/** The line under the folder. An error stands beside it and does not replace it. */
+/** The line under the place. An error stands beside it and does not replace it. */
 export function syncNote(state: SyncState, now: Date): string {
   if (state.running) {
     return "Syncing. You can keep typing.";
@@ -41,9 +41,10 @@ export function syncNote(state: SyncState, now: Date): string {
   if (state.computers === null) {
     return last;
   }
+  const place = state.with === "git" ? "repository" : "folder";
   return state.computers === 1
-    ? `${last} Only this computer uses the folder so far.`
-    : `${last} ${state.computers} computers use the folder.`;
+    ? `${last} Only this computer uses the ${place} so far.`
+    : `${last} ${state.computers} computers use the ${place}.`;
 }
 
 /** Copies that no longer match are left as they are, and that is said. */

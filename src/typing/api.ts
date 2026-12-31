@@ -731,19 +731,29 @@ export function onSettingsChanged(
   );
 }
 
-/** Mirrors `sync::SyncState` (ADR-0026). */
+/** Mirrors `sync::SyncWith`. */
+export type SyncWith = "folder" | "git";
+
+/** Mirrors `sync::SyncState` (ADR-0026, ADR-0027). */
 export interface SyncState {
   on: boolean;
-  /** Kept while sync is off, so it can be turned on again. */
+  with: SyncWith;
+  /** Kept while it is not in use, so it can be turned on again. */
   folder: string | null;
+  /** The address of the Git repository, kept in the same way. */
+  repository: string | null;
   running: boolean;
+  /** Git tries a repository, and may have a window open to sign in. */
+  connecting: boolean;
   /** The last exchange without an error, in RFC 3339. */
   synced_at: string | null;
-  /** This computer and the others in the folder, or null before the first exchange since the start. */
+  /** This computer and the others that share there, or null before the first exchange since the start. */
   computers: number | null;
   /** Files of other computers that do not match the copies here. */
   diverged: number;
   error: string | null;
+  /** The error goes away when the user signs in. */
+  sign_in: boolean;
 }
 
 export function syncState(): Promise<SyncState> {
@@ -755,8 +765,14 @@ export function chooseSyncFolder(): Promise<SyncState | null> {
   return invoke("choose_sync_folder");
 }
 
-export function setSync(on: boolean): Promise<SyncState> {
-  return invoke("set_sync", { on });
+/** Takes as long as the user needs to sign in. Nothing changes when it fails. */
+export function connectSyncRepository(address: string): Promise<SyncState> {
+  return invoke("connect_sync_repository", { address });
+}
+
+/** Null turns sync off. A place has to be there before it can be turned on. */
+export function setSync(target: SyncWith | null): Promise<SyncState> {
+  return invoke("set_sync", { with: target });
 }
 
 /** Returns at once. The work is told through `onSyncState`. */

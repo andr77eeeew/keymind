@@ -8,12 +8,16 @@ const before = (minutes: number) =>
 
 const STATE: SyncState = {
   on: true,
+  with: "folder",
   folder: "D:\\Cloud",
+  repository: null,
   running: false,
+  connecting: false,
   synced_at: before(5),
   computers: 2,
   diverged: 0,
   error: null,
+  sign_in: false,
 };
 
 describe("the time of a sync", () => {
@@ -36,6 +40,9 @@ describe("the note about sync", () => {
     );
     expect(syncNote({ ...STATE, computers: 1 }, NOW)).toContain(
       "Only this computer",
+    );
+    expect(syncNote({ ...STATE, with: "git" }, NOW)).toContain(
+      "2 computers use the repository",
     );
     expect(syncNote({ ...STATE, computers: null }, NOW)).toBe(
       "Last synced 5 minutes ago.",
