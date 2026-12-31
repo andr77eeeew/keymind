@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import AppShell from "../components/AppShell.vue";
+import ArchiveSettings from "../components/ArchiveSettings.vue";
 import FigurePicker from "../components/FigurePicker.vue";
 import SegControl from "../components/SegControl.vue";
 import SyncSettings from "../components/SyncSettings.vue";
@@ -852,6 +853,7 @@ const figureOptions = [
           <SyncSettings />
           <section id="data" class="sec" tabindex="-1">
             <header class="sec__h"><h2>Data</h2></header>
+            <ArchiveSettings />
             <div class="setting">
               <div>
                 <p class="setting__t">Statistics</p>
@@ -883,6 +885,15 @@ const figureOptions = [
                 >
                   Rebuild from the journal
                 </button>
+              </div>
+            </div>
+            <div class="setting">
+              <div>
+                <p class="setting__t">Telemetry</p>
+                <p class="setting__d">
+                  None. Your data only leaves this computer through the sync you
+                  choose.
+                </p>
               </div>
             </div>
           </section>

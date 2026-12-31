@@ -391,6 +391,8 @@ pub fn run() -> Result<(), AppError> {
             commands::connect_sync_repository,
             commands::set_sync,
             commands::sync_now,
+            commands::export_archive,
+            commands::import_archive,
         ])
         .build(tauri::generate_context!())?;
     app.run(|handle, event| {
