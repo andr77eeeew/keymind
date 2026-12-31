@@ -30,6 +30,9 @@ function core(state: { status: string; reason: string | null }) {
     if (command === "brain_next") {
       return { focus: "e", informed: true };
     }
+    if (command === "brain_report") {
+      return { check: null };
+    }
     throw new Error(`unexpected ${command}`);
   });
 }
@@ -141,6 +144,29 @@ describe("brain store", () => {
     brain.showNext();
     await settle();
     expect(invoke).toHaveBeenCalledWith("brain_next", expect.anything());
+  });
+
+  it("reads the comparison for the Brain screen alone, and again after a training", async () => {
+    core({ status: "idle", reason: null });
+    const app = useAppStore();
+    const brain = useBrainStore();
+    const reads = () =>
+      vi.mocked(invoke).mock.calls.filter(([c]) => c === "brain_report").length;
+
+    app.go("home");
+    brain.learned();
+    await settle();
+    expect(reads()).toBe(0);
+
+    app.go("brain");
+    brain.showReport();
+    await settle();
+    expect(brain.reportState).toBe("ready");
+    brain.showReport();
+    expect(reads()).toBe(1);
+    brain.learned();
+    await settle();
+    expect(reads()).toBe(2);
   });
 
   it("calls an uninformed answer an error, so a guess is not shown as knowledge", async () => {

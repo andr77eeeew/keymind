@@ -711,6 +711,13 @@ html[data-gam="off"] .gam {
 .sec__note--after {
   margin-top: var(--space-sm);
 }
+/* The state of a section in a word or two, and what it means. */
+.sec__state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-xs);
+  margin-block: var(--space-xs) var(--space-md);
+}
 .sec__h {
   display: flex;
   flex-wrap: wrap;
@@ -1815,6 +1822,28 @@ html[data-kbd="off"] .rewards {
   font-size: var(--text-sm);
   font-weight: var(--weight-strong);
   margin-bottom: var(--space-2xs);
+}
+/* Which line is which: the second one is dashed on the chart too. */
+.keylines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-md);
+  margin-bottom: var(--space-2xs);
+}
+.keyline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.keyline::before {
+  content: "";
+  width: 20px;
+  border-top: 2px solid var(--color-chart-1);
+}
+.keyline:nth-child(2)::before {
+  border-top: 2px dashed var(--color-chart-2);
 }
 /* One day has no line, so its figure stands in the room of the chart. */
 .chart__one {

@@ -70,6 +70,22 @@ export function trendOf(
   return { dates, values: dates.map((date) => byDate.get(date) ?? null) };
 }
 
+/** The day with a value in any of the trends closest to `index`: the pointer can stand on an empty one. */
+export function nearestValue(trends: readonly Trend[], index: number): number {
+  const days = trends[0]?.dates.length ?? 0;
+  const known = (day: number) =>
+    trends.some((trend) => (trend.values[day] ?? null) !== null);
+  for (let distance = 0; distance < days; distance += 1) {
+    if (known(index - distance)) {
+      return index - distance;
+    }
+    if (known(index + distance)) {
+      return index + distance;
+    }
+  }
+  return -1;
+}
+
 export function hasValues(trend: Trend): boolean {
   return trend.values.some((value) => value !== null);
 }
@@ -149,8 +165,11 @@ export function trendRange(trend: Trend, ceiling?: number): TrendRange {
   return { min, max: max > min ? max : min + 5 };
 }
 
-/** The range's ends and one round number between them, for the axis labels. */
+/** The range's ends and one round number between them, for the axis labels. Zero, when it is inside. */
 export function trendTicks({ min, max }: TrendRange): number[] {
+  if (min < 0 && max > 0) {
+    return [min, 0, max];
+  }
   const step = max - min >= 10 ? 5 : 1;
   return [min, Math.round((min + max) / 2 / step) * step, max];
 }

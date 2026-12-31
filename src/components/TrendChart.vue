@@ -10,6 +10,7 @@ import {
   watch,
 } from "vue";
 import {
+  nearestValue,
   shortDate,
   trendRange,
   trendTicks,
@@ -27,6 +28,10 @@ const props = defineProps<{
   /** Written right after a number, such as "%". */
   suffix: string;
   trend: Trend;
+  /** A second line over the same days, dashed, so that it is not told apart by colour alone. */
+  second?: { name: string; trend: Trend };
+  /** The ends of the y axis, when whole multiples of 5 around the values do not suit them. */
+  range?: TrendRange;
   ceiling?: number;
   /** How a point of the x axis is written. Dates by default; the fatigue curve has minutes. */
   label?: (date: string) => string;
@@ -38,25 +43,39 @@ const labelOf = (date: string) => (props.label ?? shortDate)(date);
 
 const plot = useTemplateRef<HTMLElement>("plot");
 const reading = ref("");
-const rows = computed(() => {
-  const found: { date: string; value: string }[] = [];
-  props.trend.values.forEach((value, index) => {
-    if (value !== null) {
-      found.push({
-        date: labelOf(props.trend.dates[index]),
-        value: text(value),
-      });
-    }
-  });
-  return found;
-});
+const lines = computed(() =>
+  props.second
+    ? [
+        { name: props.name, trend: props.trend },
+        { name: props.second.name, trend: props.second.trend },
+      ]
+    : [{ name: props.name, trend: props.trend }],
+);
+const trends = computed(() => lines.value.map((line) => line.trend));
+const rows = computed(() =>
+  props.trend.dates
+    .map((date, index) => ({
+      date: labelOf(date),
+      values: trends.value.map((trend) => trend.values[index] ?? null),
+    }))
+    .filter((row) => row.values.some((value) => value !== null))
+    .map(({ date, values }) => ({
+      date,
+      values: values.map((value) => (value === null ? "—" : text(value))),
+    })),
+);
 
 let chart: uPlot | null = null;
-let range: TrendRange = { min: 0, max: 100 };
+let drawn: TrendRange = { min: 0, max: 100 };
 let active = -1;
 
 function text(value: number): string {
-  return `${value.toFixed(value >= 100 ? 0 : 1)}${props.suffix}`;
+  const digits = value.toFixed(value >= 100 ? 0 : 1).replace("-", "−");
+  return `${digits}${props.suffix}`;
+}
+
+function scaleRange(): TrendRange {
+  return props.range ?? trendRange(props.trend, props.ceiling);
 }
 
 /** The canvas cannot read CSS variables, so the colours are looked up and kept for the theme. */
@@ -64,7 +83,7 @@ function readPalette() {
   const style = getComputedStyle(document.documentElement);
   const token = (name: string) => style.getPropertyValue(name).trim();
   return {
-    line: token("--color-chart-1"),
+    lines: [token("--color-chart-1"), token("--color-chart-2")],
     grid: token("--color-chart-grid"),
     muted: token("--color-muted"),
     ink: token("--color-ink"),
@@ -74,77 +93,91 @@ function readPalette() {
 }
 let palette = readPalette();
 
-function lastValueIndex(): number {
-  for (let i = props.trend.values.length - 1; i >= 0; i -= 1) {
-    if (props.trend.values[i] !== null) {
-      return i;
-    }
+function lastValueIndex(trend: Trend): number {
+  let last = trend.values.length - 1;
+  while (last >= 0 && trend.values[last] === null) {
+    last -= 1;
   }
-  return -1;
+  return last;
 }
 
-/** The day with a value closest to `index`, because the pointer can stand on an empty one. */
-function nearestValueIndex(index: number): number {
-  const { values } = props.trend;
-  for (let distance = 0; distance < values.length; distance += 1) {
-    if (values[index - distance] != null) {
-      return index - distance;
-    }
-    if (values[index + distance] != null) {
-      return index + distance;
-    }
-  }
-  return -1;
-}
-
-/** The last value stays readable without any pointer. */
-function drawLastValue(u: uPlot): void {
-  const index = lastValueIndex();
-  if (index < 0) {
-    return;
-  }
-  const value = props.trend.values[index] as number;
+/** The last value of each line stays readable without any pointer. */
+function drawLastValues(u: uPlot): void {
   const scale = uPlot.pxRatio;
-  const x = u.valToPos(index, "x", true);
-  const y = u.valToPos(value, "y", true);
   const { ctx } = u;
+  const ends = trends.value.flatMap((trend, line) => {
+    const index = lastValueIndex(trend);
+    if (index < 0) {
+      return [];
+    }
+    const value = trend.values[index] as number;
+    const x = u.valToPos(index, "x", true);
+    const y = u.valToPos(value, "y", true);
+    return [{ line, value, x, y, textY: y }];
+  });
+  // Two lines that end close together would write their numbers over each other.
+  const [upper, lower] = [...ends].sort((a, b) => a.y - b.y);
+  if (lower !== undefined && lower.y - upper.y < 14 * scale) {
+    const middle = (upper.y + lower.y) / 2;
+    upper.textY = middle - 7 * scale;
+    lower.textY = middle + 7 * scale;
+  }
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, 4 * scale, 0, 2 * Math.PI);
-  ctx.fillStyle = palette.line;
-  ctx.strokeStyle = palette.paper;
   ctx.lineWidth = 2 * scale;
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = palette.ink;
   ctx.font = `500 ${12 * scale}px ${palette.font}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(String(Math.round(value)), x + 8 * scale, y);
+  for (const { line, value, x, y, textY } of ends) {
+    ctx.beginPath();
+    ctx.arc(x, y, 4 * scale, 0, 2 * Math.PI);
+    ctx.fillStyle = palette.lines[line];
+    ctx.strokeStyle = palette.paper;
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = palette.ink;
+    ctx.fillText(
+      props.range ? text(value) : String(Math.round(value)),
+      x + 8 * scale,
+      textY,
+    );
+  }
   ctx.restore();
+}
+
+/** The highest value of a day, where its tooltip and the cursor stand. */
+function topAt(index: number): number {
+  const values = trends.value.map((trend) => trend.values[index]);
+  return Math.max(...values.filter((value) => value !== null));
 }
 
 function readCursor(u: uPlot): void {
   const { idx } = u.cursor;
-  const index = idx === null || idx === undefined ? -1 : nearestValueIndex(idx);
+  const index =
+    idx === null || idx === undefined ? -1 : nearestValue(trends.value, idx);
   if (index < 0) {
     hideTip();
     reading.value = "";
     return;
   }
-  const value = props.trend.values[index] as number;
   const date = labelOf(props.trend.dates[index]);
+  const parts = lines.value.flatMap(({ name, trend }) => {
+    const value = trend.values[index];
+    return value === null ? [] : [`${text(value)} ${name}`];
+  });
   const box = u.over.getBoundingClientRect();
   showTip(
-    `${date}\n${text(value)} ${props.name}`,
+    [date, ...parts].join("\n"),
     box.left + u.valToPos(index, "x"),
-    box.top + u.valToPos(value, "y"),
+    box.top + u.valToPos(topAt(index), "y"),
   );
-  reading.value = `${date}: ${text(value)} ${props.name}`;
+  reading.value = `${date}: ${parts.join(", ")}`;
 }
 
 function data(): uPlot.AlignedData {
-  return [props.trend.dates.map((_, index) => index), props.trend.values];
+  return [
+    props.trend.dates.map((_, index) => index),
+    ...trends.value.map((trend) => trend.values),
+  ];
 }
 
 function build(element: HTMLElement): uPlot {
@@ -152,7 +185,7 @@ function build(element: HTMLElement): uPlot {
     {
       width: element.clientWidth,
       height: HEIGHT,
-      padding: [10, 34, 0, 0],
+      padding: [10, props.range ? 48 : 34, 0, 0],
       legend: { show: false },
       select: { show: false, left: 0, top: 0, width: 0, height: 0 },
       cursor: {
@@ -165,16 +198,17 @@ function build(element: HTMLElement): uPlot {
           time: false,
           range: () => [0, Math.max(1, props.trend.dates.length - 1)],
         },
-        y: { range: () => [range.min, range.max] },
+        y: { range: () => [drawn.min, drawn.max] },
       },
       series: [
         {},
-        {
-          stroke: () => palette.line,
+        ...trends.value.map((_, line) => ({
+          stroke: () => palette.lines[line],
           width: 2,
+          dash: line === 0 ? undefined : [6, 4],
           spanGaps: true,
           points: { show: false },
-        },
+        })),
       ],
       axes: [
         {
@@ -195,11 +229,12 @@ function build(element: HTMLElement): uPlot {
           size: 32,
           grid: { stroke: () => palette.grid, width: 1 },
           ticks: { show: false },
-          splits: () => trendTicks(range),
-          values: (_, splits) => splits.map(String),
+          splits: () => trendTicks(drawn),
+          values: (_, splits) =>
+            splits.map((value) => String(value).replace("-", "−")),
         },
       ],
-      hooks: { draw: [drawLastValue], setCursor: [readCursor] },
+      hooks: { draw: [drawLastValues], setCursor: [readCursor] },
     },
     data(),
     element,
@@ -208,17 +243,14 @@ function build(element: HTMLElement): uPlot {
 
 function moveTo(index: number): void {
   active = index;
-  const value = props.trend.values[index];
-  if (chart && value !== null) {
-    chart.setCursor({
-      left: chart.valToPos(index, "x"),
-      top: chart.valToPos(value, "y"),
-    });
-  }
+  chart?.setCursor({
+    left: chart.valToPos(index, "x"),
+    top: chart.valToPos(topAt(index), "y"),
+  });
 }
 
 function onFocus(): void {
-  const last = lastValueIndex();
+  const last = Math.max(...trends.value.map(lastValueIndex));
   if (last >= 0) {
     moveTo(last);
   }
@@ -235,9 +267,9 @@ function onKey(event: KeyboardEvent): void {
     return;
   }
   event.preventDefault();
-  const { values } = props.trend;
-  for (let i = active + step; i >= 0 && i < values.length; i += step) {
-    if (values[i] !== null) {
+  const days = props.trend.dates.length;
+  for (let i = active + step; i >= 0 && i < days; i += step) {
+    if (trends.value.some((trend) => trend.values[i] !== null)) {
       moveTo(i);
       return;
     }
@@ -252,7 +284,7 @@ onMounted(() => {
   if (element === null) {
     return;
   }
-  range = trendRange(props.trend, props.ceiling);
+  drawn = scaleRange();
   chart = build(element);
   resize = new ResizeObserver(() => {
     chart?.setSize({ width: element.clientWidth, height: HEIGHT });
@@ -269,14 +301,11 @@ onMounted(() => {
   });
 });
 
-watch(
-  () => props.trend,
-  () => {
-    range = trendRange(props.trend, props.ceiling);
-    active = -1;
-    chart?.setData(data());
-  },
-);
+watch([() => props.trend, () => props.second], () => {
+  drawn = scaleRange();
+  active = -1;
+  chart?.setData(data());
+});
 
 onBeforeUnmount(() => {
   resize?.disconnect();
@@ -290,6 +319,11 @@ onBeforeUnmount(() => {
 <template>
   <figure class="chart">
     <figcaption class="chart__t">{{ title }}</figcaption>
+    <p v-if="second" class="keylines" aria-hidden="true">
+      <span v-for="line in lines" :key="line.name" class="keyline">{{
+        line.name
+      }}</span>
+    </p>
     <div
       ref="plot"
       class="chart__plot"
@@ -308,13 +342,17 @@ onBeforeUnmount(() => {
           <thead>
             <tr>
               <th>{{ column ?? "Date" }}</th>
-              <th class="n">{{ name }}</th>
+              <th v-for="line in lines" :key="line.name" class="n">
+                {{ line.name }}
+              </th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="row.date">
               <td>{{ row.date }}</td>
-              <td class="n">{{ row.value }}</td>
+              <td v-for="(value, line) in row.values" :key="line" class="n">
+                {{ value }}
+              </td>
             </tr>
           </tbody>
         </table>
