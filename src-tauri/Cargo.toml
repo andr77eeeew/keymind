@@ -51,6 +51,8 @@ tauri-plugin-autostart = "~2.7"
 tauri-winrt-notification = "0.9"
 # The name and the icon of those notifications, in the registry of the user.
 windows-registry = "0.6"
+# The low priority of the training thread (ADR-0030). Tauri has this version in the tree already.
+windows-sys = { version = "0.61", features = ["Win32_System_Threading"] }
 # Walks such a folder by the rules of `.gitignore`, as ripgrep does.
 ignore = "0.4"
 

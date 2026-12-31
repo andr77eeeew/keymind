@@ -218,6 +218,12 @@ impl Drop for Unpacked {
     }
 }
 
+/// Unpacks an archive into an empty folder and gives the folder of its journals, for the bench.
+pub fn open_journals(archive: &Path, into: &Path) -> Result<PathBuf, ArchiveError> {
+    unpack(archive, into, LIMITS)?;
+    Ok(into.join(JOURNALS))
+}
+
 /// Unpacks the names that an export writes, and checks every byte of them. Other names are left out,
 /// so no name can lead outside `into`.
 fn unpack(archive: &Path, into: &Path, limits: Limits) -> Result<(), ArchiveError> {

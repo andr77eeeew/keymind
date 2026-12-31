@@ -13,9 +13,11 @@ use tauri_plugin_dialog::{DialogExt, FilePath};
 use time::OffsetDateTime;
 
 use crate::archive::{self, ArchiveError, Imported};
+use crate::brain::check::Check;
 use crate::brain::heuristic::{Choice, Knowledge, choose};
 use crate::brain::model::{PRIOR_SAMPLES, day_number};
 use crate::brain::session::{AdaptiveSession, Length, SymbolsSession, next_session, next_symbols};
+use crate::brain::trainer::Trainer;
 use crate::brain::{BAR_ERRORS, BAR_MS};
 use crate::generator::adaptive::AdaptiveLength;
 use crate::generator::starting::{self, StartingTest};
@@ -54,6 +56,7 @@ pub struct AppState {
     pub settings: std::sync::Arc<Mutex<Settings>>,
     pub recent: std::sync::Arc<Recent>,
     pub sync: SyncService,
+    pub trainer: Trainer,
 }
 
 /// Every command error reaches the UI as a plain sentence.
@@ -138,6 +141,7 @@ pub async fn append_events(
     let journal = state.journal.clone();
     let projector = state.projector.clone();
     let sync = state.sync.clone();
+    let trainer = state.trainer.clone();
     let rules = state.rules.clone();
     let (rewards, weekly) = state.settings.lock().map_or((false, false), |settings| {
         (
@@ -155,11 +159,13 @@ pub async fn append_events(
         let ended = ends_a_session(&events);
         if !ended {
             sync.typing();
+            trainer.typing();
         }
         journal.append(events)?;
         if ended {
             projector.request_catch_up();
             sync.session_ended();
+            trainer.session_ended();
         } else if rewards {
             // Rarely, and on the projector thread: the typing screen never waits for it.
             projector.request_live_catch_up(LIVE_CATCH_UP_EVERY);
@@ -794,6 +800,13 @@ pub async fn brain_next(
         })
     })
     .await
+}
+
+/// Whether the trees forecast better than the model without them. `None` until the first training of
+/// this run is over.
+#[tauri::command]
+pub fn brain_check(state: State<'_, AppState>) -> Option<Check> {
+    state.trainer.learned().map(|learned| learned.check)
 }
 
 fn letters_gradual(state: &State<'_, AppState>) -> Result<bool, CommandError> {

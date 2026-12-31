@@ -267,11 +267,13 @@ fn prepare_state(app: &tauri::App) -> Result<commands::AppState, AppError> {
         },
     )
     .map_err(AppError::Storage)?;
+    let trainer = brain::trainer::Trainer::start(projector.clone()).map_err(AppError::Storage)?;
     Ok(commands::AppState {
         paths,
         journal,
         projector,
         sync,
+        trainer,
         recent,
         content: Arc::new(generator::ContentStore::new(content_dir)),
         rules,
@@ -363,6 +365,7 @@ pub fn run() -> Result<(), AppError> {
             commands::next_adaptive,
             commands::next_symbols_session,
             commands::brain_next,
+            commands::brain_check,
             commands::clean_text,
             commands::import_file,
             commands::list_imports,

@@ -81,7 +81,7 @@ bench does.
 | `src-tauri/src/` | Rust core: journal, projector, brain, generator and so on |
 | `content/`       | Word lists, passages and rule files                       |
 | `tools/content/` | Python pipeline that builds `content/`                    |
-| `research/`      | Notebooks and registered experiments                      |
+| `research/`      | Registered experiments with the models of the brain       |
 | `design/`        | Mockups and design tokens                                 |
 | `docs/`          | Specification and architecture decision records           |
 
