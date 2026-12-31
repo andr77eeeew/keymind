@@ -41,7 +41,9 @@ src-tauri/src/
                          counts recovery, Shift, error kinds and fatigue (ADR-0017)
   brain/                 student model, letter unlocking, the heuristic and the adaptive session
                          (ADR-0010), the symbol in focus of a Symbols session (ADR-0018), how
-                         much slower practice text is (ADR-0029); the ML decision model joins it at stage 8
+                         much slower practice text is (ADR-0029); trees.rs, student.rs, check.rs and
+                         trainer.rs are the boosted trees, their self-check and the background training
+                         (ADR-0030); the ML decision model joins them later in stage 8
   generator/             exercise text generation (words, adaptive recipes, Markov pseudowords,
                          ADR-0011; the starting test, ADR-0012), built-in code snippets
                          (ADR-0015), pieces of the Symbols mode (ADR-0018), and loading of content/
@@ -61,13 +63,14 @@ src-tauri/src/
                          it in the background (ADR-0026), git.rs runs the installed Git around a copy of a
                          repository (ADR-0027)
   integrations/          LRCLIB, Windows media controls, yt-dlp
+src-tauri/examples/      brain-bench, which runs the experiments with the code of the app (ADR-0030)
 src-tauri/testdata/      examples shared by the Rust and the TypeScript tests (recovery.json,
                          symbol_sets.json, fingers.json)
 content/                 word lists, passages, LICENSES.md; rules/*.toml (rule files) and code/ (snippets)
                          are hand-written
 tools/content/           Python pipeline that builds content/ from sources
 scripts/                 latency and rebuild benches, synthetic journal, CDP helper
-research/                notebooks and registered experiments
+research/                registered experiments, one file each, written before the first run
 design/                  README.md has the rules on behaviour and the app icon; design/paper/ is the
                          look, Paper & Airbrush (ADR-0019, ADR-0022): mockups and the tokens the app uses
 docs/                    SPEC.md, adr/
@@ -88,6 +91,8 @@ Keep up to date:
   `node scripts/latency-bench.mjs` (ADR-0004). Rebuild without the variable afterwards.
 - Projector load: `node scripts/synth-journal.mjs <folder>`, then `node scripts/rebuild-bench.mjs <folder>`,
   and `node scripts/latency-bench.mjs 5000 <folder>` to measure typing during rebuilds (ADR-0008).
+- Experiments on a journal or an exported ZIP: `cargo run --release --manifest-path src-tauri/Cargo.toml
+  --example brain-bench -- <folder or ZIP>` (ADR-0030). It only reads, and prints totals.
 - After a deliberate projector change, update its golden dumps and read the diff:
   `UPDATE_GOLDEN=1 npm run rust:test`.
 - The app stays in the tray after its window is closed (ADR-0023). Quit it there before `tauri dev` or
