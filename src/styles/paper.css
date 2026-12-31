@@ -2427,6 +2427,9 @@ html[data-kbd="off"] .rewards {
 .setting__c .input--num {
   width: 6.5rem;
 }
+.setting__c .input--time {
+  width: 140px;
+}
 /* Figures and paints to choose from: a small print each, with its name under it. */
 .setting--samples {
   grid-template-columns: minmax(0, 1fr);

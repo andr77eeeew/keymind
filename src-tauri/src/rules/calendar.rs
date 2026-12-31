@@ -5,12 +5,14 @@
 use time::format_description::well_known::Iso8601;
 use time::{Date, Duration, OffsetDateTime, UtcOffset, Weekday};
 
-/// Today on this computer's clock. If Windows cannot tell the offset, UTC is a fair guess.
-pub fn today() -> Date {
+/// Now on this computer's clock. If Windows cannot tell the offset, UTC is a fair guess.
+pub fn now() -> OffsetDateTime {
     let now = OffsetDateTime::now_utc();
-    UtcOffset::current_local_offset()
-        .map_or(now, |offset| now.to_offset(offset))
-        .date()
+    UtcOffset::current_local_offset().map_or(now, |offset| now.to_offset(offset))
+}
+
+pub fn today() -> Date {
+    now().date()
 }
 
 /// "2026-11-30", as the projector writes `sessions.date`.

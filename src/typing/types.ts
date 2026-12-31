@@ -55,7 +55,19 @@ export interface Settings {
   tray: boolean;
   /** Windows starts the app, in the tray. */
   autostart: boolean;
+  /** One notification on a day without enough practice (ADR-0024). */
+  reminders: boolean;
+  /** `smart` follows the usual start of the last practice days. */
+  reminder_when: ReminderWhen;
+  /** Times of day are "HH:MM", as a time field gives them. */
+  reminder_time: string;
+  quiet_hours: boolean;
+  /** Quiet hours may run past midnight. */
+  quiet_from: string;
+  quiet_to: string;
 }
+
+export type ReminderWhen = "fixed" | "smart";
 
 /** Mirrors `journal::event::Recipe`. */
 export interface Recipe {

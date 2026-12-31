@@ -7,8 +7,8 @@ builds training around them. "Keymind" is a working name.
 **Status: roadmap stages 1 to 5 are done.** Adaptive training, Words, Texts, Code, Symbols
 and Zen work, with statistics, levels, quests, achievements, weekly events, challenges and
 ghost races.
-The app stays in the tray when its window is closed.
-Reminders and typing tips come next. The full plan is in
+The app stays in the tray when its window is closed and reminds you once a day.
+Typing tips come next. The full plan is in
 [`docs/SPEC.md`](docs/SPEC.md) (in Russian), and architecture decisions are in
 [`docs/adr/`](docs/adr/).
 

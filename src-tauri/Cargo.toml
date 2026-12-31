@@ -46,6 +46,11 @@ tauri-plugin-dialog = "~2.8"
 tauri-plugin-single-instance = "~2.5"
 # Starting with Windows, in the `Run` key that the Task Manager also shows (ADR-0023).
 tauri-plugin-autostart = "~2.7"
+# Reminders (ADR-0024). The Tauri plugin is built on it, but gives an app outside its installer the name
+# of PowerShell.
+tauri-winrt-notification = "0.9"
+# The name and the icon of those notifications, in the registry of the user.
+windows-registry = "0.6"
 # Walks such a folder by the rules of `.gitignore`, as ripgrep does.
 ignore = "0.4"
 

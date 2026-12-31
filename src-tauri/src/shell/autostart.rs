@@ -64,21 +64,17 @@ pub fn apply(app: &AppHandle) {
         return;
     };
     let exe = exe.display().to_string();
-    let mut computer = local::load(&state.paths.this_computer);
-    let done = match step(settings.autostart, computer.autostart_exe.as_deref(), &exe) {
+    let registered = local::load(&state.paths.this_computer).autostart_exe;
+    let (done, registered) = match step(settings.autostart, registered.as_deref(), &exe) {
         Step::Leave => return,
-        Step::Enable => {
-            computer.autostart_exe = Some(exe);
-            manager.enable()
-        }
-        Step::Disable => {
-            computer.autostart_exe = None;
-            manager.disable()
-        }
+        Step::Enable => (manager.enable(), Some(exe)),
+        Step::Disable => (manager.disable(), None),
     };
     // After a failure nothing is remembered, so the next start tries again.
     if done.is_ok() {
-        let _ = local::save(&state.paths.this_computer, &computer);
+        let _ = local::update(&state.paths.this_computer, |computer| {
+            computer.autostart_exe = registered;
+        });
     }
 }
 

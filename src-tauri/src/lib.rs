@@ -326,6 +326,7 @@ pub fn run() -> Result<(), AppError> {
             commands::ghost_race,
             commands::take_launch_action,
             commands::autostart_state,
+            commands::reminder_state,
         ])
         .build(tauri::generate_context!())?;
     app.run(|handle, event| {
@@ -336,6 +337,9 @@ pub fn run() -> Result<(), AppError> {
             && shell::stays_in_tray(handle)
         {
             api.prevent_exit();
+            // Writes a file and asks Windows, which the event loop does not wait for.
+            let app = handle.clone();
+            std::thread::spawn(move || shell::reminders::tell_still_running(&app));
         }
     });
     Ok(())
