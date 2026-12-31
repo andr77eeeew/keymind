@@ -759,7 +759,17 @@ mod tests {
         let world = World::new();
         world.connect("a").unwrap();
         // Attributes that came with the repository would turn line ends around.
-        world.git("other", &["clone", "--quiet", world.address.as_str(), "x"]);
+        world.git(
+            "other",
+            &[
+                "clone",
+                "--quiet",
+                "-b",
+                "main",
+                world.address.as_str(),
+                "x",
+            ],
+        );
         fs::write(world.path("other/x/.gitattributes"), "* text eol=crlf\n").unwrap();
         world.git("other/x", &["add", "."]);
         world.git("other/x", &["commit", "--quiet", "--no-verify", "-m", "x"]);
