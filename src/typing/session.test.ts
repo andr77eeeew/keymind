@@ -39,6 +39,12 @@ const SETTINGS: Settings = {
   code_symbols: true,
   tray: true,
   autostart: true,
+  reminders: true,
+  reminder_when: "fixed",
+  reminder_time: "12:00",
+  quiet_hours: true,
+  quiet_from: "22:00",
+  quiet_to: "08:00",
   letters: "gradual",
 };
 

@@ -8,7 +8,13 @@ import { useAppStore } from "../stores/app";
 import { useProgressStore } from "../stores/progress";
 import { useSettingsStore } from "../stores/settings";
 import { useStatsStore } from "../stores/stats";
-import { autostartState, type AutostartState } from "../typing/api";
+import { followsHabit, quietNote, whenNote } from "../progress/reminders";
+import {
+  autostartState,
+  reminderState,
+  type AutostartState,
+  type ReminderState,
+} from "../typing/api";
 import type { Settings } from "../typing/types";
 
 const app = useAppStore();
@@ -135,6 +141,47 @@ const autostartNote = computed(() => {
     : "Without the tray, Keymind opens its window.";
 });
 
+const reminders = bound("reminders");
+const reminderWhen = bound("reminder_when");
+const quietHours = bound("quiet_hours");
+
+/** When the reminder really comes. The notes stay general while the statistics cannot be read. */
+const reminderNow = ref<ReminderState | null>(null);
+
+async function readReminder(): Promise<void> {
+  try {
+    reminderNow.value = await reminderState();
+  } catch {
+    reminderNow.value = null;
+  }
+}
+
+watch(
+  () => [
+    store.settings.reminder_when,
+    store.settings.reminder_time,
+    store.settings.quiet_hours,
+    store.settings.quiet_from,
+    store.settings.quiet_to,
+  ],
+  () => void readReminder(),
+);
+
+const habit = computed(() => followsHabit(store.settings, reminderNow.value));
+
+/** A field that is left half empty goes back to the saved time. */
+function saveTime(
+  key: "reminder_time" | "quiet_from" | "quiet_to",
+  event: Event,
+): void {
+  const field = event.target as HTMLInputElement;
+  if (field.value === "") {
+    field.value = store.settings[key];
+  } else {
+    void store.change(key, field.value);
+  }
+}
+
 /** Damage is reported instead of hidden. The other skipped lines are normal. */
 const damaged = computed(() => stats.homeData?.skipped.bad_lines ?? 0);
 
@@ -142,6 +189,7 @@ const SECTIONS = [
   { id: "typing", label: "Typing" },
   { id: "code", label: "Code" },
   { id: "progress", label: "Progress" },
+  { id: "reminders", label: "Reminders" },
   { id: "look", label: "App" },
   { id: "data", label: "Data" },
 ] as const;
@@ -157,6 +205,7 @@ onMounted(() => {
   stats.showHome();
   progress.showOverview();
   void readAutostart();
+  void readReminder();
   if (app.settingsPart !== null) {
     show(app.settingsPart);
     app.settingsPart = null;
@@ -182,6 +231,10 @@ const indentWithOptions = [
 const onErrorOptions = [
   { value: "continue", label: "Keep going" },
   { value: "stop", label: "Stop until correct" },
+] as const;
+const whenOptions = [
+  { value: "fixed", label: "Fixed time" },
+  { value: "smart", label: "Smart" },
 ] as const;
 const themeOptions = [
   { value: "light", label: "Light" },
@@ -559,6 +612,104 @@ const figureOptions = [
                   }}</span>
                   <span class="visually-hidden">Reward animations</span>
                 </label>
+              </div>
+            </div>
+          </section>
+          <section id="reminders" class="sec" tabindex="-1">
+            <header class="sec__h"><h2>Reminders</h2></header>
+            <div class="setting">
+              <div>
+                <p class="setting__t">Reminders</p>
+                <p class="setting__d">
+                  A Windows notification once a day, unless the daily goal is
+                  met.
+                  {{
+                    tray
+                      ? "Works while the window is closed."
+                      : "Without the tray, only while Keymind is open."
+                  }}
+                </p>
+              </div>
+              <div class="setting__c">
+                <label class="switch">
+                  <input v-model="reminders" type="checkbox" role="switch" />
+                  <span class="switch__t" />
+                  <span class="switch__state">{{
+                    reminders ? "On" : "Off"
+                  }}</span>
+                  <span class="visually-hidden">Reminders</span>
+                </label>
+              </div>
+            </div>
+            <div class="setting setting--dep">
+              <div>
+                <p class="setting__t">When</p>
+                <p class="setting__d">
+                  {{ whenNote(store.settings, reminderNow) }}
+                </p>
+              </div>
+              <div class="setting__c">
+                <SegControl
+                  v-model="reminderWhen"
+                  label="When"
+                  :options="whenOptions"
+                  :disabled="!reminders"
+                />
+              </div>
+            </div>
+            <div class="setting setting--dep">
+              <div>
+                <label class="setting__t" for="reminder-time">Time</label>
+              </div>
+              <div class="setting__c">
+                <input
+                  id="reminder-time"
+                  class="input input--time"
+                  type="time"
+                  :value="store.settings.reminder_time"
+                  :disabled="!reminders || habit"
+                  @change="saveTime('reminder_time', $event)"
+                />
+              </div>
+            </div>
+            <div class="setting setting--dep">
+              <div>
+                <p class="setting__t">Quiet hours</p>
+                <p class="setting__d">
+                  {{ quietNote(store.settings, reminderNow) }}
+                </p>
+              </div>
+              <div class="setting__c">
+                <label class="switch">
+                  <input
+                    v-model="quietHours"
+                    type="checkbox"
+                    role="switch"
+                    :disabled="!reminders"
+                  />
+                  <span class="switch__t" />
+                  <span class="switch__state">{{
+                    quietHours ? "On" : "Off"
+                  }}</span>
+                  <span class="visually-hidden">Quiet hours</span>
+                </label>
+                <input
+                  class="input input--time"
+                  type="time"
+                  aria-label="Quiet hours from"
+                  :value="store.settings.quiet_from"
+                  :disabled="!reminders || !quietHours"
+                  @change="saveTime('quiet_from', $event)"
+                />
+                <span class="muted">to</span>
+                <input
+                  class="input input--time"
+                  type="time"
+                  aria-label="Quiet hours until"
+                  :value="store.settings.quiet_to"
+                  :disabled="!reminders || !quietHours"
+                  @change="saveTime('quiet_to', $event)"
+                />
               </div>
             </div>
           </section>

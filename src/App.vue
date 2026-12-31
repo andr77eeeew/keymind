@@ -8,6 +8,7 @@ import { useAppStore } from "./stores/app";
 import { useBrainStore } from "./stores/brain";
 import { useProgressStore } from "./stores/progress";
 import { useSessionStore } from "./stores/session";
+import { useSettingsStore } from "./stores/settings";
 import { useStatsStore } from "./stores/stats";
 import { useTestStore } from "./stores/test";
 import { finishActiveSession } from "./typing/active";
@@ -15,6 +16,7 @@ import {
   onDayCounted,
   onLaunchAction,
   onReward,
+  onSettingsChanged,
   onStatsStatus,
   takeLaunchAction,
   type StatsStatus,
@@ -41,12 +43,14 @@ const stats = useStatsStore();
 const brain = useBrainStore();
 const test = useTestStore();
 const progress = useProgressStore();
+const settings = useSettingsStore();
 
 let stopListening: (() => void) | null = null;
 let stopStatus: (() => void) | null = null;
 let stopRewards: (() => void) | null = null;
 let stopDays: (() => void) | null = null;
 let stopLaunch: (() => void) | null = null;
+let stopSettings: (() => void) | null = null;
 /**
  * The projector may pass during a session, so that a reward reaches the band. Its status waits
  * here until the typing screen closes, because nothing may make the stores read during typing.
@@ -102,6 +106,7 @@ onMounted(async () => {
     stopRewards = await onReward((reward) => progress.rewardArrived(reward));
     stopDays = await onDayCounted((days) => progress.dayCounted(days));
     stopLaunch = await onLaunchAction(() => void followTray());
+    stopSettings = await onSettingsChanged((next) => settings.follow(next));
   } catch {
     // Outside Tauri there are no events.
   }
@@ -220,6 +225,7 @@ onBeforeUnmount(() => {
   stopRewards?.();
   stopDays?.();
   stopLaunch?.();
+  stopSettings?.();
 });
 </script>
 

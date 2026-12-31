@@ -708,6 +708,28 @@ export function autostartState(): Promise<AutostartState> {
   return invoke("autostart_state");
 }
 
+/** Mirrors `shell::reminders::ReminderState`. */
+export interface ReminderState {
+  /** The usual start of a practice day, or null before there are enough days. */
+  usual: string | null;
+  days_needed: number;
+  /** When the reminder comes, or null when quiet hours cover the rest of the day. */
+  earliest: string | null;
+}
+
+export function reminderState(): Promise<ReminderState> {
+  return invoke("reminder_state");
+}
+
+/** The tray changed a setting while the window was open. */
+export function onSettingsChanged(
+  handler: (settings: Settings) => void,
+): Promise<() => void> {
+  return listen<Settings>("settings-changed", (event) =>
+    handler(event.payload),
+  );
+}
+
 export function getSettings(): Promise<Settings> {
   return invoke("get_settings");
 }
