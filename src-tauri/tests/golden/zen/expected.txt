@@ -39,6 +39,8 @@ sid | symbol | presses | samples | sum_us | sum_sq_us | errors | shift_errors | 
 sid | minute | judged | correct
 # rewards
 id | kind | ts | ts_ms | device | xp
+# settings_latest
+key | device | ts_us | value
 # daily_stats
 date | code | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
 2026-11-05 | 0 | 1 | 500.0 | 0 | 0 | 0 | 0 | 0 | 0

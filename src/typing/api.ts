@@ -722,13 +722,52 @@ export function reminderState(): Promise<ReminderState> {
   return invoke("reminder_state");
 }
 
-/** The tray changed a setting while the window was open. */
+/** The tray or another computer changed a setting while the window was open. */
 export function onSettingsChanged(
   handler: (settings: Settings) => void,
 ): Promise<() => void> {
   return listen<Settings>("settings-changed", (event) =>
     handler(event.payload),
   );
+}
+
+/** Mirrors `sync::SyncState` (ADR-0026). */
+export interface SyncState {
+  on: boolean;
+  /** Kept while sync is off, so it can be turned on again. */
+  folder: string | null;
+  running: boolean;
+  /** The last exchange without an error, in RFC 3339. */
+  synced_at: string | null;
+  /** This computer and the others in the folder, or null before the first exchange since the start. */
+  computers: number | null;
+  /** Files of other computers that do not match the copies here. */
+  diverged: number;
+  error: string | null;
+}
+
+export function syncState(): Promise<SyncState> {
+  return invoke("sync_state");
+}
+
+/** Opens the folder dialog of the system. Null when it was closed without a choice. */
+export function chooseSyncFolder(): Promise<SyncState | null> {
+  return invoke("choose_sync_folder");
+}
+
+export function setSync(on: boolean): Promise<SyncState> {
+  return invoke("set_sync", { on });
+}
+
+/** Returns at once. The work is told through `onSyncState`. */
+export function syncNow(): Promise<void> {
+  return invoke("sync_now");
+}
+
+export function onSyncState(
+  handler: (state: SyncState) => void,
+): Promise<() => void> {
+  return listen<SyncState>("sync-state", (event) => handler(event.payload));
 }
 
 export function getSettings(): Promise<Settings> {

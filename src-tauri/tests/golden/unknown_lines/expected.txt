@@ -30,6 +30,9 @@ sid | minute | judged | correct
 u1 | 0 | 2 | 2
 # rewards
 id | kind | ts | ts_ms | device | xp
+# settings_latest
+key | device | ts_us | value
+theme | dev-a | 1793865600000000 | "light"
 # daily_stats
 date | code | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
 2026-11-05 | 0 | 1 | 100.0 | 100.0 | 2 | 2 | 2 | 0 | 0

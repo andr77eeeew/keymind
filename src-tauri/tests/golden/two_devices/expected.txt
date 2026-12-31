@@ -34,6 +34,8 @@ a1 | 0 | 2 | 2
 b1 | 0 | 2 | 2
 # rewards
 id | kind | ts | ts_ms | device | xp
+# settings_latest
+key | device | ts_us | value
 # daily_stats
 date | code | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
 2026-11-05 | 0 | 2 | 300.0 | 300.0 | 4 | 4 | 4 | 0 | 0

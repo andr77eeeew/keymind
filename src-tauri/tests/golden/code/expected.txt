@@ -47,6 +47,8 @@ sid | minute | judged | correct
 c1 | 0 | 10 | 9
 # rewards
 id | kind | ts | ts_ms | device | xp
+# settings_latest
+key | device | ts_us | value
 # daily_stats
 date | code | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
 2026-12-02 | 1 | 1 | 1270.0 | 1270.0 | 9 | 10 | 9 | 778.3034994090093 | 10

@@ -1,11 +1,13 @@
 //! User settings. The journal holds the truth as `settings_changed` events, and `settings.json` is
 //! only a cache of the result that can be rebuilt from them at any time.
 
+use std::collections::HashMap;
 use std::fmt;
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
+use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -323,7 +325,7 @@ impl Settings {
     /// Replays changes in time order, so the latest one wins on every key. Changes this version
     /// does not understand are skipped.
     pub fn from_changes(mut changes: Vec<SettingsChanged>) -> Self {
-        changes.sort_by(|a, b| a.ts.cmp(&b.ts));
+        changes.sort_by_key(|change| moment_us(&change.ts));
         changes.iter().fold(Self::default(), |settings, change| {
             settings.with(&change.key, &change.new).unwrap_or(settings)
         })
@@ -334,6 +336,83 @@ impl Settings {
             Ok(Value::Object(map)) => map.get(key).cloned().unwrap_or(Value::Null),
             _ => Value::Null,
         }
+    }
+}
+
+/// Settings about the computer and not about the user, so the ones of other computers do not count
+/// (ADR-0026).
+const OF_THIS_COMPUTER: [&str; 3] = ["autostart", "tray", "paper_figure"];
+
+/// The last change of a setting on one device, as the projector keeps it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Latest {
+    pub key: String,
+    pub device: String,
+    pub ts_us: i64,
+    pub value: Value,
+}
+
+/// When settings were changed here since the start. The projector may not have read such a change
+/// yet, and an older value from the journals must not take it back.
+#[derive(Debug, Default)]
+pub struct Recent(Mutex<HashMap<String, i64>>);
+
+impl Recent {
+    pub fn record(&self, key: &str, now: OffsetDateTime) {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(key.to_owned(), micros(now));
+    }
+
+    fn is_older(&self, change: &Latest) -> bool {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&change.key)
+            .is_some_and(|own| change.ts_us < *own)
+    }
+}
+
+fn micros(moment: OffsetDateTime) -> i64 {
+    i64::try_from(moment.unix_timestamp_nanos().div_euclid(1000)).unwrap_or(i64::MAX)
+}
+
+/// The moment of an RFC 3339 text. Times are compared as moments, because the text of an earlier one
+/// can sort later.
+pub fn moment_us(ts: &str) -> Option<i64> {
+    OffsetDateTime::parse(ts, &Rfc3339).ok().map(micros)
+}
+
+/// The settings after the journals of all devices, the latest change of each winning. A setting that
+/// nobody changed stays as it is.
+pub fn follow(
+    current: &Settings,
+    mut changes: Vec<Latest>,
+    own_device: &str,
+    recent: &Recent,
+) -> Settings {
+    changes.retain(|change| {
+        (change.device == own_device || !OF_THIS_COMPUTER.contains(&change.key.as_str()))
+            && !recent.is_older(change)
+    });
+    changes.sort_by(|a, b| (a.ts_us, &a.device).cmp(&(b.ts_us, &b.device)));
+    changes.iter().fold(*current, |settings, change| {
+        settings
+            .with(&change.key, &change.value)
+            .unwrap_or(settings)
+    })
+}
+
+/// Names of the settings that differ.
+pub fn changed_keys(before: &Settings, after: &Settings) -> Vec<String> {
+    match (serde_json::to_value(before), serde_json::to_value(after)) {
+        (Ok(Value::Object(before)), Ok(Value::Object(after))) => after
+            .into_iter()
+            .filter(|(key, value)| before.get(key) != Some(value))
+            .map(|(key, _)| key)
+            .collect(),
+        _ => Vec::new(),
     }
 }
 
@@ -455,6 +534,84 @@ mod tests {
             old: Value::Null,
             new,
         }
+    }
+
+    fn latest(key: &str, device: &str, ts: &str, value: Value) -> Latest {
+        Latest {
+            key: key.to_owned(),
+            device: device.to_owned(),
+            ts_us: moment_us(ts).unwrap(),
+            value,
+        }
+    }
+
+    #[test]
+    fn the_latest_change_of_any_computer_wins() {
+        let changes = vec![
+            // Later as a moment, although its text sorts first.
+            latest("theme", "b", "2026-12-31T09:00:00-05:00", json!("dark")),
+            latest("theme", "a", "2026-12-31T12:00:00Z", json!("light")),
+            latest("goal_minutes", "b", "2026-12-30T12:00:00Z", json!(30)),
+        ];
+        let settings = follow(&Settings::default(), changes, "a", &Recent::default());
+        assert_eq!(settings.theme, Theme::Dark);
+        assert_eq!(settings.goal_minutes, 30);
+        assert_eq!(
+            changed_keys(&Settings::default(), &settings),
+            ["goal_minutes", "theme"]
+        );
+    }
+
+    #[test]
+    fn settings_of_a_computer_stay_with_it() {
+        let changes = |device: &str| {
+            vec![
+                latest("autostart", device, "2026-12-31T12:00:00Z", json!(false)),
+                latest("tray", device, "2026-12-31T12:00:00Z", json!(false)),
+                latest(
+                    "paper_figure",
+                    device,
+                    "2026-12-31T12:00:00Z",
+                    json!("still"),
+                ),
+            ]
+        };
+        let current = Settings::default();
+        assert_eq!(
+            follow(&current, changes("b"), "a", &Recent::default()),
+            current
+        );
+        let own = follow(&current, changes("a"), "a", &Recent::default());
+        assert!(!own.autostart && !own.tray);
+        assert_eq!(own.paper_figure, PaperFigure::Still);
+        for key in OF_THIS_COMPUTER {
+            assert_ne!(current.value_of(key), Value::Null, "{key} is a setting");
+        }
+    }
+
+    #[test]
+    fn a_change_the_projector_has_not_read_is_not_taken_back() {
+        let recent = Recent::default();
+        recent.record("tips", datetime!(2026-12-31 12:00 UTC));
+        let current = Settings {
+            tips: false,
+            ..Settings::default()
+        };
+        let older = latest("tips", "a", "2026-12-31T11:59:00Z", json!(true));
+        assert!(!follow(&current, vec![older], "a", &recent).tips);
+        let newer = latest("tips", "b", "2026-12-31T12:01:00Z", json!(true));
+        assert!(follow(&current, vec![newer], "a", &recent).tips);
+    }
+
+    #[test]
+    fn a_value_from_a_later_version_leaves_the_one_before() {
+        let changes = vec![
+            latest("theme", "a", "2026-12-31T11:00:00Z", json!("dark")),
+            latest("theme", "b", "2026-12-31T12:00:00Z", json!("sepia")),
+            latest("scent", "b", "2026-12-31T12:00:00Z", json!("lemon")),
+        ];
+        let settings = follow(&Settings::default(), changes, "a", &Recent::default());
+        assert_eq!(settings.theme, Theme::Dark);
     }
 
     #[test]

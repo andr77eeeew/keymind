@@ -2413,6 +2413,9 @@ html[data-kbd="off"] .rewards {
   color: var(--color-muted);
   max-width: 52ch;
 }
+.setting__d + .setting__d {
+  margin-top: var(--space-2xs);
+}
 .setting__c {
   display: flex;
   justify-content: flex-end;
@@ -2429,6 +2432,10 @@ html[data-kbd="off"] .rewards {
 }
 .setting__c .input--time {
   width: 140px;
+}
+/* A path has no spaces to break at. */
+.sync-path {
+  overflow-wrap: anywhere;
 }
 /* Figures and paints to choose from: a small print each, with its name under it. */
 .setting--samples {

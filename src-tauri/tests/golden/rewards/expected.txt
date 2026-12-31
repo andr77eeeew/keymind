@@ -25,6 +25,8 @@ id | kind | ts | ts_ms | device | xp
 daily-ten-minutes | quest | 2026-11-30T11:00:00Z | 1796036400000 | dev-a | 20
 level-2 | level | 2026-11-30T10:00:00Z | 1796032800000 | dev-b | 0
 level-3 | level | 2026-11-30T12:00:00Z | 1796040000000 | dev-a | 0
+# settings_latest
+key | device | ts_us | value
 # daily_stats
 date | code | sessions | duration_ms | typed_ms | correct | judged | judged_correct | rhythm_weighted | rhythm_chars
 # last_setups

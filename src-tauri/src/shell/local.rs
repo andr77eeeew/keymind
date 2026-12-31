@@ -25,6 +25,11 @@ pub struct ThisComputer {
     pub quiet_day: Option<String>,
     /// Windows has said once that closing the window leaves the app in the tray.
     pub tray_explained: bool,
+    /// Sync is on (ADR-0026). It is no setting: the folder is another one on every computer.
+    pub sync: bool,
+    pub sync_folder: Option<String>,
+    /// The last exchange without an error, in RFC 3339.
+    pub synced_at: Option<String>,
 }
 
 impl ThisComputer {
