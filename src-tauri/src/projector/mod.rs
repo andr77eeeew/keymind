@@ -7,6 +7,7 @@
 mod apply;
 pub mod challenges;
 mod gain;
+pub mod history;
 pub mod layout;
 pub mod model;
 pub mod progress;

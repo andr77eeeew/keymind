@@ -2,12 +2,17 @@
 //! model and the heuristic. The ML decision model of stage 8 will sit next to the heuristic, which
 //! always stays as the fallback. See ADR-0010. The focus of a Symbols session uses the same student
 //! model (ADR-0018). What a session did to its targets is measured against practice text (ADR-0029).
+//! Boosted trees refine the estimate of a transition while a check finds them better, and are fitted
+//! again after each session (ADR-0030).
 
+pub mod check;
 pub mod heuristic;
 pub mod model;
 pub mod practice;
 pub mod session;
+pub mod student;
 pub mod symbols;
+pub mod trees;
 pub mod unlock;
 
 /// The bar for "this key is learned": 35 WPM, five characters a word. `model_state` is folded

@@ -750,6 +750,35 @@ fn trigrams_are_the_transitions_split_by_text_and_the_character_before() {
 }
 
 #[test]
+fn the_history_of_the_student_model_is_the_letters_of_each_day() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("journal");
+    write_files(&root, &case_files(&golden_root().join("adaptive")));
+    let (mut projector, _) = Projector::open(&dir.path().join("d.sqlite"), &root, false).unwrap();
+    projector.catch_up(&mut |_| {}).unwrap();
+    let days = history::practice_days(projector.connection(), "en-qwerty").unwrap();
+
+    let texts: Vec<_> = days
+        .iter()
+        .filter_map(|day| crate::brain::model::date_text(day.day))
+        .collect();
+    assert_eq!(texts, ["2026-11-05", "2026-11-07"]);
+    let keys: String = days[0].keys.iter().map(|(key, _)| *key).collect();
+    assert_eq!(keys, "aet");
+    // Transitions to and from a space are not between letters.
+    let pairs: Vec<_> = days[1].pairs.iter().map(|(pair, _)| *pair).collect();
+    assert_eq!(pairs, [('a', 't'), ('e', 'a'), ('t', 'e')]);
+    let (_, ea) = days[1].pairs[1];
+    assert_eq!((ea.presses, ea.samples, ea.errors), (7, 6, 1));
+    assert_eq!(ea.sum_us, 2_700_000);
+    assert!(
+        history::practice_days(projector.connection(), "ru")
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
 fn the_session_that_crosses_a_level_says_so_and_a_granted_level_stays() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("journal");

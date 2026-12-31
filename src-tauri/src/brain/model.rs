@@ -89,10 +89,24 @@ pub struct Trace {
 
 /// Folds days in date order. `None` for no days.
 pub fn fold(days: &[Day]) -> Option<Trace> {
-    let mut trace: Option<Trace> = None;
-    let mut practice_days = 0;
+    let mut folding = Folding::default();
     for day in days {
-        let t = trace.get_or_insert(Trace {
+        folding.push(day);
+    }
+    folding.trace
+}
+
+/// A fold in progress, for a history that is read day by day.
+#[derive(Debug, Default, Clone)]
+pub struct Folding {
+    pub trace: Option<Trace>,
+    practice_days: u32,
+}
+
+impl Folding {
+    /// Adds the next day. Days come in date order.
+    pub fn push(&mut self, day: &Day) {
+        let t = self.trace.get_or_insert(Trace {
             half_life: START_HALF_LIFE,
             last_day: day.day,
             samples: 0.0,
@@ -115,7 +129,7 @@ pub fn fold(days: &[Day]) -> Option<Trace> {
         if day.samples >= DAY_SAMPLES {
             let met = day.met_bar();
             // The first day of practice only starts the clock.
-            if practice_days > 0 {
+            if self.practice_days > 0 {
                 t.half_life = if met {
                     (t.half_life * 2.0).min(MAX_HALF_LIFE)
                 } else {
@@ -123,10 +137,9 @@ pub fn fold(days: &[Day]) -> Option<Trace> {
                 };
             }
             t.mastered |= met;
-            practice_days += 1;
+            self.practice_days += 1;
         }
     }
-    trace
 }
 
 /// The weight left after `days` with stability `half_life`.
