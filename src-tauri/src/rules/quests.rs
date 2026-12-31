@@ -368,17 +368,18 @@ pub struct SessionFacts {
 }
 
 /// The personal quest of a week: the focus of its first adaptive session that the brain had an
-/// estimate for, and the mean time of that key in each adaptive session of the week, oldest first.
+/// estimate for, what practice text was expected to measure on it (ADR-0029), and the mean time of
+/// that key in each adaptive session of the week, oldest first.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PersonalFacts {
     pub gram: String,
-    pub before_ms: f64,
+    pub expected_ms: f64,
     pub measured_ms: Vec<f64>,
 }
 
-/// The time a personal quest asks for: a tenth faster, at least 15 ms, in whole milliseconds.
-pub fn personal_target(before_ms: f64) -> f64 {
-    (before_ms - (before_ms * PERSONAL_SHARE).max(PERSONAL_MIN_GAIN_MS)).round()
+/// The time a personal quest asks for: a tenth faster than expected, at least 15 ms, in whole milliseconds.
+pub fn personal_target(expected_ms: f64) -> f64 {
+    (expected_ms - (expected_ms * PERSONAL_SHARE).max(PERSONAL_MIN_GAIN_MS)).round()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -468,8 +469,8 @@ pub fn personal(
     facts: Option<&PersonalFacts>,
 ) -> Option<QuestView> {
     let facts = facts?;
-    let target = personal_target(facts.before_ms);
-    let goal = (facts.before_ms.round() - target).max(1.0);
+    let target = personal_target(facts.expected_ms);
+    let goal = (facts.expected_ms.round() - target).max(1.0);
     let now = facts.measured_ms.last().copied();
     let best = facts.measured_ms.iter().copied().min_by(f64::total_cmp);
     let done = best.is_some_and(|ms| ms.round() < target);
@@ -477,7 +478,7 @@ pub fn personal(
         goal
     } else {
         now.map_or(0.0, |ms| {
-            (facts.before_ms.round() - ms.round()).clamp(0.0, goal)
+            (facts.expected_ms.round() - ms.round()).clamp(0.0, goal)
         })
     };
     Some(QuestView {
@@ -776,7 +777,7 @@ when = { kind = "focus_gain", ms = 10 }
         let week = Period::week(date!(2026 - 11 - 30));
         let mut facts = PersonalFacts {
             gram: "ss".into(),
-            before_ms: 205.0,
+            expected_ms: 205.0,
             measured_ms: vec![200.0, 196.0],
         };
         let quest = personal(&file, &week, Some(&facts)).unwrap();

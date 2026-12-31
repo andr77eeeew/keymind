@@ -77,14 +77,15 @@ pub fn session_xp(input: &XpInput) -> Xp {
 }
 
 /// The gain on the focus key in whole milliseconds, rounded on each side as the summary rounds the
-/// two columns. `None` without an estimate at the start or with too few samples in the session.
-pub fn focus_gain(before_ms: Option<f64>, samples: i64, sum_us: i64) -> Option<i64> {
-    let before = before_ms?;
+/// two columns. `None` without an estimate at the start or with too few samples in the session. For an
+/// adaptive session the estimate is the one for practice text (ADR-0029).
+pub fn focus_gain(expected_ms: Option<f64>, samples: i64, sum_us: i64) -> Option<i64> {
+    let expected = expected_ms?;
     if samples < ENOUGH_SAMPLES {
         return None;
     }
     let after = sum_us as f64 / samples as f64 / 1000.0;
-    Some(before.round() as i64 - after.round() as i64)
+    Some(expected.round() as i64 - after.round() as i64)
 }
 
 #[cfg(test)]
