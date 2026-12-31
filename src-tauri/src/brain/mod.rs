@@ -12,6 +12,7 @@ pub mod practice;
 pub mod session;
 pub mod student;
 pub mod symbols;
+pub mod trainer;
 pub mod trees;
 pub mod unlock;
 
