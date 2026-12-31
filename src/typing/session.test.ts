@@ -37,6 +37,8 @@ const SETTINGS: Settings = {
   code_indent_with: "spaces",
   code_brackets: false,
   code_symbols: true,
+  tray: true,
+  autostart: true,
   letters: "gradual",
 };
 

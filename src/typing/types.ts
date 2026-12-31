@@ -51,6 +51,10 @@ export interface Settings {
   code_brackets: boolean;
   /** Indents, line ends and symbols stand out in code. */
   code_symbols: boolean;
+  /** Closing the window keeps the app in the tray (ADR-0023). */
+  tray: boolean;
+  /** Windows starts the app, in the tray. */
+  autostart: boolean;
 }
 
 /** Mirrors `journal::event::Recipe`. */

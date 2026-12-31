@@ -265,12 +265,16 @@ export interface AdaptivePlan {
   informed: boolean;
 }
 
-/** `today` is the local date, which only the UI knows. */
+/**
+ * `today` is the local date, which only the UI knows. `short` is the session of the tray, which
+ * lasts five minutes (ADR-0023).
+ */
 export function nextAdaptive(
   seed: number,
   today: string,
+  short: boolean,
 ): Promise<AdaptivePlan> {
-  return invoke("next_adaptive", { seed, today });
+  return invoke("next_adaptive", { seed, today, short });
 }
 
 /** Mirrors `brain::symbols::SymbolChoice`. */
@@ -682,6 +686,26 @@ export function onDayCounted(
   return listen<{ days: number }>("day-counted", (event) =>
     handler(event.payload.days),
   );
+}
+
+/** Mirrors `shell::LaunchAction`: what the tray asks the window to do. */
+export type LaunchAction = "short_session";
+
+/** Gives the request of the tray once, or null. */
+export function takeLaunchAction(): Promise<LaunchAction | null> {
+  return invoke("take_launch_action");
+}
+
+/** The tray asked for something while the window was open. */
+export function onLaunchAction(handler: () => void): Promise<() => void> {
+  return listen("launch-action", handler);
+}
+
+/** Mirrors `shell::autostart::AutostartState`. */
+export type AutostartState = "on" | "off" | "blocked" | "unavailable";
+
+export function autostartState(): Promise<AutostartState> {
+  return invoke("autostart_state");
 }
 
 export function getSettings(): Promise<Settings> {
