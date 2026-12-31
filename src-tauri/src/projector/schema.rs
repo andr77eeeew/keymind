@@ -13,7 +13,7 @@ use rusqlite::{Connection, OpenFlags};
 
 use super::ProjectorError;
 
-pub const SCHEMA_VERSION: i64 = 10;
+pub const SCHEMA_VERSION: i64 = 11;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -57,11 +57,14 @@ CREATE TABLE sessions (
     accuracy       REAL,
     rhythm         REAL,
     -- XP (ADR-0013): practice time with each gap capped at the gap limit, XP for that time before
-    -- accuracy, the bonus for the focus key and the total.
+    -- accuracy, the bonus for the focus key and the total. event is the weekly event the session ran
+    -- under and xp_event the extra XP it brought, which is part of the total (ADR-0020).
     practice_ms    REAL NOT NULL DEFAULT 0,
     xp_base        INTEGER NOT NULL DEFAULT 0,
     xp_bonus       INTEGER NOT NULL DEFAULT 0,
     xp             INTEGER NOT NULL DEFAULT 0,
+    event          TEXT,
+    xp_event       INTEGER NOT NULL DEFAULT 0,
     -- Challenges and the ghost (ADR-0014): the challenge as the session ran it, as JSON; the
     -- session it raced; the identity of its text when that text can be typed again, never for a
     -- challenge; and the characters it reached before its first error.

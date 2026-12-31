@@ -67,6 +67,20 @@ fn grant_rewards(
             );
         }
     }
+    // The second task of an event pays XP like a quest.
+    if settings.events
+        && let Ok(events) = rules.events()
+    {
+        let today = rules::calendar::today();
+        if let Ok(found) = projector::progress::due_event_rewards(connection, &events, today, &now)
+        {
+            due.extend(
+                found
+                    .into_iter()
+                    .map(|(reward, title)| (reward, Some(title))),
+            );
+        }
+    }
     // Achievements give no XP, so they can come in the same round as the quests.
     if let Ok(achievements) = rules.achievements() {
         let today = rules::calendar::today();
@@ -254,6 +268,7 @@ pub fn run() -> Result<(), AppError> {
             commands::progress_level,
             commands::progress_overview,
             commands::achievements,
+            commands::weekly_events,
             commands::session_xp,
             commands::challenges,
             commands::session_play,

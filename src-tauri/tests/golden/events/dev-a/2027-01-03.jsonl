@@ -1,0 +1,18 @@
+{"v":1,"type":"session_started","sid":"sunday","seq":1,"ts":"2027-01-03T23:59:00+02:00","mode":"symbols","layout":"en-qwerty","source":{"kind":"symbols","seed":3,"set":"brackets","focus":"(","count":2},"settings":{},"app":"0.1.0"}
+{"v":1,"type":"keystroke","sid":"sunday","seq":2,"t":0,"kind":"char","code":"Digit9","key":"(","expected":"(","correct":true,"pos":0,"mods":["ShiftLeft"]}
+{"v":1,"type":"keystroke","sid":"sunday","seq":3,"t":1500,"kind":"char","code":"KeyA","key":"a","expected":"a","correct":true,"pos":1}
+{"v":1,"type":"keystroke","sid":"sunday","seq":4,"t":3000,"kind":"char","code":"Digit0","key":")","expected":")","correct":true,"pos":2,"mods":["ShiftLeft"]}
+{"v":1,"type":"keystroke","sid":"sunday","seq":5,"t":4500,"kind":"char","code":"Space","key":" ","expected":" ","correct":true,"pos":3}
+{"v":1,"type":"keystroke","sid":"sunday","seq":6,"t":6000,"kind":"char","code":"Digit9","key":"(","expected":"(","correct":true,"pos":4,"mods":["ShiftLeft"]}
+{"v":1,"type":"keystroke","sid":"sunday","seq":7,"t":7500,"kind":"char","code":"KeyB","key":"b","expected":"b","correct":true,"pos":5}
+{"v":1,"type":"keystroke","sid":"sunday","seq":8,"t":9000,"kind":"char","code":"Digit0","key":")","expected":")","correct":true,"pos":6,"mods":["ShiftLeft"]}
+{"v":1,"type":"keystroke","sid":"sunday","seq":9,"t":10500,"kind":"char","code":"Space","key":" ","expected":" ","correct":true,"pos":7}
+{"v":1,"type":"keystroke","sid":"sunday","seq":10,"t":12000,"kind":"char","code":"Digit9","key":"(","expected":"(","correct":true,"pos":8,"mods":["ShiftLeft"]}
+{"v":1,"type":"keystroke","sid":"sunday","seq":11,"t":13500,"kind":"char","code":"KeyA","key":"a","expected":"a","correct":true,"pos":9}
+{"v":1,"type":"keystroke","sid":"sunday","seq":12,"t":15000,"kind":"char","code":"Digit0","key":")","expected":")","correct":true,"pos":10,"mods":["ShiftLeft"]}
+{"v":1,"type":"keystroke","sid":"sunday","seq":13,"t":16500,"kind":"char","code":"Space","key":" ","expected":" ","correct":true,"pos":11}
+{"v":1,"type":"keystroke","sid":"sunday","seq":14,"t":18000,"kind":"char","code":"Digit9","key":"(","expected":"(","correct":true,"pos":12,"mods":["ShiftLeft"]}
+{"v":1,"type":"keystroke","sid":"sunday","seq":15,"t":19500,"kind":"char","code":"KeyB","key":"b","expected":"b","correct":true,"pos":13}
+{"v":1,"type":"keystroke","sid":"sunday","seq":16,"t":21000,"kind":"char","code":"Digit0","key":")","expected":")","correct":true,"pos":14,"mods":["ShiftLeft"]}
+{"v":1,"type":"keystroke","sid":"sunday","seq":17,"t":22500,"kind":"char","code":"Space","key":" ","expected":" ","correct":true,"pos":15}
+{"v":1,"type":"session_ended","sid":"sunday","seq":18,"t":22500,"reason":"completed","duration":22500}

@@ -1,5 +1,6 @@
 //! What the progress screens and the rules engine read from the derived tables: the streak, the
-//! goals, the quests of today and this week, and the achievements (ADR-0013). Everything here is
+//! goals, the quests of today and this week, the achievements (ADR-0013) and the weekly events
+//! (ADR-0020). Everything here is
 //! counted on demand from `sessions`, `session_targets`, `model_state` and `rewards`, so it is never
 //! stale after a rebuild.
 
@@ -18,6 +19,7 @@ use crate::brain::model::{PRIOR_SAMPLES, Prior, Trace, estimate, pooled};
 use crate::journal::event::RewardGranted;
 use crate::rules::achievements::{self, AchievementBoard, AchievementFile, Lifetime, Measured};
 use crate::rules::calendar::{Period, day_id, parse_day};
+use crate::rules::events::{self, EventBoard, EventFacts, EventFile};
 use crate::rules::goals::{Goals, SUGGEST_DAYS, suggest_minutes};
 use crate::rules::levels::Level;
 use crate::rules::quests::{
@@ -62,15 +64,60 @@ pub fn daily_practice(connection: &Connection) -> Result<BTreeMap<Date, f64>, Pr
     Ok(days)
 }
 
-/// The sessions that started from `first` to `last`, local dates. Both open reads every session.
-pub fn session_facts(
+/// The sessions that started from `first` to `last`, local dates, with the symbols each one typed
+/// right.
+fn period_facts(
+    connection: &Connection,
+    first: Date,
+    last: Date,
+) -> Result<Vec<SessionFacts>, ProjectorError> {
+    let sessions = rows_of(connection, Some(first), Some(last))?;
+    let mut statement = connection.prepare_cached(
+        "SELECT s.sid, y.symbol, y.presses - y.errors
+         FROM sessions s JOIN session_symbols y ON y.sid = s.sid
+         WHERE s.date BETWEEN ?1 AND ?2 AND y.presses > y.errors",
+    )?;
+    let rows = statement.query_map(params![day_id(first), day_id(last)], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, i64>(2)?,
+        ))
+    })?;
+    let mut typed: HashMap<String, BTreeMap<char, u32>> = HashMap::new();
+    for row in rows {
+        let (sid, symbol, count) = row?;
+        if let Some(symbol) = symbol.chars().next() {
+            let count = u32::try_from(count).unwrap_or(0);
+            typed.entry(sid).or_default().insert(symbol, count);
+        }
+    }
+    Ok(sessions
+        .into_iter()
+        .map(|(sid, mut session)| {
+            session.symbols = typed.remove(&sid).unwrap_or_default();
+            session
+        })
+        .collect())
+}
+
+/// Every session. Their symbols stay empty: over a long history they are many rows, and no
+/// achievement asks for them.
+fn all_facts(connection: &Connection) -> Result<Vec<SessionFacts>, ProjectorError> {
+    let rows = rows_of(connection, None, None)?;
+    Ok(rows.into_iter().map(|(_, session)| session).collect())
+}
+
+/// The sessions that started from `first` to `last`, local dates, each with its id. Both open reads
+/// every session.
+fn rows_of(
     connection: &Connection,
     first: Option<Date>,
     last: Option<Date>,
-) -> Result<Vec<SessionFacts>, ProjectorError> {
+) -> Result<Vec<(String, SessionFacts)>, ProjectorError> {
     let mut statement = connection.prepare_cached(
-        "SELECT date, mode, reason, practice_ms, accuracy, chars, correct, judged - judged_correct,
-             backspaces, wpm, rhythm, xp_bonus
+        "SELECT sid, date, mode, reason, practice_ms, accuracy, chars, correct,
+             judged - judged_correct, backspaces, wpm, rhythm, xp_bonus
          FROM sessions
          WHERE (?1 IS NULL OR date >= ?1) AND (?2 IS NULL OR date <= ?2)
          ORDER BY started_ms, sid",
@@ -78,28 +125,30 @@ pub fn session_facts(
     let rows = statement.query_map(params![first.map(day_id), last.map(day_id)], |row| {
         Ok((
             row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
             SessionFacts {
                 date: Date::MIN,
-                mode: row.get(1)?,
-                completed: row.get::<_, Option<String>>(2)?.as_deref() == Some("completed"),
-                practice_ms: row.get(3)?,
-                accuracy: row.get(4)?,
-                chars: row.get(5)?,
-                correct: row.get(6)?,
-                errors: row.get(7)?,
-                backspaces: row.get(8)?,
-                wpm: row.get(9)?,
-                rhythm: row.get(10)?,
-                bonus: u32::try_from(row.get::<_, i64>(11)?).unwrap_or(0),
+                mode: row.get(2)?,
+                completed: row.get::<_, Option<String>>(3)?.as_deref() == Some("completed"),
+                practice_ms: row.get(4)?,
+                accuracy: row.get(5)?,
+                chars: row.get(6)?,
+                correct: row.get(7)?,
+                errors: row.get(8)?,
+                backspaces: row.get(9)?,
+                wpm: row.get(10)?,
+                rhythm: row.get(11)?,
+                bonus: u32::try_from(row.get::<_, i64>(12)?).unwrap_or(0),
+                symbols: BTreeMap::new(),
             },
         ))
     })?;
     let mut facts = Vec::new();
     for row in rows {
-        let (date, mut session) = row?;
+        let (sid, date, mut session) = row?;
         if let Some(date) = parse_day(&date) {
             session.date = date;
-            facts.push(session);
+            facts.push((sid, session));
         }
     }
     Ok(facts)
@@ -201,7 +250,7 @@ pub fn quest_board(
 ) -> Result<QuestBoard, ProjectorError> {
     let first = day.first.min(week.first);
     let last = day.last.max(week.last);
-    let sessions = session_facts(connection, Some(first), Some(last))?;
+    let sessions = period_facts(connection, first, last)?;
     let personal = personal_facts(connection, week)?;
     Ok(board(file, day, week, &sessions, personal.as_ref()))
 }
@@ -277,7 +326,7 @@ pub fn lifetime(
         .filter(|c| c.is_ascii_lowercase())
         .count();
     Ok(Lifetime {
-        sessions: session_facts(connection, None, None)?,
+        sessions: all_facts(connection)?,
         longest_streak: streaks.then(|| streak(&days, today, freeze).longest),
         days: days.into_values().filter(|ms| *ms > 0.0).collect(),
         level: level(connection)?.level,
@@ -290,10 +339,11 @@ pub fn lifetime(
     })
 }
 
-/// Every achievement with its progress, for the Achievements tab.
+/// Every achievement with its progress, for the Achievements tab, with the earned ones of events.
 pub fn achievement_board(
     connection: &Connection,
     file: &AchievementFile,
+    events: Option<&EventFile>,
     today: Date,
     streaks: bool,
     freeze: bool,
@@ -301,6 +351,7 @@ pub fn achievement_board(
     let life = lifetime(connection, today, streaks, freeze)?;
     Ok(achievements::board(
         file,
+        events,
         &life,
         &granted_times(connection)?,
     ))
@@ -340,5 +391,55 @@ pub fn due_quests(
     let week = Period::week(today);
     let mut due = quest_board(connection, file, &day, &week)?.due(&granted, ts);
     due.extend(quest_board(connection, file, &day.previous(), &week.previous())?.due(&granted, ts));
+    Ok(due)
+}
+
+/// The event of this week, the ones to come and the past ones, for the Events tab and Home.
+pub fn event_board(
+    connection: &Connection,
+    file: &EventFile,
+    today: Date,
+) -> Result<EventBoard, ProjectorError> {
+    let week = Period::week(today);
+    let first_day: Option<String> = connection
+        .prepare_cached("SELECT MIN(date) FROM sessions")?
+        .query_row([], |row| row.get(0))?;
+    let xp_so_far = match file.in_week(&week) {
+        Some(rule) => connection
+            .prepare_cached(
+                "SELECT COALESCE(SUM(xp_event), 0) FROM sessions
+                 WHERE event = ?1 AND date BETWEEN ?2 AND ?3",
+            )?
+            .query_row(
+                params![rule.id, day_id(week.first), day_id(week.last)],
+                |row| row.get(0),
+            )?,
+        None => 0,
+    };
+    let facts = EventFacts {
+        first_day: first_day.as_deref().and_then(parse_day),
+        sessions: period_facts(connection, events::board_starts(file, today), week.last)?,
+        granted: granted_times(connection)?,
+        xp_so_far,
+    };
+    Ok(events::board(file, today, &facts))
+}
+
+/// Finished event tasks not granted yet, of this week and of the last one, as with the quests.
+pub fn due_event_rewards(
+    connection: &Connection,
+    file: &EventFile,
+    today: Date,
+    ts: &str,
+) -> Result<Vec<(RewardGranted, String)>, ProjectorError> {
+    let week = Period::week(today);
+    let last = week.previous();
+    if file.in_week(&week).is_none() && file.in_week(&last).is_none() {
+        return Ok(Vec::new());
+    }
+    let sessions = period_facts(connection, last.first, week.last)?;
+    let granted = granted_ids(connection)?;
+    let mut due = events::due(file, &week, &sessions, &granted, ts);
+    due.extend(events::due(file, &last, &sessions, &granted, ts));
     Ok(due)
 }

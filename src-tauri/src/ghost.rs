@@ -198,6 +198,7 @@ mod tests {
             app: "0.1.0".to_owned(),
             challenge: None,
             ghost: None,
+            event: None,
         }))
     }
 

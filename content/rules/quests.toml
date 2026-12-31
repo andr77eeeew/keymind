@@ -3,10 +3,12 @@
 # the brain is added each week by the code.
 #
 # Conditions are typed kinds with parameters, checked when the file loads:
-#   practice_minutes  minutes, accuracy (optional, percent)
-#   sessions          count, mode (optional: adaptive, words, texts, zen, test)
+#   practice_minutes  minutes, accuracy (optional, percent), mode (optional)
+#   sessions          count, mode (optional: adaptive, words, texts, code, symbols, zen, test)
 #   clean_session     min_chars
-#   session_accuracy  accuracy, minutes, count (optional, 1 by default)
+#   session_accuracy  accuracy, minutes, count (optional, 1 by default), mode (optional)
+#   session_rhythm    rhythm (percent), minutes, count (optional, 1 by default)
+#   symbols           count, set (all, brackets, operators, punctuation, digits, shift)
 #   days              count, minutes
 #   focus_gain        ms (up to 20)
 #

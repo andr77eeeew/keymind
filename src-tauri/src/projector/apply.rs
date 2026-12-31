@@ -52,6 +52,9 @@ struct Checkpoint {
     mode: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     focus: Option<Focus>,
+    /// How many times a weekly event counts the XP of the session (ADR-0020).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    xp_factor: Option<u32>,
     /// How far the session came before its first error. Older checkpoints start from nothing.
     #[serde(default)]
     clean: Clean,
@@ -317,8 +320,8 @@ impl<'a> Applier<'a> {
             .prepare_cached(
                 "INSERT INTO sessions (sid, device, ts, started_ms, date, mode, layout, source,
                      duration_ms, chars, correct, judged, judged_correct, backspaces, cpm, wpm,
-                     challenge, ghost, text_key)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, 0, 0, 0, 0, 0, 0, 0, ?9, ?10, ?11)",
+                     challenge, ghost, text_key, event)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, 0, 0, 0, 0, 0, 0, 0, ?9, ?10, ?11, ?12)",
             )?
             .execute(params![
                 start.sid,
@@ -332,6 +335,7 @@ impl<'a> Applier<'a> {
                 challenge,
                 start.ghost,
                 text_key,
+                start.event.as_ref().map(|event| &event.id),
             ])?;
         let mut targets = BTreeMap::new();
         let mut focus = None;
@@ -386,6 +390,7 @@ impl<'a> Applier<'a> {
                     keys,
                     mode: start.mode.clone(),
                     focus,
+                    xp_factor: start.event.as_ref().map(|event| event.xp),
                     clean: Clean::default(),
                     symbols,
                 }),
@@ -403,7 +408,8 @@ impl<'a> Applier<'a> {
                  judged = ?6, judged_correct = ?7, backspaces = ?8, cpm = ?9, wpm = ?10,
                  accuracy = ?11, rhythm = ?12, practice_ms = ?13, xp_base = ?14, xp_bonus = ?15,
                  xp = ?16, clean_chars = ?17, base_samples = ?18, base_sum_us = ?19,
-                 substitutions = ?20, omissions = ?21, transpositions = ?22, shift_errors = ?23
+                 substitutions = ?20, omissions = ?21, transpositions = ?22, shift_errors = ?23,
+                 xp_event = ?24
              WHERE sid = ?1",
         )?;
         let mut symbol = self.connection.prepare_cached(
@@ -455,7 +461,8 @@ impl<'a> Applier<'a> {
             };
             let summary = checkpoint.stats.summary();
             let (judged, judged_correct) = checkpoint.stats.judged();
-            let xp = session_xp(&checkpoint.xp_input(summary.practice_ms, summary.accuracy));
+            let xp = session_xp(&checkpoint.xp_input(summary.practice_ms, summary.accuracy))
+                .times(checkpoint.xp_factor.unwrap_or(1));
             let base = checkpoint.symbols.base();
             let kinds = checkpoint.symbols.error_kinds();
             update.execute(params![
@@ -482,6 +489,7 @@ impl<'a> Applier<'a> {
                 kinds.omissions,
                 kinds.transpositions,
                 checkpoint.symbols.shift_errors(),
+                xp.event,
             ])?;
             for (name, c) in checkpoint.symbols.symbols() {
                 symbol.execute(params![
