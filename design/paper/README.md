@@ -176,6 +176,9 @@ Home in its three stages, the adaptive summary, Statistics and the Brain.
   (ADR-0026). A path that is chosen exists.
   The address of a Git repository has a line of its own, because it is longer than other fields, and
   sync starts only when Connect has worked (ADR-0027).
+- **Export and import name the texts and the risk.** The mockup speaks of journals and settings; the row
+  also says that the ZIP is not encrypted and where it was saved, and import says how much it added
+  (ADR-0028).
 - **Goals are edited in Settings,** minutes a day and sessions a week. Quests link to them.
 - **An event is a week** (ADR-0020): its tasks and what it gives stand side by side, then up to three
   events to come and three past. Without an event the tab opens with the next one. Only Symbol week
