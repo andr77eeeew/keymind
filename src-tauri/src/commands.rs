@@ -2,7 +2,7 @@
 //! their own. Anything that touches the disk runs on a blocking thread, so a slow disk can never
 //! hold up the UI.
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::{Serialize, Serializer};
@@ -14,8 +14,10 @@ use time::OffsetDateTime;
 
 use crate::archive::{self, ArchiveError, Imported};
 use crate::brain::check::Check;
-use crate::brain::heuristic::{Choice, Knowledge, choose};
+use crate::brain::gram::Language;
+use crate::brain::heuristic::{Choice, Knowledge};
 use crate::brain::model::{PRIOR_SAMPLES, day_number};
+use crate::brain::next::{BrainPolicies, Model, next_choice};
 use crate::brain::session::{AdaptiveSession, Length, SymbolsSession, next_session, next_symbols};
 use crate::brain::trainer::Trainer;
 use crate::brain::{BAR_ERRORS, BAR_MS};
@@ -28,6 +30,7 @@ use crate::imports::{ImportError, ImportedText, Library, Normalized, normalize_t
 use crate::journal::event::{SymbolSet, TextSource};
 use crate::journal::{Event, EventBody, JournalError, JournalService, ServiceError};
 use crate::projector::challenges::{self, ChallengeView, Race, RecentGhost, SessionChallenge};
+use crate::projector::history;
 use crate::projector::progress::{self, Policies, Progress};
 use crate::projector::queries::{self, KeyRow, LastSetup, SessionRow, SessionXp, StatsOverview};
 use crate::projector::tips;
@@ -663,6 +666,56 @@ fn knowledge_or_nothing(projector: &ProjectorService) -> (Knowledge, bool) {
     }
 }
 
+/// What the choice of the next session needs from the running app.
+struct BrainSource {
+    policies: BrainPolicies,
+    model: Option<Arc<Model>>,
+    projector: ProjectorService,
+}
+
+fn brain_source(state: &State<'_, AppState>) -> Result<BrainSource, CommandError> {
+    let settings = *state
+        .settings
+        .lock()
+        .map_err(|_| CommandError::SettingsLocked)?;
+    Ok(BrainSource {
+        policies: BrainPolicies {
+            ml: settings.ml_brain,
+            compare: settings.compare_brains,
+            gradual: settings.letters == LetterPolicy::Gradual,
+        },
+        model: state.trainer.learned(),
+        projector: state.projector.clone(),
+    })
+}
+
+/// The choice for a session and for the screens that announce it. Without its statistics the brain
+/// starts from nothing, and that is for the heuristic.
+fn choose_next(
+    source: &BrainSource,
+    order: &[char],
+    words: &[String],
+    knowledge: &Knowledge,
+    informed: bool,
+    day: i32,
+) -> Choice {
+    let standing = informed
+        .then(|| {
+            let read = |connection: &_| history::standing(connection, crate::brain::LAYOUT);
+            source.projector.read(read).ok()
+        })
+        .flatten();
+    next_choice(
+        order,
+        knowledge,
+        source.model.as_deref().filter(|_| standing.is_some()),
+        &Language::new(&words[..words.len().min(adaptive::POOL)]),
+        &standing.unwrap_or_default(),
+        source.policies,
+        day,
+    )
+}
+
 /// The next adaptive session, with its recipe for the journal.
 #[derive(Serialize)]
 pub struct AdaptivePlan {
@@ -682,7 +735,7 @@ pub async fn next_adaptive(
     short: bool,
 ) -> Result<AdaptivePlan, CommandError> {
     let day = day_number(&today).ok_or(CommandError::BadDate(today))?;
-    let gradual = letters_gradual(&state)?;
+    let source = brain_source(&state)?;
     let content = state.content.clone();
     let projector = state.projector.clone();
     blocking(move || {
@@ -693,9 +746,8 @@ pub async fn next_adaptive(
         } else {
             AdaptiveLength::Usual
         };
-        let session = next_session(
-            &order, &knowledge, day, gradual, &words, &chain, seed, length,
-        );
+        let choice = choose_next(&source, &order, &words, &knowledge, informed, day);
+        let session = next_session(choice, &words, &chain, seed, length);
         Ok(AdaptivePlan { session, informed })
     })
     .await
@@ -771,22 +823,19 @@ pub async fn brain_next(
     today: String,
 ) -> Result<BrainView, CommandError> {
     let day = day_number(&today).ok_or(CommandError::BadDate(today))?;
-    let gradual = letters_gradual(&state)?;
+    let source = brain_source(&state)?;
     let content = state.content.clone();
     let projector = state.projector.clone();
     blocking(move || {
         let (knowledge, informed) = knowledge_or_nothing(&projector);
-        let choice = choose(&content.letter_order()?, &knowledge, day, gradual);
-        let review = if choice.review.is_empty() {
-            0.0
-        } else {
-            adaptive::REVIEW_SHARE
-        };
+        let (order, words) = (content.letter_order()?, content.words()?);
+        let choice = choose_next(&source, &order, &words, &knowledge, informed, day);
+        let shares = choice.shares;
         Ok(BrainView {
             shares: Shares {
-                focus: adaptive::FOCUS_SHARE,
-                review,
-                general: 1.0 - adaptive::FOCUS_SHARE - review,
+                focus: shares.focus,
+                review: shares.review,
+                general: 1.0 - shares.focus - shares.review,
             },
             minutes: adaptive::MINUTES,
             bar: Bar {
@@ -807,14 +856,6 @@ pub async fn brain_next(
 #[tauri::command]
 pub fn brain_check(state: State<'_, AppState>) -> Option<Check> {
     state.trainer.learned().map(|learned| learned.check)
-}
-
-fn letters_gradual(state: &State<'_, AppState>) -> Result<bool, CommandError> {
-    let settings = *state
-        .settings
-        .lock()
-        .map_err(|_| CommandError::SettingsLocked)?;
-    Ok(settings.letters == LetterPolicy::Gradual)
 }
 
 #[tauri::command]

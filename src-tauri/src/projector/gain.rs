@@ -107,23 +107,32 @@ fn read_factors(connection: &Connection, sessions: &[Session]) -> Result<Factors
     }
     let mut found = Factors::new();
     for (layout, days) in wanted {
-        let practice = read_pairs(
-            connection,
-            "SELECT date, first, second, samples, sum_us FROM trigram_stats
-             WHERE mode = 'adaptive' AND layout = ?1 ORDER BY mode, layout, date, before, first, second",
-            layout,
-        )?;
-        let all = read_pairs(
-            connection,
-            "SELECT date, first, second, samples, sum_us FROM bigram_stats
-             WHERE layout = ?1 ORDER BY date, layout, first, second",
-            layout,
-        )?;
-        for (day, factor) in factors(&practice, &all, &days) {
+        for (day, factor) in day_factors(connection, layout, &days)? {
             found.insert((layout.to_owned(), day), factor);
         }
     }
     Ok(found)
+}
+
+/// How much slower practice text was expected to be on each of `days`.
+pub(super) fn day_factors(
+    connection: &Connection,
+    layout: &str,
+    days: &BTreeSet<i32>,
+) -> Result<BTreeMap<i32, f64>, ProjectorError> {
+    let practice = read_pairs(
+        connection,
+        "SELECT date, first, second, samples, sum_us FROM trigram_stats
+         WHERE mode = 'adaptive' AND layout = ?1 ORDER BY mode, layout, date, before, first, second",
+        layout,
+    )?;
+    let all = read_pairs(
+        connection,
+        "SELECT date, first, second, samples, sum_us FROM bigram_stats
+         WHERE layout = ?1 ORDER BY date, layout, first, second",
+        layout,
+    )?;
+    Ok(factors(&practice, &all, days))
 }
 
 fn read_pairs(

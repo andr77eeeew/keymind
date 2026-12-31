@@ -153,7 +153,7 @@ pub enum TextSource {
     /// A text the brain built. The seed, the recipe and the content version give the text again.
     Adaptive {
         seed: u32,
-        recipe: Recipe,
+        recipe: Box<Recipe>,
     },
     /// A built-in code snippet (ADR-0015). `id` starts with its language, such as
     /// `rust/rolling-mean`. `lang` is the language asked for, which Home repeats, and missing means
@@ -249,12 +249,18 @@ impl SymbolSet {
 pub struct Recipe {
     /// The rules of the generator. A later version keeps the old rules for old recipes.
     pub v: u32,
-    /// `heuristic` until the ML brain of stage 8.
+    /// `heuristic`, or `ml` for the decision model (ADR-0031).
     pub brain: String,
+    /// Chance decided between the two, so the session counts in their comparison.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub compare: bool,
     /// The open letters, most frequent first.
     pub letters: String,
-    /// The key in focus, as a letter.
+    /// The key in focus, as a letter. Two letters for a transition, from version 2 on.
     pub focus: String,
+    /// How the words are shared out, from version 2 on. Version 1 always takes the same shares.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shares: Option<Shares>,
     /// Letters and transitions due for review.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub review: Vec<String>,
@@ -265,6 +271,27 @@ pub struct Recipe {
     /// The model's estimates at the start, in milliseconds, for the target gain. A target with too
     /// few samples to know has none, because a change from a guess would mean nothing.
     pub before: BTreeMap<String, f64>,
+    /// What spoke for the choice of the decision model, as shares of the time of its target.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub why: BTreeMap<String, f64>,
+}
+
+/// The parts of an adaptive session with words for the focus and for the review, from 0 to 1. The
+/// rest is any open letters.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Shares {
+    pub focus: f64,
+    pub review: f64,
+}
+
+impl Shares {
+    /// With nothing due the review goes to the general words.
+    pub fn with_review(self, due: bool) -> Shares {
+        Shares {
+            review: if due { self.review } else { 0.0 },
+            ..self
+        }
+    }
 }
 
 impl Recipe {
@@ -292,12 +319,15 @@ impl Default for Recipe {
         Self {
             v: 1,
             brain: String::new(),
+            compare: false,
             letters: String::new(),
             focus: String::new(),
+            shares: None,
             review: Vec::new(),
             words: 0,
             targets: Vec::new(),
             before: BTreeMap::new(),
+            why: BTreeMap::new(),
         }
     }
 }

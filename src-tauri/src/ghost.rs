@@ -34,14 +34,21 @@ pub fn text_key(source: &TextSource) -> Option<String> {
         } => Some(format!("words:{pool}:{count}:{seed}")),
         // A passage asked for by difficulty and the same passage picked at random are one text.
         TextSource::Passage { id, .. } => Some(format!("passage:{id}")),
-        TextSource::Adaptive { seed, recipe } => Some(format!(
-            "adaptive:{}:{}:{}:{}:{}:{seed}",
-            recipe.v,
-            recipe.letters,
-            recipe.focus,
-            recipe.review.join(","),
-            recipe.words
-        )),
+        TextSource::Adaptive { seed, recipe } => {
+            // Only version 2 has shares, so the keys of older sessions stay as they were.
+            let shares = recipe
+                .shares
+                .map(|shares| format!(":{}:{}", shares.focus, shares.review))
+                .unwrap_or_default();
+            Some(format!(
+                "adaptive:{}:{}:{}:{}:{}{shares}:{seed}",
+                recipe.v,
+                recipe.letters,
+                recipe.focus,
+                recipe.review.join(","),
+                recipe.words
+            ))
+        }
         _ => None,
     }
 }
@@ -80,7 +87,7 @@ pub fn rebuild(
             })
         }
         TextSource::Adaptive { seed, recipe } => Some(Rebuilt {
-            text: replay(recipe, *seed, words, chain),
+            text: replay(recipe, *seed, words, chain)?,
             passage: None,
         }),
         _ => None,
@@ -251,12 +258,12 @@ mod tests {
         assert_eq!(text_key(&passage(None)), text_key(&passage(Some(2))));
         let adaptive = TextSource::Adaptive {
             seed: 3,
-            recipe: Recipe {
+            recipe: Box::new(Recipe {
                 letters: "etaoin".to_owned(),
                 focus: "e".to_owned(),
                 words: 40,
                 ..Recipe::default()
-            },
+            }),
         };
         assert_eq!(
             text_key(&adaptive).as_deref(),

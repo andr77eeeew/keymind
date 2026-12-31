@@ -1,14 +1,20 @@
 //! The brain: what the student knows and what to train next. Stage 3 has the Bayesian student
-//! model and the heuristic. The ML decision model of stage 8 will sit next to the heuristic, which
-//! always stays as the fallback. See ADR-0010. The focus of a Symbols session uses the same student
+//! model and the heuristic, which always stays as the fallback. See ADR-0010. The focus of a Symbols session uses the same student
 //! model (ADR-0018). What a session did to its targets is measured against practice text (ADR-0029).
 //! Boosted trees refine the estimate of a transition while a check finds them better, and are fitted
-//! again after each session (ADR-0030).
+//! again after each session (ADR-0030). The decision model learns from the results of sessions what is
+//! worth training, and takes turns with the heuristic until one of them is clearly ahead (ADR-0031).
 
+pub mod bandit;
 pub mod check;
+pub mod compare;
+pub mod decide;
+pub mod gram;
 pub mod heuristic;
 pub mod model;
+pub mod next;
 pub mod practice;
+pub mod reward;
 pub mod session;
 pub mod student;
 pub mod symbols;
