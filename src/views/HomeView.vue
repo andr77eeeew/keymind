@@ -10,6 +10,7 @@ import SprayKeys from "../components/SprayKeys.vue";
 import StreakFlame from "../components/StreakFlame.vue";
 import { useModePreview } from "../components/modePreview";
 import { nextLead } from "../brain/view";
+import { extraXp, homeEvent, mainMeter } from "../progress/events";
 import { goalMeters, streakLine } from "../progress/words";
 import { METRICS, type Metric } from "../stats/heat";
 import { FEW_SESSIONS } from "../stats/spray";
@@ -137,8 +138,27 @@ const homeQuests = computed(() => {
   );
 });
 
+/** The event of this week, or the next one. It waits for its data in silence: quests stand beside it. */
+const weekEvent = computed(() => progress.event);
+const eventBand = computed(() =>
+  progress.eventsOn && progress.eventsState !== "error"
+    ? homeEvent(progress.events?.board ?? null)
+    : null,
+);
+const eventBroken = computed(
+  () =>
+    progress.eventsOn &&
+    progress.eventsState !== "error" &&
+    Boolean(progress.events?.error),
+);
+
 function rowText(row: Choice): string {
-  return row.noRepeat ? row.noRepeat.rowText : row.line;
+  if (row.noRepeat) {
+    return row.noRepeat.rowText;
+  }
+  return row.used.mode === weekEvent.value?.mode
+    ? `${row.line}. ${extraXp(weekEvent.value)} this week`
+    : row.line;
 }
 
 /** Adaptive and Zen have nothing to change, and a row that cannot repeat opens its setup itself. */
@@ -154,6 +174,7 @@ function takeTest(): void {
 
 onMounted(() => {
   progress.showOverview();
+  progress.showEvents();
   // Enter starts. The button is the same element in every state, so the focus survives the data.
   primaryButton.value?.focus();
   void session.refreshImports();
@@ -225,7 +246,12 @@ onMounted(() => {
             >
           </div>
           <p class="cv-muted">
-            {{ stuck ? "Enter opens it." : "Enter starts it." }}
+            {{ stuck ? "Enter opens it." : "Enter starts it."
+            }}<template
+              v-if="weekEvent && !stuck && primary.used.mode === weekEvent.mode"
+            >
+              {{ extraXp(weekEvent) }} until Sunday.</template
+            >
           </p>
         </div>
 
@@ -441,23 +467,50 @@ onMounted(() => {
           </div>
         </section>
 
-        <section class="cv-band gam">
-          <header class="cv-h">
-            <h2 class="cv-title">Quests</h2>
-            <a class="link" href="#" @click.prevent="app.goProgress('quests')"
-              >All quests</a
-            >
-          </header>
-          <div v-if="shown.quests_error" class="state state--error">
-            <p class="state__h">Quests could not be loaded</p>
-            <p>A rule file has an error. Practice still counts.</p>
-          </div>
-          <div v-else-if="homeQuests.length === 0" class="state state--empty">
-            <p class="state__h">No quests right now</p>
-            <p>New daily quests appear tomorrow.</p>
-          </div>
-          <QuestLines v-else :quests="homeQuests" where="home" />
-        </section>
+        <div
+          class="cv-band gam"
+          :class="{ 'cv-pair': eventBand || eventBroken }"
+        >
+          <section>
+            <header class="cv-h">
+              <h2 class="cv-title">Quests</h2>
+              <a class="link" href="#" @click.prevent="app.goProgress('quests')"
+                >All quests</a
+              >
+            </header>
+            <div v-if="shown.quests_error" class="state state--error">
+              <p class="state__h">Quests could not be loaded</p>
+              <p>A rule file has an error. Practice still counts.</p>
+            </div>
+            <div v-else-if="homeQuests.length === 0" class="state state--empty">
+              <p class="state__h">No quests right now</p>
+              <p>New daily quests appear tomorrow.</p>
+            </div>
+            <QuestLines v-else :quests="homeQuests" where="home" />
+          </section>
+          <section v-if="eventBroken">
+            <header class="cv-h"><h2 class="cv-title">Event</h2></header>
+            <div class="state state--error">
+              <p class="state__h">The event could not be read</p>
+              <p>Its content file has an error. Practice still counts.</p>
+            </div>
+          </section>
+          <section v-else-if="eventBand">
+            <header class="cv-h">
+              <h2 class="cv-title">{{ eventBand.title }}</h2>
+              <a
+                class="link"
+                href="#"
+                @click.prevent="app.goProgress('events')"
+                >{{ weekEvent ? "Open event" : "All events" }}</a
+              >
+            </header>
+            <div class="stack">
+              <p class="cv-body">{{ eventBand.text }}</p>
+              <ProgressMeter v-if="weekEvent" :meter="mainMeter(weekEvent)" />
+            </div>
+          </section>
+        </div>
       </template>
     </div>
   </AppShell>

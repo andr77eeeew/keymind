@@ -37,6 +37,7 @@ const codeBrackets = bound("code_brackets");
 const codeSymbols = bound("code_symbols");
 const gamification = bound("gamification");
 const rewardAnimations = bound("reward_animations");
+const events = bound("events");
 const streaks = bound("streaks");
 const streakFreeze = bound("streak_freeze");
 
@@ -331,7 +332,7 @@ const figureOptions = [
               <div>
                 <p class="setting__t">Gamification</p>
                 <p class="setting__d">
-                  Off is clean mode: no XP, levels, streaks, quests or
+                  Off is clean mode: no XP, levels, streaks, quests, events or
                   achievements anywhere. Turned back on, it grants what you
                   earned meanwhile.
                 </p>
@@ -344,6 +345,29 @@ const figureOptions = [
                     gamification ? "On" : "Off"
                   }}</span>
                   <span class="visually-hidden">Gamification</span>
+                </label>
+              </div>
+            </div>
+            <div class="setting setting--dep">
+              <div>
+                <p class="setting__t">Events</p>
+                <p class="setting__d">
+                  A theme for one week, with two tasks and double XP in one
+                  mode. Off hides the tab and stops the extra XP. What you
+                  earned stays.
+                </p>
+              </div>
+              <div class="setting__c">
+                <label class="switch">
+                  <input
+                    v-model="events"
+                    type="checkbox"
+                    role="switch"
+                    :disabled="!gamification"
+                  />
+                  <span class="switch__t" />
+                  <span class="switch__state">{{ events ? "On" : "Off" }}</span>
+                  <span class="visually-hidden">Events</span>
                 </label>
               </div>
             </div>

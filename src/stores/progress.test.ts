@@ -34,6 +34,12 @@ function core(state: { status: string; reason: string | null }) {
     if (command === "achievements") {
       return { board: { items: [] }, error: null };
     }
+    if (command === "weekly_events") {
+      return {
+        board: { current: { id: "symbol-week" }, upcoming: [], past: [] },
+        error: null,
+      };
+    }
     if (command === "session_play") {
       return { challenge: null, race: null, ghost: null };
     }
@@ -374,5 +380,87 @@ describe("progress store", () => {
     await nextTick();
     await settle();
     expect(calls("achievements")).toBe(2);
+  });
+
+  describe("weekly events", () => {
+    it("reads them for a screen and again after a pass", async () => {
+      core({ status: "idle", reason: null });
+      const progress = useProgressStore();
+      progress.statusChanged({ state: "idle" });
+      await settle();
+      expect(calls("weekly_events")).toBe(0);
+
+      progress.showEvents();
+      await settle();
+      expect(progress.event?.id).toBe("symbol-week");
+      progress.showEvents();
+      await settle();
+      expect(calls("weekly_events")).toBe(1);
+
+      progress.statusChanged({ state: "idle" });
+      await settle();
+      expect(calls("weekly_events")).toBe(2);
+    });
+
+    it("reads nothing during a session", async () => {
+      core({ status: "idle", reason: null });
+      const progress = useProgressStore();
+      progress.showEvents();
+      await settle();
+      useAppStore().screen = "typing";
+      progress.rewardArrived(LEVEL_UP);
+      await settle();
+      expect(calls("weekly_events")).toBe(1);
+
+      useAppStore().screen = "home";
+      progress.showEvents();
+      await settle();
+      expect(calls("weekly_events")).toBe(2);
+      progress.clearBand();
+    });
+
+    it("has no event while events or the gamification are off", async () => {
+      core({ status: "idle", reason: null });
+      const progress = useProgressStore();
+      const settings = useSettingsStore();
+      progress.showEvents();
+      await settle();
+      settings.settings = { ...settings.settings, events: false };
+      expect(progress.event).toBeNull();
+      progress.statusChanged({ state: "idle" });
+      progress.showEvents();
+      await settle();
+      expect(calls("weekly_events")).toBe(1);
+
+      settings.settings = {
+        ...settings.settings,
+        events: true,
+        gamification: false,
+      };
+      expect(progress.event).toBeNull();
+      expect(progress.eventsOn).toBe(false);
+    });
+
+    it("reads them again on another day, when the week may be over", async () => {
+      vi.useFakeTimers({ now: new Date(2027, 0, 10, 23, 50) });
+      core({ status: "idle", reason: null });
+      const progress = useProgressStore();
+      progress.showEvents();
+      await settle();
+      vi.setSystemTime(new Date(2027, 0, 11, 8, 0));
+      progress.windowUsed();
+      await settle();
+      expect(calls("weekly_events")).toBe(2);
+    });
+
+    it("shows no old event when the statistics fail", async () => {
+      core({ status: "idle", reason: null });
+      const progress = useProgressStore();
+      progress.showEvents();
+      await settle();
+      progress.statusChanged({ state: "failed", message: "broken" });
+      expect(progress.eventsState).toBe("error");
+      expect(progress.event).toBeNull();
+    });
   });
 });

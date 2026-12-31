@@ -49,6 +49,8 @@ export function modeFigure(mode: Mode): Figure {
 const TABS: Record<ProgressTab, Figure> = {
   achievements: usual("petals"),
   quests: { shape: "sphere", paint: "coral" },
+  // A week with an event has the figure of its mode.
+  events: { shape: "sphere", paint: "lilac" },
   challenges: usual("stripes"),
 };
 
@@ -77,7 +79,9 @@ export function figureFor(
     case "typing":
       return null;
     case "progress":
-      return TABS[tab ?? "achievements"];
+      return tab === "events" && mode
+        ? MODES[mode]
+        : TABS[tab ?? "achievements"];
     case "home":
     case "setup":
       return mode ? MODES[mode] : SCREENS[screen];

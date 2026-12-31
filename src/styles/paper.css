@@ -2033,6 +2033,9 @@ html[data-kbd="off"] .rewards {
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
+.setup__h .mark {
+  color: var(--color-ink);
+}
 .setup__b {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2288,6 +2291,10 @@ html[data-kbd="off"] .rewards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 0 var(--space-xl);
+}
+/* One reward has the whole column. */
+.ach-grid--one {
+  grid-template-columns: minmax(0, 1fr);
 }
 .ach {
   display: grid;
@@ -2929,6 +2936,9 @@ html[data-kbd="off"] .rewards {
   max-width: 30rem;
   font-size: var(--text-md);
   line-height: 1.45;
+}
+.stack > .cv-body {
+  margin: 0;
 }
 .cv-actions {
   display: flex;

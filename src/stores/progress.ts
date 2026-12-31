@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { ref, shallowRef, watch } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 import {
   achievements as readAchievementList,
   challenges as readChallengeList,
@@ -9,6 +9,7 @@ import {
   sessionXp,
   statsSession,
   statsStatus,
+  weeklyEvents,
   type Achievements,
   type Challenges,
   type SessionDetails,
@@ -18,6 +19,7 @@ import {
   type Reward,
   type SessionXp,
   type StatsStatus,
+  type WeeklyEvents,
 } from "../typing/api";
 import { bandLines, dayLines, type BandLines } from "../progress/words";
 import { useAppStore } from "./app";
@@ -38,7 +40,8 @@ export const BAND_LINGER_MS = 3200;
 
 /**
  * The level for the top bar, the XP of the session on the summary, rewards as they arrive, and the
- * streak, goals and quests of Home, the summary and the Progress screen, and the achievements.
+ * streak, goals and quests of Home, the summary and the Progress screen, the achievements, and the
+ * weekly events.
  */
 export const useProgressStore = defineStore("progress", () => {
   const app = useAppStore();
@@ -84,6 +87,23 @@ export const useProgressStore = defineStore("progress", () => {
   let challengesToken = 0;
   const challengesShown = () =>
     app.screen === "progress" && app.progressTab === "challenges";
+
+  const events = shallowRef<WeeklyEvents | null>(null);
+  const eventsState = ref<ReadState>("loading");
+  let eventsStale = true;
+  let eventsToken = 0;
+  let eventsWanted = false;
+  /** An event belongs to a week, so what was read holds for the day it was read on. */
+  let eventsDay = "";
+  const eventsOn = computed(
+    () => settings.settings.gamification && settings.settings.events,
+  );
+  /** The event of this week, for every screen that mentions it. Nothing while events are off. */
+  const event = computed(() =>
+    eventsOn.value && eventsState.value !== "error"
+      ? (events.value?.board?.current ?? null)
+      : null,
+  );
 
   /** Ids of the rewards since the last session began, and "day" when today began to count in it. */
   const arrived = ref<string[]>([]);
@@ -227,6 +247,63 @@ export const useProgressStore = defineStore("progress", () => {
     }
   }
 
+  /** Counts every session since the oldest event it lists, so it waits for a rebuild too. */
+  async function readEvents(): Promise<void> {
+    eventsToken += 1;
+    const token = eventsToken;
+    eventsStale = false;
+    eventsDay = new Date().toDateString();
+    try {
+      const status = await statsStatus();
+      if (token !== eventsToken) {
+        return;
+      }
+      if (status.state === "failed") {
+        eventsState.value = "error";
+        return;
+      }
+      if (status.state === "rebuilding") {
+        eventsStale = true;
+        if (events.value === null) {
+          eventsState.value = "loading";
+        }
+        return;
+      }
+      const found = await weeklyEvents();
+      if (token === eventsToken) {
+        events.value = found;
+        eventsState.value = "ready";
+      }
+    } catch {
+      if (token === eventsToken) {
+        eventsState.value = "error";
+      }
+    }
+  }
+
+  /** Something the events count has changed. A screen that showed them has them read again. */
+  function eventsChanged(): void {
+    eventsStale = true;
+    if (eventsWanted && eventsOn.value && app.screen !== "typing") {
+      void readEvents();
+    }
+  }
+
+  /** A screen that mentions the event opened. */
+  function showEvents(): void {
+    if (!eventsOn.value) {
+      return;
+    }
+    eventsWanted = true;
+    if (
+      eventsStale ||
+      eventsState.value === "error" ||
+      eventsDay !== new Date().toDateString()
+    ) {
+      void readEvents();
+    }
+  }
+
   /** The Challenges tab opened. */
   function showChallenges(): void {
     if (challengesStale || challengesState.value === "error") {
@@ -253,6 +330,9 @@ export const useProgressStore = defineStore("progress", () => {
    * that today counts.
    */
   function windowUsed(): void {
+    if (eventsDay !== "" && eventsDay !== new Date().toDateString()) {
+      eventsChanged();
+    }
     if (overviewDay === "" || overviewDay === new Date().toDateString()) {
       return;
     }
@@ -343,6 +423,7 @@ export const useProgressStore = defineStore("progress", () => {
     levelStale = true;
     overviewStale = true;
     achievementsStale = true;
+    eventsStale = true;
     void readEnded();
   }
 
@@ -359,6 +440,7 @@ export const useProgressStore = defineStore("progress", () => {
       if (achievementsShown()) {
         void readAchievements();
       }
+      eventsChanged();
       challengesStale = true;
       if (challengesShown()) {
         void readChallenges();
@@ -379,6 +461,9 @@ export const useProgressStore = defineStore("progress", () => {
       challengesToken += 1;
       challengesStale = true;
       challengesState.value = "error";
+      eventsToken += 1;
+      eventsStale = true;
+      eventsState.value = "error";
       if (endedState.value === "loading") {
         endedToken += 1;
         endedState.value = "error";
@@ -388,6 +473,7 @@ export const useProgressStore = defineStore("progress", () => {
       overviewStale = true;
       achievementsStale = true;
       challengesStale = true;
+      eventsStale = true;
     }
   }
 
@@ -397,6 +483,7 @@ export const useProgressStore = defineStore("progress", () => {
     overviewStale = true;
     achievementsStale = true;
     arrived.value = [...arrived.value, reward.id];
+    eventsChanged();
     if (app.screen === "typing") {
       const lines = bandLines(reward);
       if (lines !== null) {
@@ -479,6 +566,11 @@ export const useProgressStore = defineStore("progress", () => {
     showOverview,
     windowUsed,
     showAchievements,
+    events,
+    eventsState,
+    eventsOn,
+    event,
+    showEvents,
     followEnded,
     statusChanged,
     rewardArrived,

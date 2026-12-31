@@ -1,6 +1,6 @@
 # ADR-0020: Weekly events
 
-- Status: accepted; the core is built, the screens and the file of events follow
+- Status: accepted and built
 - Date: 2026-12-21
 
 ## Context
@@ -88,6 +88,21 @@ know before.
 
 **Numbers.** A main task takes about 30 to 40 minutes over the week. The Symbols generator gives about 23
 symbols in 100 characters, or 29 digits in the Digits set, so both weeks ask for 1,500, not the 2,000 of
-the mockup.
+the mockup. A task must also fit the sessions the app offers. A built-in passage takes one or two minutes,
+so the second task of Long text week is ten sessions at 96%, not three of five minutes. Practice ends with
+the last key, so "two minutes" of rhythm is 1.9 in the file, or a timer of 120 seconds would miss it.
+
+**Screens.**
+
+- The Start button of the tab repeats the last setup of the mode of the event. When the main task counts
+  one set of symbols, as in Number week, it changes the set too, because the last one would hardly move the
+  task.
+- The tab has the figure of the mode of its event (ADR-0022), and the sphere in a week without one.
+- Home shows the event beside the quests, or the next one. The mode with extra XP says so on Home and in the
+  session setup. The typing screen does not change: nothing there may pull the eye.
+- The summary has a row for the extra XP and a meter for the main task. The factor in the row comes from the
+  two numbers, so an event that has left the file is still worded right.
+- "14 of 40 achievements" counts only those that can be earned at any time. Those of events are listed with
+  them and counted apart.
 
 The schema version of the database is 11.

@@ -19,6 +19,7 @@ const DEFAULTS: Settings = {
   test_done: false,
   gamification: true,
   reward_animations: true,
+  events: true,
   streaks: true,
   streak_freeze: true,
   goal_minutes: 15,

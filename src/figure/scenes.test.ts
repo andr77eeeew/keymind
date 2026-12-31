@@ -37,4 +37,17 @@ describe("figureFor", () => {
     expect(name("progress", { tab: "quests" })).toBe("sphere coral");
     expect(name("progress", { tab: "challenges" })).toBe("stripes coral");
   });
+
+  it("gives the Events tab the figure of the mode of its event", () => {
+    expect(name("progress", { tab: "events" })).toBe("sphere lilac");
+    expect(name("progress", { tab: "events", mode: "symbols" })).toBe(
+      "petals lilac",
+    );
+    expect(name("progress", { tab: "events", mode: "code" })).toBe(
+      "stripes coral",
+    );
+    expect(name("progress", { tab: "quests", mode: "code" })).toBe(
+      "sphere coral",
+    );
+  });
 });

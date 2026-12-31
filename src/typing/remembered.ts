@@ -56,7 +56,7 @@ export const MODES: readonly Mode[] = [
   "zen",
 ];
 
-const NAMES: Record<Mode, string> = {
+export const MODE_NAMES: Record<Mode, string> = {
   adaptive: "Adaptive",
   words: "Words",
   texts: "Texts",
@@ -244,7 +244,7 @@ export function describe(
   folders: readonly CodeFolder[] | null = null,
 ): Choice {
   const { source } = used;
-  const name = NAMES[used.mode];
+  const name = MODE_NAMES[used.mode];
   const plain = (line: string, lead: Lead = { title: line }): Choice => ({
     used,
     name,
