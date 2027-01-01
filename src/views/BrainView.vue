@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from "vue";
 import AppShell from "../components/AppShell.vue";
+import BarList from "../components/BarList.vue";
+import BrainComparison from "../components/BrainComparison.vue";
+import ExperimentList from "../components/ExperimentList.vue";
 import FigureSlot from "../components/FigureSlot.vue";
 import {
   brainHeadline,
-  brainNote,
   chosenBy,
+  drivers,
   isPair,
-  lastTyped,
+  whyDue,
   letterRows,
   lettersLine,
   recipeLines,
@@ -18,7 +21,6 @@ import { localDate } from "../stats/trends";
 import { useAppStore } from "../stores/app";
 import { useBrainStore } from "../stores/brain";
 import { useSessionStore } from "../stores/session";
-import { useSettingsStore } from "../stores/settings";
 import { useStatsStore } from "../stores/stats";
 
 /** The marker of a letter. The words under it say the same, so colour is never alone. */
@@ -32,7 +34,6 @@ const TONES: Record<LetterState, string | null> = {
 const app = useAppStore();
 const brain = useBrainStore();
 const session = useSessionStore();
-const settings = useSettingsStore();
 const stats = useStatsStore();
 const primary = useTemplateRef<HTMLButtonElement>("primary");
 
@@ -41,8 +42,8 @@ const view = computed(() => (brain.nextState === "ready" ? brain.next : null));
 const pairs = computed(() =>
   view.value === null || isPair(view.value) ? [] : view.value.targets.slice(1),
 );
-const note = computed(() =>
-  view.value ? brainNote(view.value, settings.settings.ml_brain) : null,
+const drove = computed(() =>
+  view.value?.brain === "ml" ? drivers(view.value) : null,
 );
 const recipe = computed(() => (view.value ? recipeLines(view.value) : []));
 const letters = computed(() => (view.value ? letterRows(view.value) : []));
@@ -64,6 +65,7 @@ onMounted(() => {
   // Enter starts, as on Home. While the brain is still reading there is no button to focus.
   primary.value?.focus();
   brain.showNext();
+  brain.showReport();
 });
 </script>
 
@@ -198,25 +200,49 @@ onMounted(() => {
             <p class="state__h">Nothing is due</p>
             <p>
               A key or transition comes back here once you have learned it and
-              not typed it for a while.
+              typed it too little lately.
             </p>
           </div>
           <ul v-else class="lines">
             <li v-for="item in view.review" :key="item.gram" class="line">
               <span class="line__t"
                 ><b>{{ item.gram }}</b
-                ><small>{{ lastTyped(item.last_date, today) }}</small></span
+                ><small>{{ whyDue(item.last_date, today) }}</small></span
               >
             </li>
           </ul>
         </section>
         <section>
           <header class="cv-h">
-            <h2 class="cv-label">{{ note?.title }}</h2>
+            <h2 class="cv-label">What drove the pick</h2>
           </header>
-          <p>{{ note?.text }}</p>
+          <template v-if="drove">
+            <BarList v-if="drove.bars.length > 0" :bars="drove.bars" />
+            <p v-else>
+              Nothing spoke for it yet. ML tries it to learn whether it helps.
+            </p>
+            <p class="sec__note sec__note--after">
+              <template v-if="drove.against">{{ drove.against }} </template
+              >Everything is weighed by what past sessions did, with some room
+              for chance, so that ML keeps learning.
+            </p>
+          </template>
+          <p v-else>
+            One simple rule: the open letter furthest from the bar in time or
+            errors, and the more frequent one on a tie. Past sessions have no
+            say in it.
+          </p>
         </section>
       </div>
+
+      <template v-if="brain.report">
+        <BrainComparison :report="brain.report" />
+        <ExperimentList :experiments="brain.report.experiments" />
+      </template>
+      <p v-else-if="brain.reportState === 'error'" class="cv-muted">
+        The comparison of ML with the heuristic could not be read. Your sessions
+        and the next one are not affected.
+      </p>
     </div>
   </AppShell>
 </template>

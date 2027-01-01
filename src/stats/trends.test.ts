@@ -8,6 +8,7 @@ import {
   periodStart,
   shortDate,
   trendOf,
+  nearestValue,
   trendRange,
   trendTicks,
 } from "./trends";
@@ -90,6 +91,22 @@ describe("trendOf", () => {
   });
 });
 
+describe("nearestValue", () => {
+  const trend = (...values: (number | null)[]) => ({
+    dates: values.map(String),
+    values,
+  });
+
+  it("finds the closest day with a value in any line, the earlier one on a tie", () => {
+    const lines = [trend(null, 1, null, null), trend(null, null, null, 2)];
+    expect(nearestValue(lines, 0)).toBe(1);
+    expect(nearestValue(lines, 2)).toBe(1);
+    expect(nearestValue(lines, 3)).toBe(3);
+    expect(nearestValue([trend(null, null)], 1)).toBe(-1);
+    expect(nearestValue([], 0)).toBe(-1);
+  });
+});
+
 describe("trendRange", () => {
   const trendWith = (values: (number | null)[]) => ({
     dates: values.map(() => "2026-11-05"),
@@ -121,6 +138,7 @@ describe("trendTicks", () => {
 
   it("stays between the ends on a narrow range", () => {
     expect(trendTicks({ min: 95, max: 100 })).toEqual([95, 98, 100]);
+    expect(trendTicks({ min: -2, max: 5 })).toEqual([-2, 0, 5]);
   });
 });
 

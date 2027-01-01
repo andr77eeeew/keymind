@@ -1,0 +1,27 @@
+# The experiments on the brain, for the list on the Brain screen, oldest first. Each one has its
+# protocol in research/experiments/, written before the first run. A test holds the two together.
+#
+#   id      the number of the protocol
+#   change  what was tried
+#   status  planned, running or done, as the protocol says
+#   result  what came out, in one sentence. For a running one, what it waits for
+#
+# Hand-written for Keymind, MIT like the code.
+
+[[experiment]]
+id = "0001"
+change = "Forecast rare transitions with boosted trees"
+status = "done"
+result = "Clearly closer for time, so the trees are used. Worse for errors, so they are not used there."
+
+[[experiment]]
+id = "0002"
+change = "Choose sessions by what earlier ones did"
+status = "done"
+result = "Finds better targets on simulated typists, so ML may pick sessions. Your comparison shows whether it helps you."
+
+[[experiment]]
+id = "0003"
+change = "ML against the heuristic on a real typist"
+status = "running"
+result = "Waiting for sessions."

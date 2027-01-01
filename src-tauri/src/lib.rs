@@ -379,7 +379,7 @@ pub fn run() -> Result<(), AppError> {
             commands::next_adaptive,
             commands::next_symbols_session,
             commands::brain_next,
-            commands::brain_check,
+            commands::brain_report,
             commands::clean_text,
             commands::import_file,
             commands::list_imports,

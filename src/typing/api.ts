@@ -314,6 +314,78 @@ export function nextSymbolsSession(
   return invoke("next_symbols_session", { set, count, seconds, seed, today });
 }
 
+export type BrainSide = "ml" | "heuristic";
+
+/** Mirrors `brain::check::Check`. */
+export interface BrainCheck {
+  passed: boolean;
+  days: number;
+  needed_days: number;
+  /** The typical error of each forecast in ms, without and with the trees. */
+  student_ms: number | null;
+  trees_ms: number | null;
+}
+
+/** Mirrors `brain::compare::Gain`. Gains are shares of the time of a target: 0.03 is 3% faster. */
+export interface BrainGain {
+  sessions: number;
+  mean: number;
+  /** Its standard error, or 0 while it cannot be told. */
+  error: number;
+}
+
+/** Mirrors `brain::compare::Comparison`. */
+export interface BrainComparison {
+  ml: BrainGain;
+  heuristic: BrainGain;
+  looks: number;
+  /** Who was ahead at the last look. */
+  winner: BrainSide | null;
+  /** The lead that a verdict would take now. */
+  needed: number | null;
+}
+
+/** Mirrors `brain::compare::Week`. `start` is its Monday. */
+export interface BrainWeek {
+  start: string;
+  ml: number | null;
+  heuristic: number | null;
+}
+
+/** Mirrors `projector::history::Taken`. */
+export interface BrainTaken {
+  ended: number;
+  finished: number;
+  wpm: number | null;
+}
+
+/** Mirrors `rules::experiments::Experiment`. */
+export interface Experiment {
+  id: string;
+  change: string;
+  status: "planned" | "running" | "done";
+  result: string;
+}
+
+/** Mirrors `commands::BrainReport`. */
+export interface BrainReport {
+  /** `null` until the first training of this run is over. */
+  check: BrainCheck | null;
+  comparison: BrainComparison | null;
+  weeks: BrainWeek[];
+  /** Compared sessions whose seven days are not over. */
+  waiting: number;
+  sides: Record<BrainSide, BrainTaken>;
+  look_every: number;
+  looks: number;
+  /** Newest first. `null` when the file could not be read. */
+  experiments: Experiment[] | null;
+}
+
+export function brainReport(): Promise<BrainReport> {
+  return invoke("brain_report");
+}
+
 export function brainNext(today: string): Promise<BrainView> {
   return invoke("brain_next", { today });
 }

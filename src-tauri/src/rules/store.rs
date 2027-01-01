@@ -1,6 +1,6 @@
 //! Rule files shipped next to the app in `content/rules/`. Each is read and checked once. A file
-//! with an error turns off only its own part: the quests, the achievements, the challenges or the
-//! events show their error state while XP, levels, the streak and the other files keep working.
+//! with an error turns off only its own part: the quests, the achievements, the challenges, the
+//! events or the experiments show their error state while XP, levels, the streak and the other files keep working.
 
 use std::fs;
 use std::path::PathBuf;
@@ -9,6 +9,7 @@ use std::sync::{Arc, OnceLock};
 use super::achievements::{self, AchievementFile};
 use super::challenges::{self, ChallengeFile};
 use super::events::{self, EventFile};
+use super::experiments::{self, ExperimentFile};
 use super::quests::{self, QuestFile, RuleError};
 
 type Loaded<T> = OnceLock<Result<Arc<T>, RuleError>>;
@@ -19,6 +20,7 @@ pub struct RuleStore {
     achievements: Loaded<AchievementFile>,
     challenges: Loaded<ChallengeFile>,
     events: Loaded<EventFile>,
+    experiments: Loaded<ExperimentFile>,
 }
 
 impl RuleStore {
@@ -30,6 +32,7 @@ impl RuleStore {
             achievements: OnceLock::new(),
             challenges: OnceLock::new(),
             events: OnceLock::new(),
+            experiments: OnceLock::new(),
         }
     }
 
@@ -47,6 +50,10 @@ impl RuleStore {
 
     pub fn events(&self) -> Result<Arc<EventFile>, RuleError> {
         self.load(&self.events, "events.toml", events::parse)
+    }
+
+    pub fn experiments(&self) -> Result<Arc<ExperimentFile>, RuleError> {
+        self.load(&self.experiments, "experiments.toml", experiments::parse)
     }
 
     fn load<T>(
@@ -78,6 +85,8 @@ mod tests {
         assert!(store.quests().is_ok());
         assert!(store.achievements().is_ok());
         assert!(store.challenges().is_ok());
+        assert!(store.events().is_ok());
+        assert!(store.experiments().is_ok());
     }
 
     #[test]
@@ -91,5 +100,7 @@ mod tests {
         assert!(error.0.contains("challenges.toml"));
         let error = store.events().unwrap_err();
         assert!(error.0.contains("events.toml"));
+        let error = store.experiments().unwrap_err();
+        assert!(error.0.contains("experiments.toml"));
     }
 }

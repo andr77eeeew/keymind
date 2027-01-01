@@ -2,6 +2,7 @@
 // wording is tested without a screen.
 import type { BrainTarget, BrainView, SessionTarget } from "../typing/api";
 import type { ReadState } from "../stores/stats";
+import type { Bar } from "../stats/symbols";
 import { localDate, shortDate } from "../stats/trends";
 import type { Lead } from "../typing/remembered";
 
@@ -92,22 +93,56 @@ export function targetGain(
   return { gram: focus.gram, text: `${signed(change)} ms` };
 }
 
-/** What each number of the learned model says for a target, by its name in the recipe. */
-const ML_REASONS: Record<string, string> = {
-  slow: "it is slow for you",
-  surprise: "it is slower than the keys around it suggest",
-  errors: "it goes wrong often",
-  common: "it is common in English",
-  rested: "it has not been in focus for a while",
-  unsure: "the brain has little recent data on it",
+/**
+ * What each number of the learned model is about, by its name in the recipe. Whether a high or a low
+ * one spoke for the target is learned too, so the words must not say which.
+ */
+const TARGET_NUMBERS: Record<string, string> = {
+  slow: "its speed",
+  surprise: "its speed against the forecast",
+  errors: "its errors",
+  common: "how common it is in English",
+  rested: "the time since it was last in focus",
+  unsure: "how much is known about it",
+};
+const RECIPE_NUMBERS: Record<string, string> = {
+  pair: "a letter or a transition",
+  focus: "the share of words with it",
+  review: "the share of review",
 };
 
-/** What spoke most for the target of the learned model. */
-function mlReason(view: BrainView): string | null {
-  const reasons = Object.entries(view.why)
-    .filter(([name, part]) => part > 0 && name in ML_REASONS)
-    .sort(([, a], [, b]) => b - a);
-  return reasons.length > 0 ? ML_REASONS[reasons[0][0]] : null;
+/** What spoke for the choice of the learned model, most first. */
+function spokeFor(view: BrainView, names: Record<string, string>) {
+  return Object.entries(view.why)
+    .filter(([name, part]) => part > 0 && name in names)
+    .sort(([, a], [, b]) => b - a)
+    .map(([name, part]) => ({ label: names[name], part }));
+}
+
+export interface Drivers {
+  /** Shares of everything that spoke for the choice. Empty when nothing did. */
+  bars: Bar[];
+  /** What spoke against it, in words, or `null`. */
+  against: string | null;
+}
+
+/** What drove the pick of the learned model, against the average choice it had. */
+export function drivers(view: BrainView): Drivers {
+  const names = { ...TARGET_NUMBERS, ...RECIPE_NUMBERS };
+  const found = spokeFor(view, names);
+  const sum = found.reduce((total, { part }) => total + part, 0);
+  const against = Object.entries(view.why)
+    .filter(([name, part]) => part < 0 && name in names)
+    .sort(([, a], [, b]) => a - b)
+    .map(([name]) => names[name]);
+  return {
+    bars: found.map(({ label, part }) => ({
+      label: label[0].toUpperCase() + label.slice(1),
+      v: part / sum,
+      text: `${Math.round((100 * part) / sum)}%`,
+    })),
+    against: against.length > 0 ? `Against it: ${against.join(", ")}.` : null,
+  };
 }
 
 /** "Chosen by ML, A/B session". */
@@ -129,10 +164,10 @@ export function whyLine(view: BrainView): string {
   }
   const { estimate } = focus;
   if (view.brain === "ml") {
-    const reason = mlReason(view);
-    return reason === null
+    const [most] = spokeFor(view, TARGET_NUMBERS);
+    return most === undefined
       ? `${key} takes about ${ms(estimate.ms)}. ML tries it to learn whether it helps.`
-      : `${key} takes about ${ms(estimate.ms)}. What spoke most for it: ${reason}.`;
+      : `${key} takes about ${ms(estimate.ms)}. What spoke most for it: ${most.label}.`;
   }
   const bar = view.bar;
   switch (view.reason) {
@@ -205,37 +240,6 @@ export function nextLead(state: ReadState, view: BrainView | null): Lead {
       state === "error"
         ? "Your statistics could not be read, so the brain starts from the most frequent letters."
         : "The brain is still reading your statistics.",
-  };
-}
-
-export interface BrainNote {
-  title: string;
-  text: string;
-}
-
-/** Who picks the sessions at the moment, and when that changes. `ml` is the switch in Settings. */
-export function brainNote(view: BrainView, ml: boolean): BrainNote {
-  if (!ml) {
-    return {
-      title: "ML is off",
-      text: "Simple rules pick each session: the weakest open key is in focus, and letters open by frequency. Switch the ML brain on in Settings to let a learned model take part.",
-    };
-  }
-  if (view.compare) {
-    return {
-      title: "ML and the heuristic take turns",
-      text: "Chance decides which of them picks a session. How much faster its target gets over the next seven days shows which of them helps you more.",
-    };
-  }
-  if (view.brain === "ml") {
-    return {
-      title: "On the learned model",
-      text: "It picks each session from what earlier ones did for their targets. The comparison with the heuristic is off in Settings.",
-    };
-  }
-  return {
-    title: "Still on the heuristic",
-    text: "Simple rules pick each session: the weakest open key is in focus, and letters open by frequency. A learned model takes part while it forecasts your typing better than they do, which takes at least 21 days of practice.",
   };
 }
 
@@ -325,17 +329,20 @@ export function lettersLine(view: BrainView): LettersLine {
   };
 }
 
-/** "Last typed today", "Last typed yesterday" or "Last typed Nov 2". */
-export function lastTyped(date: string | null, today: string): string {
+/**
+ * Why a learned key or transition is due, such as "Few recent presses, the last on Nov 2". The date
+ * alone would puzzle: a rare transition can be due on the day it was typed (ADR-0010).
+ */
+export function whyDue(date: string | null, today: string): string {
   if (date === null) {
     return "Not typed yet";
   }
   if (date === today) {
-    return "Last typed today";
+    return "Few recent presses, the last today";
   }
   const yesterday = new Date(`${today}T12:00:00`);
   yesterday.setDate(yesterday.getDate() - 1);
   return date === localDate(yesterday)
-    ? "Last typed yesterday"
-    : `Last typed ${shortDate(date)}`;
+    ? "Few recent presses, the last yesterday"
+    : `Few recent presses, the last on ${shortDate(date)}`;
 }

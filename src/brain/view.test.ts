@@ -7,9 +7,9 @@ import type {
 } from "../typing/api";
 import {
   brainHeadline,
-  brainNote,
   chosenBy,
-  lastTyped,
+  drivers,
+  whyDue,
   letterRows,
   lettersLine,
   nextLead,
@@ -216,12 +216,18 @@ describe("the Brain screen", () => {
     });
   });
 
-  it("says when a key was last typed", () => {
+  it("says why something is due, also on the day it was typed", () => {
     const today = "2026-11-06";
-    expect(lastTyped("2026-11-06", today)).toBe("Last typed today");
-    expect(lastTyped("2026-11-05", today)).toBe("Last typed yesterday");
-    expect(lastTyped("2026-10-31", today)).toBe("Last typed Oct 31");
-    expect(lastTyped(null, today)).toBe("Not typed yet");
+    expect(whyDue("2026-11-06", today)).toBe(
+      "Few recent presses, the last today",
+    );
+    expect(whyDue("2026-11-05", today)).toBe(
+      "Few recent presses, the last yesterday",
+    );
+    expect(whyDue("2026-10-31", today)).toBe(
+      "Few recent presses, the last on Oct 31",
+    );
+    expect(whyDue(null, today)).toBe("Not typed yet");
   });
 
   it("names the key in focus by why it was picked", () => {
@@ -263,7 +269,7 @@ describe("the learned model", () => {
       "a key worth training now",
     );
     expect(whyLine(th)).toBe(
-      "th takes about 240 ms. What spoke most for it: it is slow for you.",
+      "th takes about 240 ms. What spoke most for it: its speed.",
     );
     expect(whyLine({ ...th, why: { focus: 0.05, slow: -0.01 } })).toBe(
       "th takes about 240 ms. ML tries it to learn whether it helps.",
@@ -275,13 +281,26 @@ describe("the learned model", () => {
     });
   });
 
-  it("explains who picks the sessions in each state", () => {
-    const title = (over: Partial<BrainView>, ml = true) =>
-      brainNote(view(over), ml).title;
-    expect(title({})).toBe("Still on the heuristic");
-    expect(title({}, false)).toBe("ML is off");
-    expect(title({ compare: true })).toBe("ML and the heuristic take turns");
-    expect(title({ brain: "ml" })).toBe("On the learned model");
+  it("shares out what spoke for the pick, and names what spoke against it", () => {
+    const picked = drivers({
+      ...th,
+      why: { slow: 0.012, focus: 0.006, rested: 0.002, common: -0.02, x: 1 },
+    });
+    expect(picked.bars).toEqual([
+      { label: "Its speed", v: expect.closeTo(0.6), text: "60%" },
+      {
+        label: "The share of words with it",
+        v: expect.closeTo(0.3),
+        text: "30%",
+      },
+      {
+        label: "The time since it was last in focus",
+        v: expect.closeTo(0.1),
+        text: "10%",
+      },
+    ]);
+    expect(picked.against).toBe("Against it: how common it is in English.");
+    expect(drivers({ ...th, why: {} })).toEqual({ bars: [], against: null });
   });
 });
 

@@ -3,8 +3,10 @@ import { ref, shallowRef, watch } from "vue";
 import { localDate } from "../stats/trends";
 import {
   brainNext,
+  brainReport,
   statsSession,
   statsStatus,
+  type BrainReport,
   type BrainView,
   type SessionTarget,
   type StatsStatus,
@@ -22,6 +24,12 @@ export const useBrainStore = defineStore("brain", () => {
   const nextState = ref<ReadState>("loading");
   let nextStale = true;
   let nextToken = 0;
+
+  /** ML against the heuristic, for the Brain screen alone. */
+  const report = shallowRef<BrainReport | null>(null);
+  const reportState = ref<ReadState>("loading");
+  let reportStale = true;
+  let reportToken = 0;
 
   /** The adaptive session on the summary screen. Its targets come from the projector. */
   const endedSid = ref<string | null>(null);
@@ -74,6 +82,42 @@ export const useBrainStore = defineStore("brain", () => {
     }
   }
 
+  async function readReport(): Promise<void> {
+    reportToken += 1;
+    const token = reportToken;
+    reportStale = false;
+    try {
+      const found = await brainReport();
+      if (token === reportToken) {
+        report.value = found;
+        reportState.value = "ready";
+      }
+    } catch {
+      if (token === reportToken) {
+        reportState.value = "error";
+      }
+    }
+  }
+
+  /** The Brain screen opened. */
+  function showReport(): void {
+    if (reportStale || reportState.value === "error") {
+      void readReport();
+    }
+  }
+
+  /** Something that both parts rest on changed. Only what is on the screen is read now. */
+  function outdated(): void {
+    nextStale = true;
+    reportStale = true;
+    if (app.screen === "home" || app.screen === "brain") {
+      showNext();
+    }
+    if (app.screen === "brain") {
+      showReport();
+    }
+  }
+
   /**
    * The session row exists from its first line, so only a row with an end is final. Until then
    * the next Idle reads again.
@@ -117,12 +161,9 @@ export const useBrainStore = defineStore("brain", () => {
     void readEnded();
   }
 
-  /** The next session may be another one: the brain learned something. */
+  /** The brain finished a training, so the next session may be another one. */
   function learned(): void {
-    nextStale = true;
-    if (app.screen === "home" || app.screen === "brain") {
-      showNext();
-    }
+    outdated();
   }
 
   // So it may after a change of what the brain is allowed to do.
@@ -138,10 +179,7 @@ export const useBrainStore = defineStore("brain", () => {
 
   function statusChanged(status: StatsStatus): void {
     if (status.state === "idle") {
-      nextStale = true;
-      if (app.screen === "home" || app.screen === "brain") {
-        showNext();
-      }
+      outdated();
       if (endedSid.value !== null && endedState.value !== "ready") {
         void readEnded();
       }
@@ -168,10 +206,13 @@ export const useBrainStore = defineStore("brain", () => {
   return {
     next,
     nextState,
+    report,
+    reportState,
     endedSid,
     endedTargets,
     endedState,
     showNext,
+    showReport,
     followEnded,
     learned,
     statusChanged,

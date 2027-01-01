@@ -3,11 +3,13 @@
 //!
 //! The seven days after the session are held against the weeks before it, with the slowness of practice
 //! text taken out of both. The estimate of ADR-0010 would not do for that: it remembers a learned key
-//! for months, so it would find the same old gain again after every session. How the typist changed as a whole is taken out, and so is the pull
-//! to the mean: a target is chosen because it looked slow, and part of what looks slow is only
-//! measured slow. What is left is shared between all sessions that trained the target in that time, and
-//! with those before whose work had not fully arrived in the weeks before. Or a target that is trained every
-//! day would earn the same seconds again and again.
+//! for months, so it would find the same old gain again after every session.
+//!
+//! How the typist changed as a whole is taken out, and so is the pull to the mean: a target is chosen
+//! because it looked slow, and part of what looks slow is only measured slow. What is left is shared
+//! between all sessions that trained the target in that time, and with those before whose work had not
+//! fully arrived in the weeks before. Or a target that is trained every day would earn the same
+//! seconds again and again.
 
 use std::collections::{BTreeMap, BTreeSet};
 

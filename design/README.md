@@ -296,7 +296,9 @@ pair of transitions.
 - **Starting test result** (`onboarding-result`): the painted keyboard and the figures, no daily goal and no reminder.
 - **Later** (`brain-later`): the ML page of stage 8 keeps what drove the pick, ML against the
   heuristic, the weekly chart and the experiments. ML also picks one key in focus, so the focus, the
-  targets and the summary look the same in both arms of the A/B comparison.
+  targets and the summary look the same in both arms of the A/B comparison. The app differs in three
+  places (ADR-0031): ML may put a transition in focus, the gain is a percentage, and the pick is driven by
+  other numbers than the sample ones.
 
 ### A saved summary
 

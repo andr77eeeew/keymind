@@ -14,6 +14,7 @@ use time::OffsetDateTime;
 
 use crate::archive::{self, ArchiveError, Imported};
 use crate::brain::check::Check;
+use crate::brain::compare::{Comparison, LOOK_EVERY, LOOKS, Week};
 use crate::brain::gram::Language;
 use crate::brain::heuristic::{Choice, Knowledge};
 use crate::brain::model::{PRIOR_SAMPLES, day_number};
@@ -30,7 +31,7 @@ use crate::imports::{ImportError, ImportedText, Library, Normalized, normalize_t
 use crate::journal::event::{SymbolSet, TextSource};
 use crate::journal::{Event, EventBody, JournalError, JournalService, ServiceError};
 use crate::projector::challenges::{self, ChallengeView, Race, RecentGhost, SessionChallenge};
-use crate::projector::history;
+use crate::projector::history::{self, Sides};
 use crate::projector::progress::{self, Policies, Progress};
 use crate::projector::queries::{self, KeyRow, LastSetup, SessionRow, SessionXp, StatsOverview};
 use crate::projector::tips;
@@ -38,6 +39,7 @@ use crate::projector::{ProjectorError, ProjectorService, ProjectorStatus};
 use crate::rules::achievements::{AchievementBoard, reward_id};
 use crate::rules::calendar;
 use crate::rules::events::{EventBoard, mark_starts};
+use crate::rules::experiments::Experiment;
 use crate::rules::levels::Level;
 use crate::rules::store::RuleStore;
 use crate::rules::tips::Tip;
@@ -851,11 +853,46 @@ pub async fn brain_next(
     .await
 }
 
-/// Whether the trees forecast better than the model without them. `None` until the first training of
-/// this run is over.
+/// ML against the heuristic, and the experiments behind the brain.
+#[derive(Serialize)]
+pub struct BrainReport {
+    /// `None` until the first training of this run is over, and so are the results.
+    check: Option<Check>,
+    comparison: Option<Comparison>,
+    weeks: Vec<Week>,
+    waiting: usize,
+    sides: Sides,
+    /// Sessions a side between two looks, and how many looks there are.
+    look_every: usize,
+    looks: usize,
+    /// Newest first. `None` when the file could not be read.
+    experiments: Option<Vec<Experiment>>,
+}
+
 #[tauri::command]
-pub fn brain_check(state: State<'_, AppState>) -> Option<Check> {
-    state.trainer.learned().map(|learned| learned.check)
+pub async fn brain_report(state: State<'_, AppState>) -> Result<BrainReport, CommandError> {
+    let model = state.trainer.learned();
+    let projector = state.projector.clone();
+    let rules = state.rules.clone();
+    blocking(move || {
+        let read = |connection: &_| history::compared_sides(connection, crate::brain::LAYOUT);
+        let sides = projector.read(read)?;
+        let model = model.as_deref();
+        Ok(BrainReport {
+            check: model.map(|model| model.check),
+            comparison: model.map(|model| model.comparison),
+            weeks: model.map(|model| model.weeks.clone()).unwrap_or_default(),
+            waiting: model.map_or(0, |model| model.waiting),
+            sides,
+            look_every: LOOK_EVERY,
+            looks: LOOKS,
+            experiments: rules
+                .experiments()
+                .ok()
+                .map(|file| file.experiment.iter().rev().cloned().collect()),
+        })
+    })
+    .await
 }
 
 #[tauri::command]
